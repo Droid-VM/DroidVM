@@ -375,6 +375,7 @@
     <string name="vm_info_port_forwards">إعادة توجيه المنافذ</string>
     <string name="vm_info_pf_none">لا توجد عمليات توجيه نشطة</string>
     <string name="edit_vm_disk_path_hint">المسار</string>
+    <string name="edit_vm_disk_options_hint">معلمات قرص crosvm إضافية</string>
     <string name="edit_vm_disk_readonly">للقراءة فقط</string>
     <string name="edit_vm_disk_bus">الناقل (Bus)</string>
     <string name="edit_vm_disk_delete">إزالة القرص</string>
