@@ -30,9 +30,3 @@ app/src/main/vendor/*
 # Third-party / tool-generated files we don't hand-edit.
 LICENSE.txt
 gradlew
-
-# --- adoption: paths that are genuinely non-ASCII ---
-# daemon licence text, before the daemon became a submodule
-daemon/LICENSE.txt
-# third-party code, before the daemon became a submodule
-daemon/third_party/*
