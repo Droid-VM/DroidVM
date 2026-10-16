@@ -481,6 +481,7 @@
     <string name="settings_import_confirm_message">سيؤدي هذا إلى استبدال تكوينات الأجهزة الافتراضية والأقراص والشبكات الحالية بالبيانات الموجودة في الملف المحدد. هل أنت متأكد من رغبتك في المتابعة؟</string>
     <string name="settings_import_success">تم استيراد %1$d من ملفات التكوين بنجاح.</string>
     <string name="settings_import_failed">فشل الاستيراد: %1$s</string>
+    <string name="settings_import_partial">%1$s\nتم بالفعل حفظ %2$d من أقسام الإعدادات. أعد التحميل للتحقق من الحالة الحالية.</string>
     <string name="settings_import_invalid_json">الملف المحدد ليس ملف نسخ احتياطي صالحًا للتكوين.</string>
     <string name="settings_category_vm">الجهاز الافتراضي</string>
     <string name="settings_vm_auto_console_title">فتح الطرفية عند بدء التشغيل</string>
