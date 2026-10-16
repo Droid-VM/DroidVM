@@ -1675,4 +1675,5 @@
     <string name="usb_devices_idle_kept">%1$s 留在主機：有驅動不肯卸載，要拔掉重插才會回到 Idle</string>
     <string name="vm_config_reload_required">設定已變更，或無法確認儲存結果。目前的編輯內容仍保留在此頁面。取消可繼續檢視；也可關閉編輯器，從清單重新開啟虛擬機器，核對目前設定後再編輯。關閉將捨棄未儲存的編輯內容和 USB 規則。</string>
     <string name="vm_config_close_editor">關閉編輯器</string>
+    <string name="vm_delete_error">刪除失敗或無法確認結果，已保留磁碟檔案。請重新整理虛擬機器清單後再試。</string>
 </resources>
