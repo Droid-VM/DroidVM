@@ -1014,6 +1014,8 @@
     <string name="network_state_running">تعمل</string>
     <string name="network_state_stopping">جارٍ إيقاف التشغيل</string>
     <string name="network_delete">حذف</string>
+    <string name="network_delete_recovery_needed">تعذّر تأكيد الحذف. استرد أي تغييرات معلّقة وأعد تحميل الحالة الحالية. لن يؤدي ذلك إلى إرسال عملية حذف أخرى.</string>
+    <string name="network_delete_recover">الاسترداد وإعادة التحميل</string>
     <string name="network_delete_confirm">هل أنت متأكد من رغبتك في حذف هذه الشبكة؟</string>
     <string name="network_delete_in_use">تعذر الحذف: الشبكة مستخدمة بواسطة جهاز افتراضي نشط: %1$s</string>
     <string name="network_create_title">إنشاء شبكة</string>
