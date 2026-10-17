@@ -621,6 +621,8 @@
     <string name="disk_size_unknown">未知</string>
     <string name="disk_delete_confirm">確定要移除此磁碟條目嗎？</string>
     <string name="disk_delete_file">同時刪除磁碟檔案</string>
+    <string name="disk_delete_registry_only">保留映像檔；檔案刪除功能尚不可用。</string>
+    <string name="disk_delete_unconfirmed">無法確認移除結果，映像檔已保留。請重新讀取磁碟清單與 VM 設定後再操作。</string>
     <string name="disk_add_title">新增磁碟</string>
     <string name="disk_add_import">匯入已有檔案</string>
     <string name="disk_add_create">新建磁碟映像</string>

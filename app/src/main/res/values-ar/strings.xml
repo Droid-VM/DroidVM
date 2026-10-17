@@ -659,6 +659,8 @@
     <string name="disk_size_unknown">غير متوفر</string>
     <string name="disk_delete_confirm">هل أنت متأكد من رغبتك في إزالة إدخال القرص هذا؟</string>
     <string name="disk_delete_file">حذف ملف القرص الفعلي أيضًا</string>
+    <string name="disk_delete_registry_only">سيتم الاحتفاظ بملفات الصور؛ حذف الملفات غير متاح بعد.</string>
+    <string name="disk_delete_unconfirmed">تعذّر تأكيد الإزالة. تم الاحتفاظ بملفات الصور. أعد تحميل قائمة الأقراص وإعدادات الجهاز الافتراضي قبل المحاولة مرة أخرى.</string>
     <string name="disk_add_title">إضافة قرص</string>
     <string name="disk_add_import">استيراد ملف موجود</string>
     <string name="disk_add_create">إنشاء قرص جديد</string>
