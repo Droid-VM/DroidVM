@@ -697,6 +697,7 @@
     <string name="disk_info_lazy_refcounts">تعداد المراجع الكسول (Lazy Refcounts) مفعّل</string>
     <string name="disk_info_loading">جارٍ التحميل\u2026</string>
     <string name="disk_info_load_failed">فشل تحميل معلومات القرص</string>
+    <string name="disk_import_unconfirmed">فشل الاستيراد أو تعذّر تأكيد نتيجته. حدّث قائمة الأقراص للتحقق مما إذا كانت الصورة مسجّلة قبل الاستيراد مرة أخرى. لم يغيّر التسجيل ملف الصورة.</string>
     <string name="disk_info_tab_info">المعلومات</string>
     <string name="disk_info_tab_tree">الشجرة</string>
     <string name="disk_info_tab_snapshot">لقطة الحالة (Snapshot)</string>
