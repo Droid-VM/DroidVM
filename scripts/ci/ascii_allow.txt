@@ -30,3 +30,9 @@ app/src/main/vendor/*
 # Third-party / tool-generated files we don't hand-edit.
 LICENSE.txt
 gradlew
+
+# --- adoption: paths that are genuinely non-ASCII ---
+# WebUI API contract (Chinese descriptions)
+contracts/webui/openapi.json
+# browser probes assert localized UI text
+scripts/webui/native-probe/*
