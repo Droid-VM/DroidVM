@@ -34,6 +34,8 @@ gradlew
 # --- adoption: paths that are genuinely non-ASCII ---
 # translations kept outside strings.xml
 app/src/main/res/values-*/disk_defaults.xml
+# translations kept outside strings.xml
+app/src/main/res/values-*/webui_strings.xml
 # WebUI API contract (Chinese descriptions)
 contracts/webui/openapi.json
 # browser probes assert localized UI text
