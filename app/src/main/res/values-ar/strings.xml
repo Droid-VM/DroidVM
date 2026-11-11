@@ -1621,6 +1621,10 @@
     <string name="peripheral_fgs_title">ملحق قيد الاستخدام</string>
     <string name="peripheral_fgs_text">يستخدم جهاز افتراضي قيد التشغيل ملحقًا يتطلب بقاء DroidVM في الواجهة الأمامية.</string>
     <string name="notif_channel_peripheral_foreground">ملحقات الأجهزة الافتراضية</string>
+    <string name="notif_channel_external_output">جهاز افتراضي على شاشة خارجية</string>
+    <string name="external_output_title">الجهاز الافتراضي على شاشة خارجية</string>
+    <string name="external_output_text">شاشة جهاز افتراضي معروضة على شاشة خارجية.</string>
+    <string name="external_output_stop">إعادة إلى الجهاز</string>
     <string name="notif_channel_peripheral_foreground_desc">يظهر أثناء استخدام الجهاز الافتراضي لكاميرا أو جهاز آخر يقصره نظام Android على الواجهة الأمامية فقط.</string>
 
     <string name="record_audio_permission_title">السماح بالوصول إلى الميكروفون؟</string>
