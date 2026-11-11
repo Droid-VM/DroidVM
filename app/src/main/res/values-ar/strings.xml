@@ -1625,6 +1625,10 @@
     <string name="external_output_title">الجهاز الافتراضي على شاشة خارجية</string>
     <string name="external_output_text">شاشة جهاز افتراضي معروضة على شاشة خارجية.</string>
     <string name="external_output_stop">إعادة إلى الجهاز</string>
+    <string name="external_output_show">العرض على شاشة خارجية</string>
+    <string name="external_output_block">على %1$s</string>
+    <string name="external_output_none">لا توجد شاشة خارجية متصلة.</string>
+    <string name="external_output_pick">العرض على</string>
     <string name="notif_channel_peripheral_foreground_desc">يظهر أثناء استخدام الجهاز الافتراضي لكاميرا أو جهاز آخر يقصره نظام Android على الواجهة الأمامية فقط.</string>
 
     <string name="record_audio_permission_title">السماح بالوصول إلى الميكروفون؟</string>
