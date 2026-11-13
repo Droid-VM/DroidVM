@@ -174,6 +174,9 @@
     <string name="create_vm_category_basic">أساسي</string>
     <string name="create_vm_name_hint">الاسم</string>
     <string name="create_vm_memory_hint">الذاكرة (RAM)</string>
+    <string name="create_vm_memory_auto">استخدام كل الصفحات الضخمة المتاحة (تلقائي)</string>
+    <string name="create_vm_memory_auto_hint">Gunyah فقط. يوقف zygote، ويضبط هدف الوحدة على ذاكرة الجهاز، ثم يمنح هذا الجهاز الافتراضي كل الصفحات المكتسبة بعد احتياطي system_reserve_mb الخاص بالوحدة.</string>
+    <string name="create_vm_memory_auto_gunyah_only">تتطلب الذاكرة التلقائية الواجهة الخلفية CROSVM مع اختيار Gunyah.</string>
     <string name="create_vm_cpu_hint">عدد المعالجات (CPU)</string>
     <string name="create_vm_backend">الواجهة الخلفية (Backend)</string>
     <string name="create_vm_backend_crosvm">CrosVM</string>
@@ -1794,4 +1797,21 @@
     <string name="hugepage_operation_reconcile">إعادة مطابقة عدّادات الاستخدام</string>
     <string name="hugepage_operation_migrate">ترحيل الإعدادات القديمة</string>
     <string name="hugepage_operation_failed">فشلت العملية: %1$s</string>
+    <string name="create_vm_screen_exporter_webrtc">WebRTC (المتصفح)</string>
+    <string name="vm_info_console_webrtc_select">مشاركة رابط WebRTC</string>
+    <string name="create_vm_webrtc_token_auth">رمز الوصول</string>
+    <string name="create_vm_webrtc_token">الرمز المميز</string>
+    <string name="create_vm_webrtc_token_hint">يُنشأ رمز عند كل تشغيل إذا تُرك فارغًا</string>
+    <string name="create_vm_webrtc_token_clear">مسح الرمز</string>
+    <string name="create_vm_webrtc_token_generate">إنشاء رمز</string>
+    <string name="create_vm_webrtc_h265">السماح بـ H.265 (عندما يدعمه كل المشاهدين)</string>
+    <string name="create_vm_webrtc_bitrate">معدل البت (كيلوبت/ث)</string>
+    <string name="create_vm_webrtc_bitrate_hint">فارغ: يُحسب من حجم الشاشة؛ من 500 إلى 100000</string>
+    <string name="create_vm_webrtc_adapt">اتباع تقدير عرض النطاق لدى المشاهد</string>
+    <string name="create_vm_error_webrtc_token">يُسمح فقط بالحروف والأرقام و - _ . ~</string>
+    <string name="create_vm_error_webrtc_bitrate">أدخل قيمة من 500 إلى 100000 كيلوبت/ث، أو اتركه فارغًا.</string>
+    <string name="create_vm_error_webrtc_only_crosvm">ينطبق تصدير WebRTC على الواجهة الخلفية CrosVM فقط.</string>
+    <string name="webrtc_share_title">نسخ رابط مشاهدة WebRTC</string>
+    <string name="webrtc_share_copied">تم نسخ الرابط</string>
+    <string name="webrtc_share_failed">تعذّر الحصول على رابط WebRTC</string>
 </resources>
