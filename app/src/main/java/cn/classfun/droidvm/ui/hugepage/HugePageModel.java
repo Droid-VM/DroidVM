@@ -416,6 +416,30 @@ final class HugePageModel {
     }
 
     /**
+     * The movable->CMA lever to arm here. Module builds differ in which v11 knobs they carry,
+     * and droidvmd arms exactly the one it is given (refusing it when the knob is absent), so
+     * this picks from what the module exposes: the kernel's preferred lever (see
+     * {@link #kernelIs61}), else the other one.
+     */
+    @NonNull
+    String chooseCmaLever() {
+        return chooseCmaLever(kernelIs61(),
+            shellCheckExists(pathJoin(SYSFS_PARAMS, MTC_RESTRICT)),
+            shellCheckExists(pathJoin(SYSFS_PARAMS, MTC_GFP_HOOK)));
+    }
+
+    /**
+     * Master's order: on 6.1 the flag, then the hook; elsewhere the hook, then the flag. With
+     * neither knob present the preferred lever is returned, and the daemon reports it as
+     * unsupported.
+     */
+    @NonNull
+    static String chooseCmaLever(boolean kernel61, boolean hasFlag, boolean hasHook) {
+        if (kernel61) return hasFlag || !hasHook ? LEVER_FLAG : LEVER_HOOK;
+        return hasHook || !hasFlag ? LEVER_HOOK : LEVER_FLAG;
+    }
+
+    /**
      * Read {@code moveable_to_cma_vender_already_allowed}: {@code 1} = the
      * vendor kernel already redirects every movable allocation into CMA, so the
      * reservoir is consumable without touching either lever; {@code 0} = it does

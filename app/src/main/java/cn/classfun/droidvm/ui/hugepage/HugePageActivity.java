@@ -1060,15 +1060,13 @@ public final class HugePageActivity extends AppCompatActivity {
     }
 
     /**
-     * Run the kernel-appropriate lever plus reservoir setup as one native operation.
-     * A failed or unknown result stops this flow; saving remains a separate user choice.
+     * Run the lever this kernel and module support plus reservoir setup as one native
+     * operation. A failed or unknown result stops this flow; saving remains a separate user
+     * choice.
      */
     private void tryCmaLever(@NonNull HugePageModel.Snapshot snap) {
         cmaBusy = true;
-        runOnPool(() -> {
-            String lever = model.kernelIs61() ? HugePageModel.LEVER_FLAG : HugePageModel.LEVER_HOOK;
-            buildReservoirAndPromptSave(snap, lever);
-        });
+        runOnPool(() -> buildReservoirAndPromptSave(snap, model.chooseCmaLever()));
     }
 
     /**
