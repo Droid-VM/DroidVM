@@ -237,12 +237,14 @@ public final class VMEventHandler implements
                 return true;
             }
             var localHash = calcHashForFile(appContext.getPackageCodePath(), "SHA-256");
-            if (daemonHash.equals(localHash)) {
-                Log.i(TAG, "Daemon hash matches app");
-                return false;
+            if (!daemonHash.equals(localHash)) {
+                Log.w(TAG, fmt("Daemon hash mismatch: daemon=%s app=%s", daemonHash, localHash));
+                return true;
             }
-            Log.w(TAG, fmt("Daemon hash mismatch: daemon=%s app=%s", daemonHash, localHash));
-            return true;
+            // daemon_hash describes the APK passed with --apk, not the binary that is running.
+            if (DaemonHelper.isRunningDaemonBinaryStale(appContext)) return true;
+            Log.i(TAG, "Daemon hash matches app");
+            return false;
         } catch (Exception e) {
             Log.e(TAG, "Failed to check daemon version", e);
             return false;

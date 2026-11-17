@@ -28,6 +28,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import cn.classfun.droidvm.lib.archive.TarReader;
 import cn.classfun.droidvm.lib.crypt.HashFile;
@@ -36,6 +38,8 @@ public final class AssetUtils {
     private static final String TAG = "AssetsUtils";
     private static String prebuiltAsset = null;
     private static String prebuiltHash = null;
+    /** Hashes calculated from asset contents, which cannot change while the process lives. */
+    private static final Map<String, String> computedAssetHashes = new ConcurrentHashMap<>();
 
     private AssetUtils() {
     }
@@ -119,9 +123,12 @@ public final class AssetUtils {
         } catch (Exception e) {
             Log.w(TAG, fmt("Failed to load assets hash.json for %s", file), e);
         }
+        var cached = computedAssetHashes.get(file);
+        if (cached != null) return cached;
         try {
             String hash = calcHashForAsset(context, file, "SHA-256");
             Log.i(TAG, fmt("Calculated hash for asset %s: %s", file, hash));
+            computedAssetHashes.put(file, hash);
             return hash;
         } catch (Exception e) {
             Log.w(TAG, fmt("Failed to calculate hash for asset: %s", file), e);
@@ -209,11 +216,24 @@ public final class AssetUtils {
         }
     }
 
+    /**
+     * Installs the binaries this APK bundles. Serialised with prebuilt extraction: SplashActivity
+     * and DaemonHelper.startDaemon() can run it at once, sharing one staging file per binary,
+     * and both extractions rewrite hash.json.
+     */
     public static void extractBinaries(@NonNull Context context) {
         // Only CMake-built droidvm, daemon (launcher), and droidvmd ship as APK assets.
         // The third-party daemons and lbx now arrive via the prebuilt tar.xz
         // (extracted to DATA/bin/<name>), and 7za has been removed entirely.
-        extractAsset(context, "bin", BINARIES_BUILT, false);
+        synchronized (EXTRACT_LOCK) {
+            extractAsset(context, "bin", BINARIES_BUILT, false);
+        }
+    }
+
+    /** SHA-256 of the bin/ asset bundled for the primary ABI: what extractBinaries() installs. */
+    @NonNull
+    public static String getBundledBinaryHash(@NonNull Context context, @NonNull String name) {
+        return getAssetHash(context, pathJoin("bin", SUPPORTED_ABIS[0], name), false);
     }
 
     @SuppressLint("SetWorldReadable")

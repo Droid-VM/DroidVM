@@ -7,7 +7,9 @@ import static android.widget.Toast.LENGTH_LONG;
 import static android.widget.Toast.LENGTH_SHORT;
 import static java.lang.Integer.parseInt;
 import static cn.classfun.droidvm.lib.Constants.DATA_DIR;
+import static cn.classfun.droidvm.lib.utils.AssetUtils.extractBinaries;
 import static cn.classfun.droidvm.lib.utils.AssetUtils.getAssetBinaryPath;
+import static cn.classfun.droidvm.lib.utils.AssetUtils.getBundledBinaryHash;
 import static cn.classfun.droidvm.lib.utils.FileUtils.shellReadFile;
 import static cn.classfun.droidvm.lib.utils.ProcessUtils.isPidExists;
 import static cn.classfun.droidvm.lib.utils.RunUtils.escapedString;
@@ -19,6 +21,7 @@ import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.threadSleepOrKill;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -129,6 +132,34 @@ public final class DaemonHelper {
         return readPid() != -1;
     }
 
+    /**
+     * Whether the running daemon executes another binary than the droidvmd this APK bundles.
+     * Its daemon_hash only hashes the APK passed with --apk, so an older bin/droidvmd launched
+     * by this app reports this APK's hash. /proc/PID/exe still reads the running image after
+     * bin/droidvmd was replaced on disk. False when either hash cannot be computed.
+     */
+    public static boolean isRunningDaemonBinaryStale(@NonNull Context context) {
+        var pid = readPid();
+        if (pid <= 0) return false;
+        String bundled;
+        try {
+            bundled = getBundledBinaryHash(context, "droidvmd");
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot hash the bundled droidvmd", e);
+            return false;
+        }
+        var result = runListQuiet("sha256sum", fmt("/proc/%d/exe", pid));
+        var output = result.getOutString();
+        if (!result.isSuccess() || output.length() < 64) {
+            Log.w(TAG, fmt("Cannot hash the executable of daemon %d", pid));
+            return false;
+        }
+        var running = output.substring(0, 64);
+        if (running.equalsIgnoreCase(bundled)) return false;
+        Log.w(TAG, fmt("Daemon binary mismatch: running=%s bundled=%s", running, bundled));
+        return true;
+    }
+
     @Nullable
     public static String readToken() {
         try {
@@ -161,6 +192,9 @@ public final class DaemonHelper {
         // Clearing app data or reinstalling leaves the old daemon running on a deleted run
         // directory, invisible to the new lock: stop it and kill the helpers and VMs it leaves.
         run(KILL_STALE).printLog("droidvmd-stale");
+        // Launch the droidvmd this APK bundles: SplashActivity is not the only way into the app,
+        // and an older bin/droidvmd reports the hash of the APK passed with --apk as its own.
+        extractBinaries(ctx.getContext().getApplicationContext());
         var before = Discovery.read();
         var logMark = new File(LOG_PATH).length();
         // The app's shell pipes disappear when zygote stops. The detached daemon
