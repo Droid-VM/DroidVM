@@ -645,7 +645,11 @@ public final class DiskActionDialog {
         onFileImported(uri, null);
     }
 
-    /** Notify the editor on the main thread only after a confirmed registry save. */
+    /**
+     * Notify the editor on the main thread only after a confirmed registry save - or with the
+     * existing entry when the picked file is already registered, which is the disk the user
+     * means and which registering again would only refuse.
+     */
     public void onFileImported(Uri uri, @Nullable Consumer<DiskConfig> onImported) {
         if (uri == null) return;
         var path = resolveUriPath(context, uri);
@@ -663,9 +667,20 @@ public final class DiskActionDialog {
         config.setName(fileName);
         config.item.set("folder", folder);
         runOnPool(() -> {
+            var existing = findRegistered(config.getFullPath());
+            if (existing != null) {
+                attachRegistered(existing, onImported);
+                return;
+            }
             try {
                 DiskStore.register(context, config);
             } catch (Exception error) {
+                // Registered meanwhile (another import of the same file): use that entry.
+                var landed = findRegistered(config.getFullPath());
+                if (landed != null) {
+                    attachRegistered(landed, onImported);
+                    return;
+                }
                 Log.w(TAG, "Disk registration failed or could not be confirmed", error);
                 fail(context.getString(R.string.disk_import_unconfirmed));
                 return;
@@ -679,6 +694,25 @@ public final class DiskActionDialog {
             // Resolve the imported image's backing chain: link/offer-to-import parents,
             // absolutize relative backing paths. Prompts (if any) come as a single dialog.
             BackingChainLinker.link(context, config.getId(), this.onUpdate);
+        });
+    }
+
+    @Nullable
+    private DiskConfig findRegistered(@NonNull String path) {
+        try {
+            return DiskStore.loadForPlanning(context).findByPath(path);
+        } catch (Exception error) {
+            Log.w(TAG, "Cannot read the disk registry", error);
+            return null;
+        }
+    }
+
+    private void attachRegistered(@NonNull DiskConfig disk, @Nullable Consumer<DiskConfig> onImported) {
+        mainLooper.post(() -> {
+            var str = context.getString(R.string.disk_import_already_registered, disk.getName());
+            Toast.makeText(context, str, LENGTH_SHORT).show();
+            if (onImported != null) onImported.accept(disk);
+            if (this.onUpdate != null) this.onUpdate.run();
         });
     }
 

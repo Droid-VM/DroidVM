@@ -721,6 +721,7 @@
     <string name="disk_delete_plan_changed">تغيّرت تبعيات الأقراص أو حالة الجهاز الافتراضي. أعد فتح نافذة الحذف لمراجعة التغييرات الحالية.</string>
     <string name="disk_delete_files_failed">تمت إزالة إدخالات الأقراص، لكن تعذّر حذف بعض ملفات الصور. تحقق من مواقع الملفات الأصلية.</string>
     <string name="disk_import_unconfirmed">فشل الاستيراد أو تعذّر تأكيد نتيجته. حدّث قائمة الأقراص للتحقق مما إذا كانت الصورة مسجّلة قبل الاستيراد مرة أخرى. لم يغيّر التسجيل ملف الصورة.</string>
+    <string name="disk_import_already_registered">%1$s مسجّل بالفعل؛ سيُستخدم كما هو</string>
     <string name="disk_info_tab_info">المعلومات</string>
     <string name="disk_info_tab_tree">الشجرة</string>
     <string name="disk_info_tab_snapshot">لقطة الحالة (Snapshot)</string>
