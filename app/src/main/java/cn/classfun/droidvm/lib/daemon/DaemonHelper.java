@@ -12,6 +12,8 @@ import static cn.classfun.droidvm.lib.utils.FileUtils.shellReadFile;
 import static cn.classfun.droidvm.lib.utils.ProcessUtils.isPidExists;
 import static cn.classfun.droidvm.lib.utils.RunUtils.escapedString;
 import static cn.classfun.droidvm.lib.utils.RunUtils.run;
+import static cn.classfun.droidvm.lib.utils.RunUtils.runListQuiet;
+import static cn.classfun.droidvm.lib.utils.RunUtils.runQuiet;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
 import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
@@ -19,12 +21,14 @@ import static cn.classfun.droidvm.lib.utils.ThreadUtils.threadSleepOrKill;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.File;
 import java.util.function.Consumer;
 
 import cn.classfun.droidvm.R;
@@ -92,22 +96,32 @@ public final class DaemonHelper {
     }
 
     /**
-     * Whether a NUL-separated /proc/PID/cmdline is a DroidVM daemon: the native droidvmd, matched
-     * by argv[0] and not comm because some ROMs rename the main thread (e.g. "Binder:droidvmd")
-     * once it joins the Binder thread pool; or the Java daemon of releases before droidvmd
+     * Whether a NUL-separated /proc/PID/cmdline is a DroidVM daemon: the native droidvmd (see
+     * {@link #isNativeDaemonCmdline}); or the Java daemon of releases before droidvmd
      * (app_process running cn.classfun.droidvm.daemon.Daemon), which keeps running as root across
      * an in-place update and must be recognised so that it can be replaced.
      */
     static boolean isDaemonCmdline(@NonNull String cmdline) {
+        if (isNativeDaemonCmdline(cmdline)) return true;
         var args = cmdline.split("\0");
         if (args.length == 0) return false;
         var argv0 = args[0].trim();
-        if (argv0.equals("droidvmd") || argv0.endsWith("/droidvmd")) return true;
         var name = argv0.substring(argv0.lastIndexOf('/') + 1);
         if (!name.startsWith("app_process")) return false;
         for (int i = 1; i < args.length; i++)
             if (args[i].equals(LEGACY_DAEMON_CLASS)) return true;
         return false;
+    }
+
+    /**
+     * Whether a NUL-separated /proc/PID/cmdline is the native droidvmd, matched by argv[0] and
+     * not comm because some ROMs rename the main thread (e.g. "Binder:droidvmd") once it joins
+     * the Binder thread pool.
+     */
+    static boolean isNativeDaemonCmdline(@NonNull String cmdline) {
+        var end = cmdline.indexOf('\0');
+        var argv0 = (end < 0 ? cmdline : cmdline.substring(0, end)).trim();
+        return argv0.equals("droidvmd") || argv0.endsWith("/droidvmd");
     }
 
     public static boolean isDaemonRunning() {
@@ -134,13 +148,20 @@ public final class DaemonHelper {
     /**
      * Launches droidvmd; it creates run/ itself and the launcher daemonizes it. The daemon takes
      * a single-instance lock, so a normal launch is a no-op when one is already running. With
-     * {@code force}, the new daemon terminates the running one and takes over -- used for restart.
+     * {@code force}, the new daemon terminates the running one and takes over.
      * The daemon always owns VM, network and disk configuration; the app has no other writer.
+     *
+     * <p>True only once a droidvmd serves: the launcher exits as soon as it has forked, so its
+     * status says nothing about droidvmd, which can still exit before it publishes its port
+     * (another daemon holds the lock, recovery is incomplete). On failure the records the launch
+     * added to daemon.log are logged.
      */
     public boolean startDaemon(boolean force) {
         // Clearing app data or reinstalling leaves the old daemon running on a deleted run
         // directory, invisible to the new lock: kill it and the helpers it leaves behind.
         run(KILL_STALE).printLog("droidvmd-stale");
+        var before = Discovery.read();
+        var logMark = new File(LOG_PATH).length();
         // The app's shell pipes disappear when zygote stops. The detached daemon
         // writes persistent logs to daemon.log and must not retain those pipes.
         var cmd = fmt(
@@ -158,8 +179,122 @@ public final class DaemonHelper {
             result.printLog("droidvmd");
             return false;
         }
+        var ready = waitForLaunch(before, force);
+        if (!ready) printDaemonLog(logMark);
+        // Either way: a daemon that is only slow to start is picked up once it publishes.
         DaemonConnection.getInstance().connect();
-        return true;
+        return ready;
+    }
+
+    /** A launch fails when no droidvmd process was ever seen within this time. */
+    private static final long LAUNCH_READY_MS = 10000;
+    /** Upper bound while a droidvmd is still starting: recovery, APK hash, disk-operation replay. */
+    private static final long LAUNCH_STARTING_MS = 60000;
+    private static final long LAUNCH_POLL_MS = 200;
+    private static final int LOG_TAIL_LINES = 40;
+    private static final String ANY_NATIVE_DAEMON = "pidof droidvmd >/dev/null";
+
+    /** The discovery files in run/ at one moment, and whether their pid is a live droidvmd. */
+    static final class Discovery {
+        final int pid;
+        @NonNull
+        final String token;
+        final int port;
+        final boolean nativeDaemon;
+
+        Discovery(int pid, @NonNull String token, int port, boolean nativeDaemon) {
+            this.pid = pid;
+            this.token = token;
+            this.port = port;
+            this.nativeDaemon = nativeDaemon;
+        }
+
+        /** The pid file names a live droidvmd and a port was published. */
+        boolean serving() {
+            return nativeDaemon && port > 0 && port <= 65535;
+        }
+
+        @NonNull
+        static Discovery read() {
+            var pid = parseIntOrInvalid(readQuietly(getPidFile()));
+            var token = readQuietly(getTokenFile());
+            var port = parseIntOrInvalid(readQuietly(getPortFile()));
+            var nativeDaemon = pid > 0 && isNativeDaemonCmdline(readQuietly(fmt("/proc/%d/cmdline", pid)));
+            return new Discovery(pid, token, port, nativeDaemon);
+        }
+    }
+
+    /**
+     * Whether a launch has a droidvmd serving, given the discovery files from before it: they
+     * name a live droidvmd with a port, published by a new daemon (each daemon publishes a
+     * random token, so a pid reused from the previous daemon still counts as new) or, for a
+     * launch without force, by the droidvmd that was already serving and stays in place.
+     */
+    static boolean isLaunchReady(@NonNull Discovery before, @NonNull Discovery now, boolean force) {
+        if (!now.serving()) return false;
+        if (!now.token.isEmpty() && !now.token.equals(before.token)) return true;
+        return !force && before.serving() && now.pid == before.pid;
+    }
+
+    /**
+     * Polls until the launched droidvmd publishes its discovery files. Fails at once when the
+     * droidvmd seen starting is gone, after LAUNCH_READY_MS when none was ever seen (it exited
+     * too fast to be seen, e.g. on the instance lock) and after LAUNCH_STARTING_MS otherwise.
+     */
+    private static boolean waitForLaunch(@NonNull Discovery before, boolean force) {
+        var start = SystemClock.elapsedRealtime();
+        var seen = false;
+        while (!Thread.currentThread().isInterrupted()) {
+            if (isLaunchReady(before, Discovery.read(), force)) return true;
+            var alive = runQuiet(ANY_NATIVE_DAEMON).isSuccess();
+            var elapsed = SystemClock.elapsedRealtime() - start;
+            if (alive) {
+                seen = true;
+            } else if (seen) {
+                Log.e(TAG, "droidvmd exited before it published its port");
+                return false;
+            }
+            if (elapsed >= (alive ? LAUNCH_STARTING_MS : LAUNCH_READY_MS)) {
+                Log.e(TAG, fmt("droidvmd did not publish its port within %d ms", elapsed));
+                return false;
+            }
+            threadSleepOrKill(LAUNCH_POLL_MS);
+        }
+        return false;
+    }
+
+    /**
+     * Logs the daemon.log records written since {@code mark} (its size before the launch),
+     * which include why droidvmd refused to start. A log that shrank was truncated at its size
+     * limit; its tail is logged instead.
+     */
+    private static void printDaemonLog(long mark) {
+        var size = new File(LOG_PATH).length();
+        var from = size >= mark ? mark : 0;
+        var result = runQuiet(fmt("tail -c +%d %s | tail -n %d",
+            from + 1, escapedString(LOG_PATH), LOG_TAIL_LINES));
+        var any = false;
+        for (var line : result.getOut()) {
+            if (line.trim().isEmpty()) continue;
+            Log.e("droidvmd-log", line);
+            any = true;
+        }
+        if (!any) Log.e(TAG, fmt("%s has no record of this launch", LOG_PATH));
+    }
+
+    /** A file's trimmed content through the root shell, or "" when it cannot be read. */
+    @NonNull
+    private static String readQuietly(@NonNull String path) {
+        var result = runListQuiet("cat", path);
+        return result.isSuccess() ? result.getOutString().trim() : "";
+    }
+
+    private static int parseIntOrInvalid(@NonNull String value) {
+        try {
+            return parseInt(value);
+        } catch (NumberFormatException e) {
+            return -1;
+        }
     }
 
     /**
@@ -209,11 +344,17 @@ public final class DaemonHelper {
 
     private static final String KILL_STALE = FIND_DAEMONS + KILL_DELETED_LOCK_HOLDERS + KILL_ORPHAN_HELPERS + ALWAYS_SUCCEED;
 
-    /** Networks running before a restart are started again, not only auto-up ones. */
+    /**
+     * Networks running before a restart are started again, not only auto-up ones. Fails without
+     * launching when a daemon survived the stop: the new one could not take the lock.
+     */
     public boolean restartDaemon() {
         Log.i(TAG, "Restarting daemon");
         var running = runningNetworks();
-        stopDaemon();
+        if (!stopDaemon()) {
+            Log.e(TAG, "A daemon is still running after the stop; not starting another");
+            return false;
+        }
         if (!startDaemon()) return false;
         restartNetworks(running);
         return true;

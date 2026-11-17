@@ -7,7 +7,6 @@ import static android.widget.Toast.LENGTH_LONG;
 import static android.widget.Toast.LENGTH_SHORT;
 import static cn.classfun.droidvm.lib.utils.FileUtils.calcHashForFile;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
-import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 
 import android.app.Activity;
 import android.app.Application;
@@ -280,11 +279,8 @@ public final class VMEventHandler implements
         DialogInterface.OnClickListener onIgnore = (dialog, which) -> dialog.dismiss();
         DialogInterface.OnClickListener onRestart = (dialog, which) -> {
             dialog.dismiss();
-            runOnPool(() -> {
-                var ui = UIContext.fromActivity(activity);
-                var helper = new DaemonHelper(ui);
-                helper.restartDaemon();
-            });
+            // Shows the outcome: the error toast when no daemon serves after the restart.
+            new DaemonHelper(UIContext.fromActivity(activity)).asyncRestartDaemon();
         };
         new MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.daemon_outdated_title)
