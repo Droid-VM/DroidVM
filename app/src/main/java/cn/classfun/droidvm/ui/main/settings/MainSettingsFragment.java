@@ -47,6 +47,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 import cn.classfun.droidvm.BuildConfig;
@@ -67,11 +68,13 @@ import cn.classfun.droidvm.lib.store.base.DataStore;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.store.network.NetworkStore;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
+import cn.classfun.droidvm.lib.store.vm.VmHostAccess;
 import cn.classfun.droidvm.lib.ui.UIContext;
 import cn.classfun.droidvm.lib.utils.CpuUtils;
 import cn.classfun.droidvm.ui.disk.create.DiskCompress;
 import cn.classfun.droidvm.ui.disk.operation.OptimizeCompression;
 import cn.classfun.droidvm.ui.hugepage.HugePageActivity;
+import cn.classfun.droidvm.ui.vm.HostAccessText;
 import cn.classfun.droidvm.ui.main.base.MainBaseFragment;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
 import cn.classfun.droidvm.ui.setup.step.PrivacyStepFragment;
@@ -908,7 +911,8 @@ public final class MainSettingsFragment extends MainBaseFragment {
         var ctx = requireContext().getApplicationContext();
         if (!importingConfig.compareAndSet(false, true)) return;
         runOnPool(() -> {
-            var completed = new java.util.ArrayList<String>();
+            final JSONObject importJson;
+            final String hostAccess;
             try {
                 StringBuilder sb = new StringBuilder();
                 try (var is = ctx.getContentResolver().openInputStream(uri)) {
@@ -919,62 +923,124 @@ public final class MainSettingsFragment extends MainBaseFragment {
                             sb.append(line).append('\n');
                     }
                 }
-                var importJson = new JSONObject(sb.toString());
+                importJson = new JSONObject(sb.toString());
                 // Check all category shapes before the first persistent change.
                 for (String key : new String[]{"networks", "disks", "vms"})
                     if (importJson.has(key)) importJson.getJSONArray(key);
-                int count = 0;
-                ConfigurationClient.EditSession joint = null;
-                org.json.JSONArray importedVms = null, importedDisks = null;
-                if (importJson.has("vms") || importJson.has("disks")) {
-                    var client = new ConfigurationClient(request -> DaemonConnection.getInstance().request(request));
-                    if (client.supported()) {
-                        // Parse/migrate before the first write; capture both revisions once.
-                        if (importJson.has("vms")) importedVms = new VMStore(importJson).toJson().getJSONArray("vms");
-                        if (importJson.has("disks")) importedDisks = new DiskStore(importJson).toJson().getJSONArray("disks");
-                        joint = client.edit();
-                    }
+                hostAccess = backupHostAccess(ctx, importJson);
+            } catch (JSONException e) {
+                importFailed(ctx, ctx.getString(R.string.settings_import_invalid_json), List.of());
+                return;
+            } catch (Exception e) {
+                importFailed(ctx, ctx.getString(R.string.settings_import_failed, e.getMessage()), List.of());
+                return;
+            }
+            if (hostAccess.isEmpty()) applyImport(ctx, importJson);
+            else mainHandler.post(() -> confirmHostAccess(ctx, importJson, hostAccess));
+        });
+    }
+
+    /**
+     * The backup's VMs migrated in place (both import paths take migrated rows), and a summary
+     * of the ones whose options reach the host, empty when none does. The VM process runs as
+     * root, so a backup someone handed over can share the host's / with its guest or preload a
+     * library into it; droidvmd's own restore asks the same question (VmHostAccess).
+     */
+    @NonNull
+    private static String backupHostAccess(@NonNull Context ctx, @NonNull JSONObject importJson) throws Exception {
+        if (!importJson.has("vms")) return "";
+        var rows = new VMStore(importJson).toJson().getJSONArray("vms");
+        importJson.put("vms", rows);
+        var summary = new StringBuilder();
+        for (int i = 0; i < rows.length(); i++) {
+            var row = rows.getJSONObject(i);
+            var findings = VmHostAccess.findings(row, null);
+            if (findings.isEmpty()) continue;
+            summary.append('\n').append(row.optString("name", row.optString("id")))
+                .append(':').append(HostAccessText.describe(ctx, findings));
+        }
+        return summary.toString();
+    }
+
+    private void confirmHostAccess(@NonNull Context ctx, @NonNull JSONObject importJson, @NonNull String hostAccess) {
+        if (!isAdded()) {
+            importingConfig.set(false);
+            return;
+        }
+        new MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.host_access_title)
+            .setMessage(getString(R.string.settings_import_host_access_message, hostAccess))
+            .setPositiveButton(R.string.settings_import_host_access_strip, (d, w) -> runOnPool(() -> {
+                try {
+                    var rows = importJson.getJSONArray("vms");
+                    for (int i = 0; i < rows.length(); i++) VmHostAccess.strip(rows.getJSONObject(i), null);
+                } catch (JSONException e) {
+                    importFailed(ctx, ctx.getString(R.string.settings_import_invalid_json), List.of());
+                    return;
                 }
-                // Dependencies must exist before the VM service validates NICs.
-                // Network and VM/disk remain separate commits; report completed
-                // categories if the later transaction conflicts or is uncertain.
-                if (importJson.has("networks")) {
-                    loadStore(ctx, NetworkStore.class, importJson);
-                    completed.add("networks");
+                applyImport(ctx, importJson);
+            }))
+            .setNeutralButton(R.string.host_access_keep, (d, w) -> runOnPool(() -> applyImport(ctx, importJson)))
+            .setNegativeButton(android.R.string.cancel, (d, w) -> importingConfig.set(false))
+            .setOnCancelListener(d -> importingConfig.set(false))
+            .show();
+    }
+
+    private void importFailed(@NonNull Context ctx, @NonNull String detail, @NonNull List<String> completed) {
+        final String message = completed.isEmpty() ? detail
+            : ctx.getString(R.string.settings_import_partial, detail, completed.size());
+        mainHandler.post(() -> Toast.makeText(ctx, message, LENGTH_LONG).show());
+        importingConfig.set(false);
+    }
+
+    /** Writes a parsed backup; the caller already decided about host access. Pool thread. */
+    private void applyImport(@NonNull Context ctx, @NonNull JSONObject importJson) {
+        var completed = new java.util.ArrayList<String>();
+        try {
+            int count = 0;
+            ConfigurationClient.EditSession joint = null;
+            org.json.JSONArray importedVms = null, importedDisks = null;
+            if (importJson.has("vms") || importJson.has("disks")) {
+                var client = new ConfigurationClient(request -> DaemonConnection.getInstance().request(request));
+                if (client.supported()) {
+                    // Parse/migrate before the first write; capture both revisions once.
+                    if (importJson.has("vms")) importedVms = new VMStore(importJson).toJson().getJSONArray("vms");
+                    if (importJson.has("disks")) importedDisks = new DiskStore(importJson).toJson().getJSONArray("disks");
+                    joint = client.edit();
+                }
+            }
+            // Dependencies must exist before the VM service validates NICs.
+            // Network and VM/disk remain separate commits; report completed
+            // categories if the later transaction conflicts or is uncertain.
+            if (importJson.has("networks")) {
+                loadStore(ctx, NetworkStore.class, importJson);
+                completed.add("networks");
+                count++;
+            }
+            if (joint != null) {
+                joint.merge(importedVms, importedDisks);
+                if (importedDisks != null) { completed.add("disks"); count++; }
+                if (importedVms != null) { completed.add("VM"); count++; }
+            } else {
+                if (importJson.has("disks")) {
+                    loadStore(ctx, DiskStore.class, importJson);
+                    completed.add("disks");
                     count++;
                 }
-                if (joint != null) {
-                    joint.merge(importedVms, importedDisks);
-                    if (importedDisks != null) { completed.add("disks"); count++; }
-                    if (importedVms != null) { completed.add("VM"); count++; }
-                } else {
-                    if (importJson.has("disks")) {
-                        loadStore(ctx, DiskStore.class, importJson);
-                        completed.add("disks");
-                        count++;
-                    }
-                    if (importJson.has("vms")) {
-                        loadStore(ctx, VMStore.class, importJson);
-                        completed.add("VM");
-                        count++;
-                    }
+                if (importJson.has("vms")) {
+                    loadStore(ctx, VMStore.class, importJson);
+                    completed.add("VM");
+                    count++;
                 }
-                final int imported = count;
-                mainHandler.post(() -> Toast.makeText(ctx,
-                    ctx.getString(R.string.settings_import_success, imported), LENGTH_SHORT).show());
-            } catch (JSONException e) {
-                String detail = ctx.getString(R.string.settings_import_invalid_json);
-                if (!completed.isEmpty()) detail = ctx.getString(R.string.settings_import_partial, detail, completed.size());
-                final String message = detail;
-                mainHandler.post(() -> Toast.makeText(ctx, message, LENGTH_LONG).show());
-            } catch (Exception e) {
-                String detail = ctx.getString(R.string.settings_import_failed, e.getMessage());
-                if (!completed.isEmpty()) detail = ctx.getString(R.string.settings_import_partial, detail, completed.size());
-                final String message = detail;
-                mainHandler.post(() -> Toast.makeText(ctx, message, LENGTH_LONG).show());
-            } finally {
-                importingConfig.set(false);
             }
-        });
+            final int imported = count;
+            mainHandler.post(() -> Toast.makeText(ctx,
+                ctx.getString(R.string.settings_import_success, imported), LENGTH_SHORT).show());
+            importingConfig.set(false);
+        } catch (JSONException e) {
+            importFailed(ctx, ctx.getString(R.string.settings_import_invalid_json), completed);
+        } catch (Exception e) {
+            importFailed(ctx, ctx.getString(R.string.settings_import_failed, e.getMessage()), completed);
+        }
     }
 }

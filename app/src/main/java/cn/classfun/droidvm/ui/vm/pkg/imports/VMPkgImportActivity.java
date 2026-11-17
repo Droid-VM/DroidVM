@@ -41,6 +41,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 
@@ -63,6 +64,7 @@ import cn.classfun.droidvm.lib.daemon.VmConfigClient;
 import cn.classfun.droidvm.lib.store.base.VmConfigOwnership;
 import cn.classfun.droidvm.lib.pkg.NetworkImportPlan;
 import cn.classfun.droidvm.lib.pkg.PackageConstants;
+import cn.classfun.droidvm.lib.pkg.PackageHostAccess;
 import cn.classfun.droidvm.lib.pkg.PackageInput;
 import cn.classfun.droidvm.lib.pkg.PackageManifest;
 import cn.classfun.droidvm.lib.pkg.Phase;
@@ -73,6 +75,8 @@ import cn.classfun.droidvm.lib.store.network.NetworkConfig;
 import cn.classfun.droidvm.lib.store.network.NetworkStore;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
+import cn.classfun.droidvm.lib.store.vm.VmHostAccess;
+import cn.classfun.droidvm.ui.vm.HostAccessText;
 import cn.classfun.droidvm.ui.markdown.MarkdownRender;
 import cn.classfun.droidvm.ui.vm.info.VMInfoActivity;
 import cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer;
@@ -109,6 +113,8 @@ public final class VMPkgImportActivity extends AppCompatActivity
     // sub-volume (.NNN) is chosen so preview/import target the master directly.
     private String masterRealPath;
     private PackageManifest preview;
+    /** What droidvmd would remove from the previewed VM unless the import accepts it. */
+    private List<VmHostAccess.Finding> previewHostAccess = List.of();
     private VMPkgImportDiskAdapter diskAdapter;
     private final List<VMPkgImportNetworkBinder> networkBinders = new ArrayList<>();
     /** Loaded when a package is previewed; what the cards check themselves against. */
@@ -215,8 +221,13 @@ public final class VMPkgImportActivity extends AppCompatActivity
         tvStatus.setText(R.string.vmpkg_import_reading);
         runOnPool(() -> {
             try {
-                preview = readPreviewManifest(uri);
-                mainHandler.post(this::showPreview);
+                var manifest = readPreviewManifest(uri);
+                var hostAccess = PackageHostAccess.of(manifest);
+                mainHandler.post(() -> {
+                    preview = manifest;
+                    previewHostAccess = hostAccess;
+                    showPreview();
+                });
             } catch (Exception e) {
                 mainHandler.post(() -> showError(getString(R.string.vmpkg_import_invalid, e.getMessage())));
             }
@@ -357,7 +368,28 @@ public final class VMPkgImportActivity extends AppCompatActivity
         return arr;
     }
 
+    /**
+     * Asks first when the packaged VM reaches the host (shared host directories, VM process
+     * environment, raw VMM arguments, host serial paths, boot files the package does not supply):
+     * the VM process runs as root, and droidvmd removes those options unless told to keep them.
+     */
     private void doImport() {
+        if (pickedUri == null || preview == null || importing) return;
+        if (previewHostAccess.isEmpty()) {
+            startImport(false);
+            return;
+        }
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.host_access_title)
+            .setMessage(getString(R.string.vmpkg_host_access_message,
+                HostAccessText.describe(this, previewHostAccess)))
+            .setPositiveButton(R.string.vmpkg_host_access_strip, (d, w) -> startImport(false))
+            .setNeutralButton(R.string.host_access_keep, (d, w) -> startImport(true))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void startImport(boolean acceptHostAccess) {
         if (pickedUri == null || preview == null || importing) return;
         // Prefer the master path resolved at pick time; the daemon maps any
         // .NNN sub-volume to its master anyway.
@@ -383,10 +415,13 @@ public final class VMPkgImportActivity extends AppCompatActivity
         tvFile.setText("");
         tvProgressDetail.setText("");
         var conn = DaemonConnection.getInstance();
-        conn.buildRequest("vm_import")
+        var request = conn.buildRequest("vm_import")
             .put("src_path", srcPath)
             .put("target_dir", targetFolder().getPath())
-            .put("network_plan", buildNetworkPlan())
+            .put("network_plan", buildNetworkPlan());
+        // Absent means "remove", which every daemon handles; send only an explicit keep.
+        if (acceptHostAccess) request.put("accept_host_access", true);
+        request
             .onResponse(resp -> {
                 var tid = resp.optString("task_id", "");
                 if (!tid.isEmpty()) pendingTaskId = tid;
@@ -415,6 +450,11 @@ public final class VMPkgImportActivity extends AppCompatActivity
         var vmId = data.optString("vm_id", "");
         var disks = data.optJSONArray("disks");
         var networks = data.optJSONArray("networks");
+        if (phase == Phase.DONE && data.optInt("host_access_count", 0) > 0 && !data.optBoolean("host_access_accepted", false)) {
+            int removed = data.optInt("host_access_count", 0);
+            mainHandler.post(() -> Toast.makeText(this,
+                getString(R.string.vmpkg_host_access_removed, removed), LENGTH_LONG).show());
+        }
         mainHandler.post(() -> onProgress(
             phase, done, total, file,
             bytesDone, bytesTotal,
