@@ -29,8 +29,12 @@ public final class AudioSnapshotTest {
     }
 
     @Test public void reportAudioDevices() throws Exception {
+        var args = InstrumentationRegistry.getArguments();
         Assume.assumeTrue("Explicit baseline collection with --no-hidden-api-checks",
-            "true".equals(InstrumentationRegistry.getArguments().getString("audio_snapshot")));
+            "true".equals(args.getString("audio_snapshot")));
+        // The type map is checked against the one profiled firmware. run_audio_table_probe
+        // needs only the AudioManager table and passes audio_profile=false to run anywhere.
+        boolean checkProfile = !"false".equals(args.getString("audio_profile"));
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         var manager = instrumentation.getContext().getSystemService(AudioManager.class);
         assertNotNull(manager);
@@ -54,17 +58,19 @@ public final class AudioSnapshotTest {
         assertTrue("AudioManager returned no devices", devices.length() > 0);
         var result = new Bundle();
         result.putString("audio_devices_json", devices.toString());
-        var mapping = AudioDeviceInfo.class.getDeclaredField("INT_TO_EXT_DEVICE_MAPPING");
-        mapping.setAccessible(true);
-        var types = (android.util.SparseIntArray) mapping.get(null);
-        var typeMap = new JSONObject();
-        var profiledMap = asset("audio-warsaw-api37.json").getJSONObject("internal_to_external");
-        assertEquals("Audio type mapping count changed", profiledMap.length(), types.size());
-        for (int i = 0; i < types.size(); ++i)
-            typeMap.put(Integer.toUnsignedString(types.keyAt(i)), types.valueAt(i));
-        for (int i = 0; i < types.size(); ++i)
-            assertEquals("Audio type mapping changed", profiledMap.getInt(Integer.toUnsignedString(types.keyAt(i))), types.valueAt(i));
-        result.putString("internal_to_external_json", typeMap.toString());
+        if (checkProfile) {
+            var mapping = AudioDeviceInfo.class.getDeclaredField("INT_TO_EXT_DEVICE_MAPPING");
+            mapping.setAccessible(true);
+            var types = (android.util.SparseIntArray) mapping.get(null);
+            var typeMap = new JSONObject();
+            var profiledMap = asset("audio-warsaw-api37.json").getJSONObject("internal_to_external");
+            assertEquals("Audio type mapping count changed", profiledMap.length(), types.size());
+            for (int i = 0; i < types.size(); ++i)
+                typeMap.put(Integer.toUnsignedString(types.keyAt(i)), types.valueAt(i));
+            for (int i = 0; i < types.size(); ++i)
+                assertEquals("Audio type mapping changed", profiledMap.getInt(Integer.toUnsignedString(types.keyAt(i))), types.valueAt(i));
+            result.putString("internal_to_external_json", typeMap.toString());
+        }
         var policies = new JSONObject();
         var expectedTypes = asset("host-audio-types.json").getJSONObject("types");
         for (int type = 0; type <= 64; ++type) {

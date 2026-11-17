@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The native daemon publishes run/audio_devices like the Java HostAudioTable."""
+"""The native daemon publishes run/audio_devices as AudioManager describes the host."""
 import argparse
 import json
 from pathlib import Path
@@ -8,8 +8,6 @@ import shlex
 import subprocess
 import time
 import uuid
-
-PRODUCTION = "/data/data/cn.classfun.droidvm"
 
 
 def main():
@@ -37,6 +35,18 @@ def main():
     def check(condition, label):
         report["checks"].append(label)
         assert condition, label
+
+    def audio_manager_table():
+        """The table AudioSnapshotTest derives from AudioManager, or None without one."""
+        result = subprocess.run(adb + ["shell", shlex.join([
+            "am", "instrument", "--no-hidden-api-checks", "-w", "-r", "-e", "audio_snapshot", "true",
+            "-e", "audio_profile", "false", "-e", "class", "cn.classfun.droidvm.migration.AudioSnapshotTest",
+            app + "/androidx.test.runner.AndroidJUnitRunner"])],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+        (output / "audio-snapshot.txt").write_text(result.stdout + result.stderr, encoding="utf-8")
+        prefix = "INSTRUMENTATION_STATUS: audio_table_json="
+        tables = [json.loads(line[len(prefix):])["table"] for line in result.stdout.splitlines() if line.startswith(prefix)]
+        return tables[0] if "OK (1 test)" in result.stdout and len(tables) == 1 else None
 
     log_path = output / "daemon.txt"
     try:
@@ -66,11 +76,15 @@ def main():
             check(table and all(len(line.split("\t")) == 6 for line in table.splitlines()), "six-column table published")
             mode = root_shell(f"stat -c %a {data}/run/audio_devices").stdout.strip()
             check(mode == "644", "table readable by the unprivileged audio backend")
-            production = root_shell(f"cat {PRODUCTION}/run/audio_devices 2>/dev/null").stdout
-            report["production_present"] = bool(production)
-            if production:
-                (output / "production_audio_devices").write_text(production, encoding="utf-8")
-                check(table == production, "identical to the Java daemon's table on this host")
+            # The Java HostAudioTable left with the Java daemon, and the installed app's own
+            # run/audio_devices is written by droidvmd as well; the independent reference is
+            # the table the Java test derives from AudioManager, and it is required.
+            reference = audio_manager_table()
+            (output / "audiomanager_audio_devices").write_text(reference or "", encoding="utf-8")
+            check(reference is not None, "AudioManager reference table collected (see audio-snapshot.txt)")
+            again = root_shell(f"cat {data}/run/audio_devices 2>/dev/null").stdout
+            check(again == table, "audio devices unchanged during the comparison (rerun once they settle)")
+            check(table == reference, "identical to the AudioManager-derived table")
             maps = root_shell(f"cat /proc/{pid}/maps").stdout
             check("libart.so" not in maps and "libandroid_runtime" not in maps, "no ART/JVM in the daemon")
             check(not root_shell(f"ls {data}/run").stdout.count(".audio_devices."), "no temporary table left")
