@@ -756,8 +756,8 @@ public final class DiskActionDialog {
                     names.add(String.valueOf(fam.shape.nameOf(id)));
                     paths.add(String.valueOf(fam.shape.pathOf(id)));
                 }
-                mainLooper.post(() ->
-                    showDeleteDialog(fam, live, subtree, names, paths, isRoot, plan, onConfirmed));
+                var target = new DeleteTarget(subtree, names, paths, isRoot, plan);
+                mainLooper.post(() -> showDeleteDialog(fam, live, target, onConfirmed));
             } catch (Exception e) {
                 Log.w(TAG, "delete pre-checks failed", e);
                 fail(String.valueOf(e.getMessage()));
@@ -765,16 +765,42 @@ public final class DiskActionDialog {
         });
     }
 
-    private void showDeleteDialog( // arity-ok
+    /** What {@link #confirmDelete} settled before asking: the disks to go and the attachment moves. */
+    private static final class DeleteTarget {
+        /** BFS order, the target first; deletion runs leaves-first, i.e. reversed. */
+        final List<UUID> subtree;
+        final List<String> names;
+        final List<String> paths;
+        /** The target is a family root, so the whole tree goes. */
+        final boolean isRoot;
+        final CursorPlan plan;
+
+        DeleteTarget(
+            @NonNull List<UUID> subtree,
+            @NonNull List<String> names,
+            @NonNull List<String> paths,
+            boolean isRoot,
+            @NonNull CursorPlan plan
+        ) {
+            this.subtree = subtree;
+            this.names = names;
+            this.paths = paths;
+            this.isRoot = isRoot;
+            this.plan = plan;
+        }
+    }
+
+    private void showDeleteDialog(
         @NonNull Family baseline,
         @Nullable LiveRows live,
-        @NonNull List<UUID> subtree,
-        @NonNull List<String> names,
-        @NonNull List<String> paths,
-        boolean isRoot,
-        @NonNull CursorPlan plan,
+        @NonNull DeleteTarget target,
         @Nullable Runnable onConfirmed
     ) {
+        var subtree = target.subtree;
+        var names = target.names;
+        var paths = target.paths;
+        var isRoot = target.isRoot;
+        var plan = target.plan;
         var layout = new LinearLayout(context);
         var checkBox = new CheckBox(context);
         checkBox.setText(R.string.disk_delete_file);
