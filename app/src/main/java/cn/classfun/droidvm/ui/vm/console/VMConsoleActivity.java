@@ -42,8 +42,9 @@ import com.termux.terminal.TerminalSessionClient;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
+import java.io.BufferedOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -240,21 +241,14 @@ public final class VMConsoleActivity extends AppCompatActivity {
         ));
     }
 
-    /** Fetch the full console log via paged IPC; {@code onText} receives the decoded text. */
-    private void fetchConsoleText(Consumer<String> onText) {
-        runOnPool(() -> {
-            try {
-                // Bytes are joined before decoding so UTF-8 split across pages survives.
-                var out = new ByteArrayOutputStream();
-                // The persistent log keeps the whole run; the ring only the last 1 MiB.
-                if (!readConsoleLog(out)) readConsoleHistory(out);
-                onText.accept(new String(out.toByteArray(), StandardCharsets.UTF_8));
-            } catch (IOException | JSONException e) {
-                Log.w(TAG, fmt("Failed to fetch log for %s stream %s", vmName, streamName), e);
-                runOnUiThread(() ->
-                    Toast.makeText(this, R.string.vm_info_logs_no_logs, LENGTH_SHORT).show());
-            }
-        });
+    /**
+     * Streams the full console log via paged IPC into {@code sink}, one page at a time. The
+     * persistent log keeps every byte of the run with no cap, so it must never be held in memory
+     * whole; the raw bytes are written unchanged (no decode/re-encode round trip).
+     */
+    private void writeConsoleLog(@NonNull OutputStream sink) throws IOException, JSONException {
+        // The persistent log keeps the whole run; the ring only the last 1 MiB.
+        if (!readConsoleLog(sink)) readConsoleHistory(sink);
     }
 
     @NonNull
@@ -265,13 +259,13 @@ public final class VMConsoleActivity extends AppCompatActivity {
             .put("stream", streamName);
     }
 
-    private static void appendEncoded(@NonNull ByteArrayOutputStream out, @NonNull String encoded) {
+    private static void appendEncoded(@NonNull OutputStream out, @NonNull String encoded) throws IOException {
         var bytes = urlDecodeBytesAll(encoded);
         out.write(bytes, 0, bytes.length);
     }
 
     /** Pages the persistent log; false when the daemon keeps no copy of this stream. */
-    private boolean readConsoleLog(@NonNull ByteArrayOutputStream out) throws IOException, JSONException {
+    private boolean readConsoleLog(@NonNull OutputStream out) throws IOException, JSONException {
         var conn = DaemonConnection.getInstance();
         var req = consoleRequest("vm_console_log").put("offset", 0L);
         long target = -1;
@@ -293,7 +287,7 @@ public final class VMConsoleActivity extends AppCompatActivity {
     }
 
     /** Pages the in-memory history (last 1 MiB) up to the end seen first. */
-    private void readConsoleHistory(@NonNull ByteArrayOutputStream out) throws IOException, JSONException {
+    private void readConsoleHistory(@NonNull OutputStream out) throws IOException, JSONException {
         var conn = DaemonConnection.getInstance();
         var req = consoleRequest("vm_console_history").put("paged", true);
         long target = -1;
@@ -319,13 +313,13 @@ public final class VMConsoleActivity extends AppCompatActivity {
         if (uri == null) return;
         Consumer<Integer> showToast = resId -> runOnUiThread(() ->
             Toast.makeText(this, resId, LENGTH_SHORT).show());
-        fetchConsoleText(text -> {
-            try (var os = requireNonNull(getContentResolver().openOutputStream(uri))) {
-                os.write(text.getBytes(StandardCharsets.UTF_8));
+        runOnPool(() -> {
+            try (var os = new BufferedOutputStream(requireNonNull(getContentResolver().openOutputStream(uri)))) {
+                writeConsoleLog(os);
                 os.flush();
                 showToast.accept(R.string.logs_save_success);
             } catch (Exception e) {
-                Log.e(TAG, "Failed to save log file", e);
+                Log.e(TAG, fmt("Failed to save log for %s stream %s", vmName, streamName), e);
                 showToast.accept(R.string.vm_info_logs_save_failed);
             }
         });
@@ -337,17 +331,17 @@ public final class VMConsoleActivity extends AppCompatActivity {
             "droidvm_console_%s_%s_%s.txt",
             vmName, streamName, sdf.format(new Date())
         );
-        fetchConsoleText(text -> ShareUtils.shareTextAsFile(
+        ShareUtils.shareStreamAsFile(
             this,
             filename,
-            text,
+            this::writeConsoleLog,
             getString(R.string.logs_share_title),
             msg -> runOnUiThread(() -> Toast.makeText(
                 this,
                 fmt(getString(R.string.logs_share_failed), msg),
                 Toast.LENGTH_LONG
             ).show())
-        ));
+        );
     }
 
     private void clearLog() {

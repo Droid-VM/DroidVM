@@ -18,8 +18,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.FileProvider;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public final class ShareUtils {
@@ -37,6 +39,22 @@ public final class ShareUtils {
         @NonNull String chooserTitle,
         @Nullable OnError onError
     ) {
+        shareStreamAsFile(context, filename,
+            out -> out.write(content.getBytes(StandardCharsets.UTF_8)), chooserTitle, onError);
+    }
+
+    /** Produces a shared file's bytes straight into it, so large content is never held in memory. */
+    public interface ContentWriter {
+        void write(@NonNull OutputStream out) throws Exception;
+    }
+
+    public static void shareStreamAsFile(
+        @NonNull Context context,
+        @NonNull String filename,
+        @NonNull ContentWriter writer,
+        @NonNull String chooserTitle,
+        @Nullable OnError onError
+    ) {
         var appContext = context.getApplicationContext();
         runOnPool(() -> {
             try {
@@ -45,8 +63,8 @@ public final class ShareUtils {
                     throw new Exception("Failed to create share dir");
                 pruneOldFiles(dir);
                 var file = new File(dir, filename);
-                try (var os = new FileOutputStream(file)) {
-                    os.write(content.getBytes(StandardCharsets.UTF_8));
+                try (var os = new BufferedOutputStream(new FileOutputStream(file))) {
+                    writer.write(os);
                     os.flush();
                 }
                 shareFile(context, file, null, chooserTitle, onError);
