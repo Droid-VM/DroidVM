@@ -5,6 +5,7 @@ build/migration/standalone-arm64-asan is ASan (c++_shared); standalone-arm64-asa
 (-fno-sanitize=vptr,function: both report false positives across the c++_shared boundary)."""
 import argparse
 import json
+import os
 from pathlib import Path
 import shlex
 import subprocess
@@ -12,7 +13,18 @@ import uuid
 
 LIBS = "/data/local/tmp/droidvm-asan-libs"  # the sanitizer build's fixed RUNPATH
 CONTRACTS = ["task", "event", "config_file", "runtime", "process", "managed_process", "helper_config", "keyboard", "usb", "usb_acm"]
-NDK = "F:/Android/Sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/windows-x86_64"
+NDK_VERSION = "28.2.13676358"  # the ndkVersion the Gradle modules use
+
+
+def default_ndk():
+    """$ANDROID_NDK_HOME or $ANDROID_NDK_ROOT, else the pinned NDK inside $ANDROID_HOME or $ANDROID_SDK_ROOT."""
+    for name in ("ANDROID_NDK_HOME", "ANDROID_NDK_ROOT"):
+        if os.environ.get(name):
+            return Path(os.environ[name])
+    for name in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        if os.environ.get(name):
+            return Path(os.environ[name]) / "ndk" / NDK_VERSION
+    return None
 
 
 def main():
@@ -21,7 +33,14 @@ def main():
     parser.add_argument("--serial", required=True)
     parser.add_argument("--build", type=Path, default=root / "build/migration/standalone-arm64-asan")
     parser.add_argument("--install-libs", action="store_true", help="Only push the sanitizer runtime for other probes")
+    parser.add_argument("--ndk", type=Path, default=default_ndk(),
+                        help=f"NDK the sanitizer build used (default: $ANDROID_NDK_HOME or $ANDROID_HOME/ndk/{NDK_VERSION})")
     args = parser.parse_args()
+    prebuilt = sorted((args.ndk / "toolchains/llvm/prebuilt").glob("*")) if args.ndk else []
+    if not prebuilt:
+        parser.error(f"No NDK LLVM toolchain under {args.ndk}; pass --ndk")
+    # One host directory per installation: windows-x86_64, linux-x86_64 or darwin-x86_64.
+    ndk = prebuilt[0]
     nonce = uuid.uuid4().hex
     output = root / "build/migration/sanitizer-device" / nonce
     output.mkdir(parents=True)
@@ -32,8 +51,8 @@ def main():
         return subprocess.run(adb + ["shell", "su -c " + shlex.quote(command)], text=True, encoding="utf-8", errors="replace",
                               capture_output=True, timeout=timeout)
 
-    runtimes = [sorted(Path(NDK).glob(f"lib/clang/*/lib/linux/libclang_rt.{name}-aarch64-android.so"))[-1] for name in ("asan", "ubsan_standalone")]
-    stl = Path(NDK) / "sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
+    runtimes = [sorted(ndk.glob(f"lib/clang/*/lib/linux/libclang_rt.{name}-aarch64-android.so"))[-1] for name in ("asan", "ubsan_standalone")]
+    stl = ndk / "sysroot/usr/lib/aarch64-linux-android/libc++_shared.so"
     root_shell(f"mkdir -p {LIBS} && chmod 755 {LIBS}")
     for lib in (*runtimes, stl):
         subprocess.run(adb + ["push", str(lib), "/data/local/tmp/" + lib.name], check=True, capture_output=True, timeout=60)
