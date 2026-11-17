@@ -606,10 +606,13 @@
     <string name="disk_tree_change_rewritten">虚拟机“%1$s”磁盘 #%2$d：%3$s 的内容将被改写为 %4$s 的当前状态</string>
     <string name="disk_tree_pinned">下列虚拟机尚未关机，其挂载的磁盘会受此操作影响，请先关机：%1$s</string>
     <string name="edit_vm_disk_shared_readonly">本虚拟机的其他插槽也挂了此磁盘，已改为只读挂载</string>
-    <string name="vm_shared_disk_title">磁盘正被运行中的虚拟机占用</string>
-    <string name="vm_shared_disk_message">下列磁盘正被尚未关机的虚拟机挂载，此时写入会损坏镜像。可以改用只读模式开机——只影响这次开机，存档的设置仍保持可写入。\n%1$s</string>
+    <string name="vm_shared_disk_title">磁盘与其他虚拟机共用</string>
+    <string name="vm_shared_disk_message">下列磁盘也挂载在其他虚拟机上，而守护进程只会以只读方式启动共用的磁盘：两处同时写入会损坏镜像。可以改用只读模式开机——只影响这次开机，存档的设置仍保持可写入。若要写入，请先从其他虚拟机上卸下该磁盘。\n%1$s</string>
     <string name="vm_shared_disk_readonly_start">以只读模式开机</string>
     <string name="vm_shared_disk_readonly_countdown">以只读模式开机 (%1$d)</string>
+    <string name="vm_unregistered_disk_title">磁盘尚未登记</string>
+    <string name="vm_unregistered_disk_message">守护进程只能启动已在磁盘页登记的磁盘。下列挂载的文件尚未登记：\n%1$s\n\n要立即登记并开机吗？若镜像的底层文件尚未登记，仍需先导入该文件。</string>
+    <string name="vm_unregistered_disk_register_start">登记并开机</string>
     <string name="disk_tree_not_registered">此磁盘未登记，无法使用分支功能</string>
     <string name="vm_kernel_module_title">内核模块未加载</string>
     <string name="vm_kernel_module_message">这台虚拟机的设置需要下列内核模块，但目前没有加载。仍要开机的话，需要它们的功能就不会生效：\n%1$s</string>

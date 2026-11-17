@@ -606,10 +606,13 @@
     <string name="disk_tree_change_rewritten">虛擬機器「%1$s」磁碟 #%2$d：%3$s 的內容將被改寫為 %4$s 的目前狀態</string>
     <string name="disk_tree_pinned">下列虛擬機器尚未關機，其掛載的磁碟會受此操作影響，請先關機：%1$s</string>
     <string name="edit_vm_disk_shared_readonly">本虛擬機器的其他插槽也掛了此磁碟，已改為唯讀掛載</string>
-    <string name="vm_shared_disk_title">磁碟正被執行中的虛擬機器佔用</string>
-    <string name="vm_shared_disk_message">下列磁碟正被尚未關機的虛擬機器掛載，此時寫入會毀損映像。可以改用唯讀模式開機——只影響這次開機，存檔的設定仍維持可寫入。\n%1$s</string>
+    <string name="vm_shared_disk_title">磁碟與其他虛擬機器共用</string>
+    <string name="vm_shared_disk_message">下列磁碟也掛載在其他虛擬機器上，而守護程序只會以唯讀方式啟動共用的磁碟：兩處同時寫入會毀損映像。可以改用唯讀模式開機——只影響這次開機，存檔的設定仍維持可寫入。若要寫入，請先從其他虛擬機器上卸下該磁碟。\n%1$s</string>
     <string name="vm_shared_disk_readonly_start">以唯讀模式開機</string>
     <string name="vm_shared_disk_readonly_countdown">以唯讀模式開機 (%1$d)</string>
+    <string name="vm_unregistered_disk_title">磁碟尚未登記</string>
+    <string name="vm_unregistered_disk_message">守護程序只能啟動已在磁碟頁登記的磁碟。下列掛載的檔案尚未登記：\n%1$s\n\n要立即登記並開機嗎？若映像的底層檔案尚未登記，仍需先匯入該檔案。</string>
+    <string name="vm_unregistered_disk_register_start">登記並開機</string>
     <string name="disk_tree_not_registered">此磁碟未登記，無法使用分支功能</string>
     <string name="vm_kernel_module_title">內核模組未載入</string>
     <string name="vm_kernel_module_message">這台虛擬機器的設定需要下列內核模組，但目前沒有載入。仍要開機的話，需要它們的功能就不會生效：\n%1$s</string>

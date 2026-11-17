@@ -24,17 +24,32 @@ import cn.classfun.droidvm.ui.disk.tree.AttachmentCursors;
 
 /**
  * Which VMs attach the same disk file. Two VMs writing one image corrupt it, and a reader under
- * a writer sees the file change underneath - but that only bites while the other VM actually
- * holds the file, so nothing here decides anything on its own: it answers "who else has this
- * path in a slot", and each caller pairs that with what it is about to do.
+ * a writer sees the file change underneath. Nothing here decides anything on its own: it answers
+ * "who else has this path in a slot", and each caller pairs that with what it is about to do.
  *
- * <p>{@link VMActions} pairs it with the daemon's run state before a start - only a VM that is
- * not stopped forces this start's attachments read-only - and {@link VMDeletion} uses it to keep
- * a disk any remaining VM still references. The VM disk editor deliberately does not use it: a
- * slot saved writable stays writable, and the start guard decides when sharing matters.
+ * <p>{@link VMActions} uses it before a start: droidvmd starts a disk that more than one saved
+ * slot names only read-only, whatever the other VMs' run state, so every sharer forces this
+ * start's attachment read-only. {@link VMDeletion} uses it to keep a disk any remaining VM still
+ * references. The VM disk editor deliberately does not use it: a slot saved writable stays
+ * writable, and the start guard decides when sharing matters.
  */
 public final class VmDiskSharing {
     private VmDiskSharing() {
+    }
+
+    /**
+     * The disk paths droidvmd's start check treats as writable: every slot not flagged
+     * read-only, in slot order. Unlike {@link #isWritable} a CDROM slot counts here - the daemon
+     * checks the flag, not the bus - and flagging it read-only for a start changes nothing.
+     */
+    @NonNull
+    public static LinkedHashSet<String> unflaggedPaths(@NonNull VMConfig config) {
+        var paths = new LinkedHashSet<String>();
+        for (var slot : AttachmentCursors.diskSlots(config)) {
+            var path = slot.optString("path", "");
+            if (!path.isEmpty() && !slot.optBoolean("readonly", false)) paths.add(path);
+        }
+        return paths;
     }
 
     /**

@@ -643,10 +643,13 @@
     <string name="disk_tree_change_rewritten">VM %1$s, disk #%2$d: %3$s\'s content is replaced by %4$s\'s state</string>
     <string name="disk_tree_pinned">VMs that are not stopped hold disks this would change; shut them down first:%1$s</string>
     <string name="edit_vm_disk_shared_readonly">Another slot of this VM attaches this disk too; attached read-only</string>
-    <string name="vm_shared_disk_title">Disk held by a running VM</string>
-    <string name="vm_shared_disk_message">These disks are attached by VMs that are not stopped; writing to them now would corrupt the images. This start can attach them read-only - for this boot only, leaving the saved configuration writable.\n%1$s</string>
+    <string name="vm_shared_disk_title">Disk shared with another VM</string>
+    <string name="vm_shared_disk_message">These disks are also attached by other VMs, and the daemon starts a shared disk only read-only: two writers would corrupt the image. This start can attach them read-only - for this boot only, leaving the saved configuration writable. To write to one, detach it from the other VMs first.\n%1$s</string>
     <string name="vm_shared_disk_readonly_start">Start read-only</string>
     <string name="vm_shared_disk_readonly_countdown">Start read-only (%1$d)</string>
+    <string name="vm_unregistered_disk_title">Disk not registered</string>
+    <string name="vm_unregistered_disk_message">The daemon starts only disks registered in Disks. These attached files are not registered yet:\n%1$s\n\nRegister them now and start? An image whose backing file is not registered still needs that file imported first.</string>
+    <string name="vm_unregistered_disk_register_start">Register &amp; start</string>
     <string name="disk_tree_not_registered">This disk isn\'t registered; branches unavailable</string>
     <string name="vm_kernel_module_title">Kernel module not loaded</string>
     <string name="vm_kernel_module_message">This VM\'s configuration needs host kernel modules that are not loaded. Starting anyway costs the feature that wanted them:\n%1$s</string>

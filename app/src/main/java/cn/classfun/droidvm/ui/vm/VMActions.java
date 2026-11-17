@@ -36,8 +36,6 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +48,7 @@ import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.HostPreferencesClient;
 import cn.classfun.droidvm.lib.daemon.VmConfigClient;
 import cn.classfun.droidvm.lib.store.base.DataItem;
+import cn.classfun.droidvm.lib.store.disk.DiskConfig;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.store.vm.BootConfig;
 import cn.classfun.droidvm.lib.utils.ImageUtils;
@@ -106,9 +105,10 @@ public final class VMActions {
 
     private static void runStartGuards(VmStartSession startSession, VMConfig config, Handler mainHandler,
         UIContext ui, AtomicBoolean wantOpenConsole, ConvertLauncher convertLauncher) {
-        // Pre-start guards, in order: internal snapshots (crosvm refuses the disk), a base
-        // image attached writable (writing would corrupt its overlays - any backend), a disk a
-        // running VM already holds, compressed clusters (crosvm boots to I/O errors), a guest
+        // Pre-start guards, in order: a disk file the registry has never seen (droidvmd starts
+        // registered disks only), internal snapshots (crosvm refuses the disk), a base
+        // image attached writable (writing would corrupt its overlays - any backend), a disk
+        // another VM also attaches, compressed clusters (crosvm boots to I/O errors), a guest
         // that cannot work with its memory lent, a host kernel module this configuration needs
         // but nobody loaded, a LEND mode this kernel's resource manager will not accept, and a
         // huge-page reserve too small to back this VM. Each prompts with its fix and chains to
@@ -119,16 +119,83 @@ public final class VMActions {
         // so everything downstream uses what it passes on rather than `config`. The
         // protected-guest guard comes before the module one deliberately: pseudo-unprotected
         // RAM needs gunyah_host_share, and choosing it here has to be checked for that.
-        guardSnapshotDisks(config, mainHandler, ui, convertLauncher,
-            () -> guardLockedParents(startSession, config, mainHandler, ui,
-                () -> guardSharedRunning(config, mainHandler, ui,
-                    started -> guardCompressedDisks(started, mainHandler, ui, convertLauncher,
-                        () -> guardProtectedGuest(started, mainHandler, ui,
-                            chosen -> guardKernelModules(chosen, mainHandler, ui,
-                                () -> guardLendMthp(startSession, chosen, mainHandler, ui,
-                                    () -> guardHugePagePool(chosen, mainHandler, ui,
-                                        () -> startAfterGuard(startSession, chosen, mainHandler, ui,
-                                            wantOpenConsole)))))))));
+        guardRegisteredDisks(config, mainHandler, ui,
+            () -> guardSnapshotDisks(config, mainHandler, ui, convertLauncher,
+                () -> guardLockedParents(startSession, config, mainHandler, ui,
+                    () -> guardSharedDisks(config, mainHandler, ui,
+                        started -> guardCompressedDisks(started, mainHandler, ui, convertLauncher,
+                            () -> guardProtectedGuest(started, mainHandler, ui,
+                                chosen -> guardKernelModules(chosen, mainHandler, ui,
+                                    () -> guardLendMthp(startSession, chosen, mainHandler, ui,
+                                        () -> guardHugePagePool(chosen, mainHandler, ui,
+                                            () -> startAfterGuard(startSession, chosen, mainHandler, ui,
+                                                wantOpenConsole))))))))));
+    }
+
+    /**
+     * Pre-start check: droidvmd starts only disks registered in Disks with a valid backing chain
+     * (validate_disk_start), while master attached any file path - so a VM carried over from it
+     * can name an image the registry has never seen, and its start would be refused. Offer to
+     * register those files in place, the way "Import existing file" does, and start; the
+     * locked-parent guard further down links registered backing files from the images' headers.
+     * Nobody to ask means the start goes ahead and the daemon refuses it, naming the path.
+     */
+    private static void guardRegisteredDisks(
+        @NonNull VMConfig config,
+        @NonNull Handler mainHandler,
+        @NonNull UIContext ui,
+        @NonNull Runnable proceed
+    ) {
+        if (!ui.isAlive()) {
+            proceed.run();
+            return;
+        }
+        var appContext = ui.getContext().getApplicationContext();
+        runOnPool(() -> {
+            var unregistered = new ArrayList<String>();
+            try {
+                var diskStore = DiskStore.loadForPlanning(appContext);
+                for (var path : VmDiskSharing.attachedPaths(config, false))
+                    if (diskStore.findByPath(path) == null) unregistered.add(path);
+            } catch (Exception e) {
+                Log.w(TAG, "disk registration check failed", e);
+                showError(mainHandler, ui, e.getMessage());
+                return;
+            }
+            if (unregistered.isEmpty()) {
+                mainHandler.post(proceed);
+                return;
+            }
+            mainHandler.post(() -> {
+                if (!ui.isAlive()) return;
+                var ctx = ui.getContext();
+                var files = new StringBuilder();
+                for (var p : unregistered) files.append("\n- ").append(p);
+                new MaterialAlertDialogBuilder(ctx)
+                    .setTitle(R.string.vm_unregistered_disk_title)
+                    .setMessage(ctx.getString(R.string.vm_unregistered_disk_message, files))
+                    .setPositiveButton(R.string.vm_unregistered_disk_register_start, (d, w) ->
+                        runOnPool(() -> {
+                            try {
+                                for (var path : unregistered) registerDiskFile(appContext, path);
+                                mainHandler.post(proceed);
+                            } catch (Exception e) {
+                                Log.w(TAG, "disk registration failed", e);
+                                showError(mainHandler, ui, e.getMessage());
+                            }
+                        }))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            });
+        });
+    }
+
+    /** Registers an existing image file in Disks, as "Import existing file" does. */
+    private static void registerDiskFile(@NonNull Context context, @NonNull String path) throws Exception {
+        var disk = new DiskConfig();
+        disk.setName(basename(path));
+        disk.item.set("folder", dirname(path));
+        DiskStore.register(context, disk);
     }
 
     /**
@@ -574,7 +641,8 @@ public final class VMActions {
             try {
                 BackingChainLinker.repairAllBlocking(appContext, qcow2DiskPaths(config));
                 var diskStore = DiskStore.loadForPlanning(appContext);
-                for (var path : VmDiskSharing.attachedPaths(config, true)) {
+                // Every slot not flagged read-only, as droidvmd's start check counts them.
+                for (var path : VmDiskSharing.unflaggedPaths(config)) {
                     var registered = diskStore.findByPath(path);
                     if (registered != null && diskStore.hasChildren(registered.getId()))
                         lockedPaths.add(path);
@@ -611,18 +679,17 @@ public final class VMActions {
     }
 
     /**
-     * Pre-start check: another VM may attach the same disk file, and while that VM is running
-     * both would have it open - two writers corrupt the image, and a reader under a writer sees
-     * it change underneath. Sharing on its own is fine, so this asks the daemon instead: with
-     * every other VM on the disk stopped, the start proceeds writable and untouched; with any of
-     * them anything else (starting, running, suspended, stopping, rebooting) the start is
-     * offered read-only for those disks.
+     * Pre-start check: another VM attaches the same disk file. Two writers corrupt the image and
+     * a reader under a writer sees it change underneath, so droidvmd starts a disk that more than
+     * one saved slot names only read-only - whatever the other VMs' run state, since it counts
+     * the saved inventory (validate_disk_start). A writable start would just be refused; offer
+     * this start read-only for those disks instead.
      *
      * <p>That flip lasts one boot: the copy handed to {@code proceed} is what the daemon is
      * given, and the stored config keeps its writable slots, so the next start decides again
      * from what the user saved.
      */
-    private static void guardSharedRunning(
+    private static void guardSharedDisks(
         @NonNull VMConfig config,
         @NonNull Handler mainHandler,
         @NonNull UIContext ui,
@@ -630,23 +697,10 @@ public final class VMActions {
     ) {
         var appContext = ui.getContext().getApplicationContext();
         runOnPool(() -> {
-            var held = new LinkedHashMap<String, List<String>>();
+            final Map<String, List<String>> held;
             try {
                 var vmStore = DiskDependencyUpdater.loadForPlanning(appContext);
-                var sharers = VmDiskSharing.sharersOf(vmStore, config.getId(),
-                    VmDiskSharing.attachedPaths(config, true));
-                if (!sharers.isEmpty()) {
-                    var names = new LinkedHashSet<String>();
-                    for (var vms : sharers.values()) names.addAll(vms);
-                    // A disconnected daemon may still own running VMs.
-                    var running = new HashSet<>(VmRunningQuery.inUseAmong(names));
-                    for (var entry : sharers.entrySet()) {
-                        var holders = new ArrayList<String>();
-                        for (var name : entry.getValue())
-                            if (running.contains(name)) holders.add(name);
-                        if (!holders.isEmpty()) held.put(entry.getKey(), holders);
-                    }
-                }
+                held = VmDiskSharing.sharersOf(vmStore, config.getId(), VmDiskSharing.unflaggedPaths(config));
             } catch (Exception e) {
                 Log.w(TAG, "shared-disk check failed", e);
                 showError(mainHandler, ui, e.getMessage());
@@ -656,11 +710,11 @@ public final class VMActions {
                 mainHandler.post(() -> proceed.accept(config));
                 return;
             }
-            mainHandler.post(() -> promptSharedRunning(config, ui, held, proceed));
+            mainHandler.post(() -> promptSharedDisks(config, ui, held, proceed));
         });
     }
 
-    private static void promptSharedRunning(
+    private static void promptSharedDisks(
         @NonNull VMConfig config,
         @NonNull UIContext ui,
         @NonNull Map<String, List<String>> held,
