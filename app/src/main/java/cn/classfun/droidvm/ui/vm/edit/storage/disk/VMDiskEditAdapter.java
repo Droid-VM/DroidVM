@@ -85,6 +85,14 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
         reloadLocks(null);
     }
 
+    @Nullable
+    private Runnable onBranchesClosed;
+
+    /** Runs after the branch panel closed and its result was applied to the rows. */
+    public void setOnBranchesClosedListener(@Nullable Runnable listener) {
+        onBranchesClosed = listener;
+    }
+
     /** Which VM this editor belongs to (null id for one never saved), for the branch panel. */
     public void setEditingVm(@Nullable UUID id, @Nullable String name) {
         editingVmId = id;
@@ -395,7 +403,10 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
         var live = new AttachmentCursors.LiveRows(
             editingVmId, editingVmName, paths, readonly, position);
         DiskBranchPanel.open(context, path, live, result ->
-            reloadLocks(() -> applyPanelResult(result)));
+            reloadLocks(() -> {
+                applyPanelResult(result);
+                if (onBranchesClosed != null) onBranchesClosed.run();
+            }));
     }
 
     @SuppressLint("NotifyDataSetChanged")

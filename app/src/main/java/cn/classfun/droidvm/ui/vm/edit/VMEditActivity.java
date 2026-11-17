@@ -362,6 +362,38 @@ public final class VMEditActivity extends SwipeableTabActivity {
         });
     }
 
+    /**
+     * Disk operations started from this editor (creating a disk, registering an imported image,
+     * creating/deleting/merging/flattening branches) commit their own VM and disk transaction,
+     * which advances the revision this editor's session was opened at. The rows here already
+     * follow those results, so the next Save would be refused for nothing and every edit lost.
+     * Re-open the session at the new revision, but only when the edited VM changed in nothing
+     * except its disks: any other change came from elsewhere and must still force a reload.
+     */
+    public void refreshSessionAfterDiskOperation() {
+        var session = configSession;
+        if (session == null || session.requiresReload()) return;
+        var vmId = editMode && editVMId != null ? editVMId.toString() : null;
+        beginSaving();
+        runOnPool(() -> {
+            VmConfigClient.EditSession fresh = null;
+            try {
+                var next = configClient.edit();
+                if (VMEditSessionRebase.onlyDisksChanged(session.document(), next.document(), vmId))
+                    fresh = next;
+                else Log.i(TAG, "VM changed elsewhere during a disk operation; keeping the old session");
+            } catch (Exception error) {
+                Log.w(TAG, "Cannot refresh the configuration session after a disk operation", error);
+            }
+            var result = fresh;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (result != null && configSession == session) configSession = result;
+                endSaving();
+            });
+        });
+    }
+
     private void showReloadRequired() {
         new MaterialAlertDialogBuilder(this)
             .setMessage(R.string.vm_config_reload_required)
