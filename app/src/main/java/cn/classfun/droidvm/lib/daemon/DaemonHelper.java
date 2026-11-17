@@ -336,8 +336,8 @@ public final class DaemonHelper {
      * Stops every daemon, not only the one in the pid file: a reinstall leaves the previous
      * daemon running on a deleted data directory, and an update from a release before droidvmd
      * leaves its Java daemon running (see {@link #isDaemonCmdline}). Each gets SIGINT to tear its
-     * networks and VMs down, SIGKILL after the grace period. Only network helpers that lost their
-     * daemon (re-parented to init) are killed; a running daemon's helpers are never touched.
+     * networks and VMs down, SIGKILL after the grace period. Only network helpers and VMMs that
+     * lost their daemon (re-parented to init) are killed; a running daemon's are never touched.
      */
     public boolean stopDaemon() {
         Log.i(TAG, "Stopping all daemons");
@@ -392,7 +392,14 @@ public final class DaemonHelper {
     private static final String NONE_ALIVE = "! alive";
     private static final String ALWAYS_SUCCEED = "true";
 
-    private static final String STOP_ALL = FIND_DAEMONS + SIGNAL_DAEMONS + KILL_ORPHAN_HELPERS + NONE_ALIVE;
+    /**
+     * A daemon that ignored SIGINT for the whole grace period was SIGKILLed with its VMs still
+     * running; nothing can supervise or adopt them now, and a new daemon starting the same VM on
+     * top of one would put two writers on its disks, so they go with the helpers. A daemon that
+     * stopped normally tore its VMs down itself and leaves no orphan to match.
+     */
+    private static final String STOP_ALL = FIND_DAEMONS + SIGNAL_DAEMONS + KILL_ORPHAN_HELPERS
+        + SET_APP + KILL_ORPHAN_VMMS + NONE_ALIVE;
 
     /**
      * A stale daemon gets SIGINT first: no new daemon exists yet, so it can still stop its VMs
