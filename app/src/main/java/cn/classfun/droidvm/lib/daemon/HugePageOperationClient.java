@@ -151,6 +151,10 @@ public final class HugePageOperationClient {
         catch (Blocked e) { throw e; }
         catch (Exception e) {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            // Not retained: nothing is in flight but the outcome is unknown, so it goes through the
+            // same review-and-accept path as a partial terminal result instead of blocking forever.
+            if (DaemonOperationSupport.notRetained(e))
+                throw new Blocked(fmt("Huge-page request is no longer retained by the daemon: %s", pending), true, true, e);
             throw new Blocked(e.getMessage(), true, e);
         }
     }
@@ -237,7 +241,13 @@ public final class HugePageOperationClient {
 
     private void requireTerminalRecovery() throws IOException, JSONException {
         if (pending == null) throw new IOException("No pending huge-page operation");
-        JSONObject task = status();
+        JSONObject task;
+        try { task = status(); }
+        catch (VmConfigClient.RemoteFailure e) {
+            // No longer retained: nothing left to wait for; the reviewed current state decides.
+            if (DaemonOperationSupport.notRetained(e)) return;
+            throw e;
+        }
         if (!terminal(task) || !needsAcknowledgment(task, result(task)))
             throw new IOException("The original operation does not have a confirmed partial terminal result");
     }

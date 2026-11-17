@@ -127,6 +127,33 @@ public class DiskDefaultsClientTest {
         assertEquals(1, f.count("disk_defaults_operation_start"));
     }
 
+    @Test public void aRequestTheDaemonNoLongerRetainsReleasesTheJournal() throws Exception {
+        var f = new Fixture(); var baseline = f.client.refresh();
+        f.reply = request -> f.terminal(request, "failed", false, true);
+        assertTrue(assertThrows(DiskDefaultsClient.Blocked.class, () -> f.client.patch(baseline,
+            new JSONObject().put("optimizeCompression", "none"))).uncertain);
+        assertTrue(f.client.hasPending());
+        // The daemon restarted, or the finished task outlived its retention: it no longer knows the request.
+        var restarted = new DiskDefaultsClient(f.rpc, f.store);
+        f.reply = request -> new JSONObject().put("success", false).put("message", "Disk defaults operation is not retained")
+            .put("error", new JSONObject().put("code", "TASK_NOT_FOUND"));
+        assertNull(restarted.queryPending());
+        assertFalse(restarted.hasPending()); assertNull(f.store.pending);
+        // Disk operations are no longer blocked; the next change starts from a fresh snapshot.
+        assertNotNull(restarted.forNewOperation());
+        assertEquals(1, f.count("disk_defaults_operation_start"));
+    }
+
+    @Test public void otherStatusFailuresStillKeepTheJournal() throws Exception {
+        var f = new Fixture(); var baseline = f.client.refresh();
+        f.reply = request -> { throw new IOException("Lost reply"); };
+        assertThrows(DiskDefaultsClient.Blocked.class, () -> f.client.patch(baseline, new JSONObject().put("optimizeCompression", "none")));
+        f.reply = request -> new JSONObject().put("success", false).put("message", "busy")
+            .put("error", new JSONObject().put("code", "UNAVAILABLE"));
+        assertTrue(assertThrows(DiskDefaultsClient.Blocked.class, f.client::queryPending).uncertain);
+        assertTrue(f.client.hasPending());
+    }
+
     @Test public void malformedAndUncertainStatesCannotBecomeWritableOrFallBack() throws Exception {
         var f = new Fixture();
         for (String cpus : new String[]{"[1,1]", "[-1]", "[1024]", "[1.5]", "[\"1\"]"}) {

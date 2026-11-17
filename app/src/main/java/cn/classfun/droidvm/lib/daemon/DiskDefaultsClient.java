@@ -189,18 +189,27 @@ public final class DiskDefaultsClient {
             throw new Blocked("REQUEST_FAILED", pending != null, false, error);
         }
     }
+    /**
+     * Resolves the persisted request. A request the daemon no longer retains (it restarted, or the
+     * result expired) cannot still be running, so the journal is released instead of blocking every
+     * disk operation forever; callers then read the daemon's current values, and any later change
+     * carries its own expected revision.
+     */
     public synchronized Receipt queryPending() {
         if (pending == null) return null;
         try { return await(status()); }
         catch (Blocked error) { throw error; }
         catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            if (DaemonOperationSupport.notRetained(error)) { clear(); return null; }
             throw new Blocked("PENDING", true, false, error);
         }
     }
     private JSONObject status() throws IOException, JSONException {
+        // Ask even with an unreadable admission record: a request the daemon no longer holds can still be released.
+        JSONObject response = call("disk_defaults_operation_status", new JSONObject().put("requestId", pending));
         if (admission == null) throw new IOException("Invalid pending disk defaults identity");
-        return taskFrom(call("disk_defaults_operation_status", new JSONObject().put("requestId", pending)));
+        return taskFrom(response);
     }
     private JSONObject taskFrom(JSONObject response) throws IOException, JSONException {
         var task = DaemonOperationSupport.task(response, pending, "disk_defaults", "disk-defaults", taskEpoch, taskId);

@@ -200,15 +200,22 @@ public final class UsbAcmClient {
         if ("configure".equals(operation.optString("kind")) && operation.length() == 3) { bool(operation, "enabled"); integer(operation, "ports", 1, 6); }
         else if (!("apply".equals(operation.optString("kind")) && operation.length() == 1)) throw new IOException("Invalid ACM operation");
     }
+    /** A request the daemon no longer retains cannot still be running: release the journal (see DiskDefaultsClient). */
     public synchronized Receipt queryPending() {
         if (pending == null) return null;
         try { return await(status()); }
         catch (Blocked error) { throw error; }
-        catch (Exception error) { if (error instanceof InterruptedException) Thread.currentThread().interrupt(); throw new Blocked("PENDING", true, false, error); }
+        catch (Exception error) {
+            if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            if (DaemonOperationSupport.notRetained(error)) { clear(); return null; }
+            throw new Blocked("PENDING", true, false, error);
+        }
     }
     private JSONObject status() throws IOException, JSONException {
+        // Ask even with an unreadable admission record: a request the daemon no longer holds can still be released.
+        JSONObject response = call("usb_acm_operation_status", new JSONObject().put("requestId", pending));
         if (admission == null) throw new IOException("Invalid pending ACM identity");
-        return taskFrom(call("usb_acm_operation_status", new JSONObject().put("requestId", pending)));
+        return taskFrom(response);
     }
     private JSONObject taskFrom(JSONObject response) throws IOException, JSONException {
         JSONObject task = DaemonOperationSupport.task(response, pending, "usb_acm", "usb-acm", taskEpoch, taskId);

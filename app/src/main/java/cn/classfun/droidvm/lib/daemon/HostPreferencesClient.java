@@ -233,19 +233,26 @@ public final class HostPreferencesClient {
         return DaemonOperationSupport.rejectedBeforeMutation(code);
     }
 
-    /** Only queries the persisted request identity, even after an app or daemon restart. */
+    /**
+     * Only queries the persisted request identity, even after an app or daemon restart. A request
+     * the daemon no longer retains cannot still be running: the journal is released and callers
+     * read the current values instead of staying blocked forever.
+     */
     public synchronized Receipt queryPending() {
         if (pending == null) return null;
         try { return await(status()); }
         catch (Blocked error) { throw error; }
         catch (Exception error) {
             if (error instanceof InterruptedException) Thread.currentThread().interrupt();
+            if (DaemonOperationSupport.notRetained(error)) { clear(); return null; }
             throw new Blocked("PENDING", true, false, error);
         }
     }
     private JSONObject status() throws IOException, JSONException {
+        // Ask even with an unreadable admission record: a request the daemon no longer holds can still be released.
+        JSONObject response = call("host_preferences_operation_status", new JSONObject().put("requestId", pending));
         if (admission == null) throw new IOException("Invalid pending preference identity");
-        return taskFrom(call("host_preferences_operation_status", new JSONObject().put("requestId", pending)));
+        return taskFrom(response);
     }
     private JSONObject taskFrom(JSONObject response) throws IOException, JSONException {
         JSONObject task = DaemonOperationSupport.task(response, pending, "host_preferences", "host-preferences", taskEpoch, taskId);

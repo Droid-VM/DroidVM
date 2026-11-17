@@ -14,6 +14,15 @@ final class DaemonOperationSupport {
         if (!response.getBoolean("success")) throw new VmConfigClient.RemoteFailure(response);
         return response;
     }
+    /**
+     * The daemon holds no record of the request: it restarted, or the finished task outlived its
+     * retention. A queued or running task is never dropped, so nothing can still be in flight;
+     * whether it ran is unknown, which is why the daemon's current state, read fresh, decides.
+     */
+    static boolean notRetained(Throwable error) {
+        return error instanceof VmConfigClient.RemoteFailure
+            && "TASK_NOT_FOUND".equals(((VmConfigClient.RemoteFailure) error).code);
+    }
     static boolean rejectedBeforeMutation(String code) {
         return "INVALID_ARGUMENT".equals(code) || "CONFLICT".equals(code) || "RESOURCE_EXHAUSTED".equals(code)
             || "UNAVAILABLE".equals(code) || "UNAUTHENTICATED".equals(code) || "PERMISSION_DENIED".equals(code);

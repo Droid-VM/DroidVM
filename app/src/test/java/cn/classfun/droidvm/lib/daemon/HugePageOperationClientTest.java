@@ -125,17 +125,24 @@ public class HugePageOperationClientTest {
         }
     }
 
-    @Test public void missingTaskNeverAllowsAcknowledgmentOrAnotherSubmission() throws Exception {
+    @Test public void aRequestTheDaemonNoLongerRetainsNeedsReviewNeverResubmission() throws Exception {
         Fixture f = new Fixture();
         f.reply = request -> { throw new IOException("lost"); };
         assertThrows(HugePageOperationClient.Blocked.class, () -> f.client.execute(operation()));
+        // The daemon restarted or the result expired: nothing is in flight, but whether it ran is unknown.
         f.reply = request -> new JSONObject().put("success", false)
             .put("error", new JSONObject().put("code", "TASK_NOT_FOUND"));
-        assertFalse(assertThrows(HugePageOperationClient.Blocked.class, f.client::queryPending).canAcknowledge);
-        assertThrows(HugePageOperationClient.Blocked.class, f.client::readTerminalRecovery);
-        assertThrows(HugePageOperationClient.Blocked.class, () -> f.client.acknowledgeTerminalRecovery("baseline-1"));
+        assertTrue(assertThrows(HugePageOperationClient.Blocked.class, f.client::queryPending).canAcknowledge);
         assertThrows(HugePageOperationClient.Blocked.class, () -> f.client.execute(operation()));
         assertNotNull(f.journal.value);
+        // Acknowledgment is pinned to the state the user reviewed, exactly as for a partial terminal.
+        JSONObject reviewed = f.client.readTerminalRecovery();
+        f.fingerprint = "changed-2";
+        assertThrows(HugePageOperationClient.Blocked.class,
+            () -> f.client.acknowledgeTerminalRecovery(reviewed.getString("fingerprint")));
+        assertNotNull(f.journal.value);
+        f.client.acknowledgeTerminalRecovery(f.client.readTerminalRecovery().getString("fingerprint"));
+        assertNull(f.journal.value);
         assertEquals(1, f.count("hugepage_operation_start"));
     }
 
