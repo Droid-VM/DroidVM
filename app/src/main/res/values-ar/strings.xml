@@ -1783,6 +1783,7 @@
     <string name="usb_devices_locked_fmt" translatable="false">&#128274; %1$s</string>
     <string name="usb_devices_idle_kept">يبقى %1$s مع المضيف: تعذر على أحد برامج التشغيل تحريره، لذا لن يتحول إلى خامل إلا عند فصله</string>
     <string name="vm_config_reload_required">تغيّر الإعداد، أو تعذّر تأكيد نتيجة الحفظ. لا تزال تعديلاتك في هذه الصفحة. اختر إلغاء لإبقائها ظاهرة، أو أغلق المحرر وأعد فتح الجهاز الافتراضي من القائمة للتحقق من إعداده الحالي قبل التعديل مرة أخرى. يؤدي الإغلاق إلى تجاهل التعديلات غير المحفوظة وقواعد USB.</string>
+    <string name="vm_config_save_rejected">لم يُحفظ الجهاز الافتراضي: %1$s\n\nلا تزال تعديلاتك في هذه الصفحة. صحّحها ثم احفظ مرة أخرى.</string>
     <string name="vm_config_close_editor">إغلاق المحرر</string>
     <string name="vm_delete_error">فشل الحذف أو تعذّر تأكيده. تم الاحتفاظ بملفات الأقراص. أعد تحميل قائمة الأجهزة الافتراضية قبل المحاولة مرة أخرى.</string>
     <string name="hugepage_operation_blocked_title">تم إيقاف عملية الصفحات الضخمة مؤقتًا</string>

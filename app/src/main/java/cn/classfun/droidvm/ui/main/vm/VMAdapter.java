@@ -19,6 +19,11 @@ public final class VMAdapter extends StatefulAdapter<VMConfig, VMStore, VMState>
         super(VMStore.class, VMState.class);
     }
 
+    /** The last state the daemon reported for this VM (STOPPED when none was reported). */
+    VMState stateOf(@NonNull java.util.UUID id) {
+        return getState(id);
+    }
+
     @Override
     public int getIconResId(@NonNull VMConfig vm) {
         return R.drawable.ic_nav_vm;

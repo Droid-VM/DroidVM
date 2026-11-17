@@ -193,10 +193,27 @@ public final class VmConfigClient {
                 reloadRequired = true;
                 throw failure;
             } catch (RemoteFailure failure) {
+                // CONFLICT also covers a definition the daemon refuses on its merits (the VM is
+                // running, a disk slot is unregistered or must be read-only). Those leave the
+                // revision where it was: the session is still current, so keep it and let the
+                // user correct the edit instead of discarding it with a forced reload.
+                if ("CONFLICT".equals(failure.code) && revisionUnchanged()) throw new Rejected(failure);
                 if ("CONFLICT".equals(failure.code) || "COMMIT_UNCERTAIN".equals(failure.code)
                     || "INTERNAL".equals(failure.code) || "UNKNOWN".equals(failure.code)) reloadRequired = true;
                 throw failure;
             }
+        }
+        private boolean revisionUnchanged() {
+            try { return revision.equals(status().revision); }
+            catch (IOException | JSONException unknown) { return false; }
+        }
+    }
+    /** The daemon refused this edit's content; the edit session stays valid and can save again. */
+    public static final class Rejected extends IOException {
+        public final String reason;
+        Rejected(RemoteFailure failure) {
+            super(failure.getMessage(), failure);
+            reason = failure.getMessage();
         }
     }
     private interface Commit { Version run() throws IOException, JSONException; }

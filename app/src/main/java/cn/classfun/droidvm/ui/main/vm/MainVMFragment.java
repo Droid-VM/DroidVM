@@ -24,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import cn.classfun.droidvm.DroidVMApp;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.ForegroundCallback;
+import cn.classfun.droidvm.lib.ui.MaterialMenu;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
 import cn.classfun.droidvm.lib.store.vm.VMState;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
@@ -95,6 +96,13 @@ public final class MainVMFragment
     @Override
     protected int getItemMenuResId(@NonNull VMConfig config) {
         return R.menu.menu_vm_actions;
+    }
+
+    @Override
+    protected void onPrepareItemMenu(@NonNull VMConfig config, @NonNull MaterialMenu menu) {
+        // droidvmd refuses to save a changed definition while the VM runs; the info page already
+        // offers Edit only for a stopped VM.
+        menu.setItemVisible(R.id.menu_vm_edit, adapter.stateOf(config.getId()) == VMState.STOPPED);
     }
 
     @Override

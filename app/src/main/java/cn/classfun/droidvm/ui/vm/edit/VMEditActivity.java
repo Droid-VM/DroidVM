@@ -355,11 +355,20 @@ public final class VMEditActivity extends SwipeableTabActivity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
                     endSaving();
-                    if (configSession != null && configSession.requiresReload()) showReloadRequired();
+                    if (error instanceof VmConfigClient.Rejected) showSaveRejected(((VmConfigClient.Rejected) error).reason);
+                    else if (configSession != null && configSession.requiresReload()) showReloadRequired();
                     else Toast.makeText(this, R.string.create_vm_error_save, Toast.LENGTH_SHORT).show();
                 });
             }
         });
+    }
+
+    /** The daemon refused the edit itself (e.g. the VM is running, a disk needs registering). */
+    private void showSaveRejected(@NonNull String reason) {
+        new MaterialAlertDialogBuilder(this)
+            .setMessage(getString(R.string.vm_config_save_rejected, reason))
+            .setPositiveButton(android.R.string.ok, null)
+            .show();
     }
 
     /**
