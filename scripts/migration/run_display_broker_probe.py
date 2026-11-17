@@ -115,13 +115,17 @@ def main():
             report["startup_status"] = exchange(sock, "vm_status", vm_id=running_vm)
             report["startup_console"] = exchange(sock, "vm_console_history", vm_id=running_vm, stream="stdio")
             check(state(sock, running_vm) == "running", "VM reaches RUNNING")
-            instrument = adb + ["shell", "am", "instrument", "-w", "-r", "-e", "broker_nonce", nonce, "-e", "running_vm", running_vm,
+            # Hidden API access lets the test capture this firmware's broadcast layout for
+            # display_attach, which the daemon uses where it has no verified profile.
+            instrument = adb + ["shell", "am", "instrument", "--no-hidden-api-checks", "-w", "-r", "-e", "broker_nonce", nonce,
+                                "-e", "running_vm", running_vm,
                                 "-e", "stopped_vm", stopped_vm, "-e", "class", "cn.classfun.droidvm.migration.DaemonDisplayBrokerTest",
                                 f"{APP}/androidx.test.runner.AndroidJUnitRunner"]
             test = subprocess.Popen(instrument, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
             lines = queue.Queue()
             threading.Thread(target=lambda: ([lines.put(line) for line in test.stdout], lines.put(None)), daemon=True).start()
             transcript = []
+            client_profile = None
             deadline = time.monotonic() + 120
             with (output / "instrumentation.txt").open("w", encoding="utf-8") as out:
                 while time.monotonic() < deadline:
@@ -132,8 +136,14 @@ def main():
                     if line is None:
                         break
                     transcript.append(line); out.write(line); out.flush()
-                    if line.strip() == f"INSTRUMENTATION_STATUS: broker_ready={nonce}":
-                        check(exchange(sock, "display_attach", nonce=nonce)["success"], "display_attach accepted")
+                    if line.startswith("INSTRUMENTATION_STATUS: broadcast_profile="):
+                        client_profile = json.loads(line.strip().split("=", 1)[1])
+                    elif line.strip() == f"INSTRUMENTATION_STATUS: broker_ready={nonce}":
+                        report["client_broadcast_profile"] = client_profile is not None
+                        attach = {"nonce": nonce}
+                        if client_profile is not None:
+                            attach["broadcast_profile"] = client_profile
+                        check(exchange(sock, "display_attach", **attach)["success"], "display_attach accepted")
                     elif line.strip() == "INSTRUMENTATION_STATUS: token_grab=armed":
                         status = exchange(sock, "kbd_status")
                         report["status_armed"] = status
