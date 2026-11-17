@@ -24,6 +24,10 @@
             <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/webui_enabled"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="56dp" android:text="@string/webui_enable" android:saveEnabled="false" />
+            <TextView android:id="@+id/webui_plaintext_warning" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginBottom="8dp"
+                android:textAppearance="?attr/textAppearanceBodyMedium" android:textColor="?attr/colorError"
+                android:text="@string/webui_plaintext_warning" />
             <cn.classfun.droidvm.ui.widgets.row.TextRowWidget android:id="@+id/webui_scope"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:minHeight="56dp" android:text="@string/webui_scope" />

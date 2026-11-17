@@ -157,8 +157,20 @@ public final class WebUiActivity extends AppCompatActivity {
         new MaterialAlertDialogBuilder(this).setTitle(R.string.webui_scope)
             .setSingleChoiceItems(new String[]{getString(R.string.webui_lan), getString(R.string.webui_all)}, chosen[0], (dialog, which) -> chosen[0] = which)
             .setPositiveButton(R.string.webui_save, (dialog, which) -> {
-                if (editable()) model.configure(settings, settings.withConnection(settings.enabled, settings.port, chosen[0] == 0 ? "lan" : "all", settings.publicOrigins));
+                Runnable save = () -> {
+                    if (editable()) model.configure(settings, settings.withConnection(settings.enabled, settings.port, chosen[0] == 0 ? "lan" : "all", settings.publicOrigins));
+                };
+                // WebUI is plain HTTP, and "all" adds mobile data, VPN and hotspot interfaces with
+                // no source restriction: say so before widening, never on the way back to LAN.
+                if (chosen[0] == 1 && !"all".equals(settings.scope)) confirmAllNetworks(save);
+                else save.run();
             }).setNegativeButton(android.R.string.cancel, null).show();
+    }
+    private void confirmAllNetworks(Runnable save) {
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.webui_all)
+            .setMessage(R.string.webui_all_warning)
+            .setPositiveButton(R.string.webui_all_confirm, (dialog, which) -> save.run())
+            .setNegativeButton(android.R.string.cancel, null).show();
     }
     private void edit(boolean external) {
         if (!editable()) return;

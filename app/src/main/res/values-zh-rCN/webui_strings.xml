@@ -3,9 +3,12 @@
     <string name="webui_title">WebUI</string>
     <string name="webui_summary">浏览器访问、配对与会话</string>
     <string name="webui_enable">启用 WebUI</string>
+    <string name="webui_plaintext_warning">WebUI 使用未加密的 HTTP。同一网络中的任何人都能读取发往它的配对码、浏览器会话和客户机密码，并借此控制本设备。请只在可信的网络中启用，在共享或公共 Wi-Fi 上不要勾选“记住此浏览器”。</string>
     <string name="webui_scope">监听范围</string>
     <string name="webui_lan">仅局域网（默认）</string>
     <string name="webui_all">所有网络</string>
+    <string name="webui_all_warning">“所有网络”也会在移动数据、VPN 和热点接口上监听，且不限制连接来源。WebUI 的流量未加密，配对码和会话在这些线路上都可能被读取。除非确有需要，请保持“本地网络”。</string>
+    <string name="webui_all_confirm">在所有网络上监听</string>
     <string name="webui_lan_auto_login">局域网免配对</string>
     <string name="webui_lan_auto_login_help">默认关闭。开启后，直连同一局域网的浏览器无需配对即可管理本机；跨网络访问仍需配对。要禁止局域网免配对访问，请关闭此项。</string>
     <string name="webui_port">端口</string>

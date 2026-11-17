@@ -3,9 +3,12 @@
     <string name="webui_title">WebUI</string>
     <string name="webui_summary">Browser access, pairing and sessions</string>
     <string name="webui_enable">Enable WebUI</string>
+    <string name="webui_plaintext_warning">WebUI uses plain HTTP without encryption. Anyone on the same network can read pairing codes, browser sessions and guest passwords sent to it, and use them to control this device. Enable it only on networks you trust, and do not choose &#8220;Remember this browser&#8221; on shared or public Wi-Fi.</string>
     <string name="webui_scope">Listen on</string>
     <string name="webui_lan">Local network (default)</string>
     <string name="webui_all">All networks</string>
+    <string name="webui_all_warning">&#8220;All networks&#8221; also listens on mobile data, VPN and hotspot interfaces, with no restriction on who may connect. WebUI traffic is not encrypted, so pairing codes and sessions can be read on any of these paths. Keep &#8220;Local network&#8221; unless you need this.</string>
+    <string name="webui_all_confirm">Listen on all networks</string>
     <string name="webui_lan_auto_login">Skip pairing on the local network</string>
     <string name="webui_lan_auto_login_help">Off by default. When enabled, browsers directly connected to the same local network can manage this device without pairing. Access across networks still requires pairing. To block local access, turn this off.</string>
     <string name="webui_port">Port</string>
