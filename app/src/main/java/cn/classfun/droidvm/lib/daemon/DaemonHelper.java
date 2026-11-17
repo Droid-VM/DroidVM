@@ -31,6 +31,7 @@ import androidx.annotation.Nullable;
 import java.io.File;
 import java.util.function.Consumer;
 
+import cn.classfun.droidvm.BuildConfig;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.ui.UIContext;
 
@@ -158,7 +159,7 @@ public final class DaemonHelper {
      */
     public boolean startDaemon(boolean force) {
         // Clearing app data or reinstalling leaves the old daemon running on a deleted run
-        // directory, invisible to the new lock: kill it and the helpers it leaves behind.
+        // directory, invisible to the new lock: stop it and kill the helpers and VMs it leaves.
         run(KILL_STALE).printLog("droidvmd-stale");
         var before = Discovery.read();
         var logMark = new File(LOG_PATH).length();
@@ -331,18 +332,42 @@ public final class DaemonHelper {
         + "for p in $pids; do [ -d /proc/$p ] && { echo \"killing $p\"; kill -KILL $p; }; done; "
         + "alive && sleep 0.5; ";
 
-    /** SIGKILL a daemon still holding the lock of a deleted run directory (reinstall, cleared data). */
-    private static final String KILL_DELETED_LOCK_HOLDERS =
-        "for p in $pids; do "
-        + "case \"$(ls -l /proc/$p/fd 2>/dev/null)\" in *'run/droidvmd.lock (deleted)'*) echo \"stale $p\"; kill -KILL $p;; esac; done; "
-        + "sleep 0.2; ";
+    /** Narrows $pids to the daemons holding the lock of a deleted run directory (reinstall, cleared data). */
+    private static final String SELECT_DELETED_LOCK_HOLDERS =
+        "stale=; for p in $pids; do "
+        + "case \"$(ls -l /proc/$p/fd 2>/dev/null)\" in *'run/droidvmd.lock (deleted)'*) echo \"stale $p\"; stale=\"$stale $p\";; esac; done; "
+        + "pids=\"$stale\"; ";
+
+    /** Sets $app to this build's package name, so that only its own binaries match. */
+    private static final String SET_APP = fmt("app=%s; ", escapedString(BuildConfig.APPLICATION_ID));
+
+    /**
+     * SIGTERM, then SIGKILL after 5 s, the VMMs run from the app's own bin/ or usr/bin/ whose
+     * daemon is gone (parent is init). A live daemon's VMMs are its children and never match.
+     */
+    private static final String KILL_ORPHAN_VMMS =
+        "vmms=; for p in $(pidof crosvm qemu-system-aarch64); do "
+        + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status 2>/dev/null)\" = 1 ] || continue; "
+        + "case \"$(readlink /proc/$p/exe)\" in */\"$app\"/bin/*|*/\"$app\"/usr/bin/*) "
+        + "echo \"orphan VMM $p\"; vmms=\"$vmms $p\";; esac; done; "
+        + "running() { for p in \"$@\"; do [ -d /proc/$p ] && return 0; done; return 1; }; "
+        + "if [ -n \"$vmms\" ]; then kill -TERM $vmms; i=0; "
+        + "while [ $i -lt 50 ] && running $vmms; do sleep 0.1; i=$((i+1)); done; "
+        + "for p in $vmms; do [ -d /proc/$p ] && { echo \"killing VMM $p\"; kill -KILL $p; }; done; fi; ";
 
     private static final String NONE_ALIVE = "! alive";
     private static final String ALWAYS_SUCCEED = "true";
 
     private static final String STOP_ALL = FIND_DAEMONS + SIGNAL_DAEMONS + KILL_ORPHAN_HELPERS + NONE_ALIVE;
 
-    private static final String KILL_STALE = FIND_DAEMONS + KILL_DELETED_LOCK_HOLDERS + KILL_ORPHAN_HELPERS + ALWAYS_SUCCEED;
+    /**
+     * A stale daemon gets SIGINT first: no new daemon exists yet, so it can still stop its VMs
+     * and delete its links, whose journals went with the deleted run directory; no later daemon
+     * can recover them. SIGKILL follows after the grace period, then the helpers and VMMs it
+     * left behind are killed. Declared after SET_APP, which is not a compile-time constant.
+     */
+    private static final String KILL_STALE = FIND_DAEMONS + SELECT_DELETED_LOCK_HOLDERS + SIGNAL_DAEMONS
+        + KILL_ORPHAN_HELPERS + SET_APP + KILL_ORPHAN_VMMS + ALWAYS_SUCCEED;
 
     /**
      * Networks running before a restart are started again, not only auto-up ones. Fails without
