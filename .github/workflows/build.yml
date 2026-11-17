@@ -36,6 +36,20 @@ jobs:
           # 36.0.0 signs the release APK; 34.0.0 is the aidl droidvmd needs.
           packages: build-tools;36.0.0 build-tools;34.0.0
 
+      # The APK embeds the WebUI, and npm ci --engine-strict accepts only the Node
+      # major webui/.node-version names. Python fetches the pinned libwebsockets.
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: webui/.node-version
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
