@@ -53,6 +53,15 @@ val generatedVersionCode: Int = gitCommitCount * 10
 val webUiNativeRoot = layout.buildDirectory.dir("intermediates/webui_native")
 val webUiAssetsCpp = layout.buildDirectory.file("generated/webui/webui_assets.cpp")
 
+// droidvmd's Binder/audio services need the AOSP 14 aidl generator, and the daemon's probe accepts
+// only build-tools 34.0.0's. Only native configuration checks that it is installed (see
+// checkPlatformAidl): :app is configured for every task, a unit test run or a clean included,
+// and those need no aidl. AGP installs only its own default build-tools, never this one.
+val platformAidl: File by lazy {
+    androidComponents.sdkComponents.sdkDirectory.get().asFile
+        .resolve("build-tools/34.0.0/" + if (System.getProperty("os.name").startsWith("Windows")) "aidl.exe" else "aidl")
+}
+
 println("Version name: $generatedVersionName")
 println("Version code: $generatedVersionCode")
 
@@ -101,14 +110,8 @@ android {
                 arguments += "-DDROIDVM_VERSION_CODE=${versionCode}"
                 arguments += "-DDROIDVM_PACKAGE_NAME=${applicationId}"
                 arguments += "-DDROIDVM_BIN_OUTPUT_ROOT=${layout.buildDirectory.dir("intermediates/native_binaries").get().asFile.invariantSeparatorsPath}"
-                // droidvmd's Binder/audio services need the AOSP 14 aidl generator.
-                val aidl = androidComponents.sdkComponents.sdkDirectory.get().asFile
-                    .resolve("build-tools/34.0.0/" + if (System.getProperty("os.name").startsWith("Windows")) "aidl.exe" else "aidl")
-                require(aidl.isFile) {
-                    "Install Android SDK build-tools 34.0.0: droidvmd requires its AIDL compiler for Binder/audio services ($aidl)"
-                }
                 arguments += "-DDROIDVM_BUILD_PLATFORM_PROBE=ON"
-                arguments += "-DDROIDVM_AIDL=${aidl.invariantSeparatorsPath}"
+                arguments += "-DDROIDVM_AIDL=${platformAidl.invariantSeparatorsPath}"
             }
         }
     }
@@ -439,8 +442,17 @@ val generateWebUiNotices = tasks.register<Exec>("generateWebUiNotices") {
         "--lws", webUiNativeRoot.get().dir("deps/libwebsockets").asFile.absolutePath,
         "--output", layout.buildDirectory.file("generated/webui_notices/licenses/webui-third-party.txt").get().asFile.absolutePath)
 }
+val checkPlatformAidl = tasks.register("checkPlatformAidl") {
+    description = "Fail native configuration early, with the fix, when build-tools 34.0.0 is missing"
+    val aidl = platformAidl
+    doLast {
+        require(aidl.isFile) {
+            "Install Android SDK build-tools 34.0.0: droidvmd requires its AIDL compiler for Binder/audio services ($aidl)"
+        }
+    }
+}
 tasks.matching { it.name.startsWith("configureCMake") || it.name.startsWith("buildCMake") || (it.name.startsWith("externalNativeBuild") && !it.name.startsWith("externalNativeBuildClean")) }
-    .configureEach { dependsOn(prepareWebUiNative, embedWebUiAssets) }
+    .configureEach { dependsOn(checkPlatformAidl, prepareWebUiNative, embedWebUiAssets) }
 
 val regenPrebuilts = tasks.register<RegenPrebuiltsTask>("regenPrebuilts") {
     description = "Regenerate prebuilts from DroidVM-Prebuilt-Root if it exists and has auto-build/ content"

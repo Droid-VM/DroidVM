@@ -40,7 +40,8 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: build-tools;36.0.0
+          # 36.0.0 signs the release APK; 34.0.0 is the aidl droidvmd needs.
+          packages: build-tools;36.0.0 build-tools;34.0.0
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
