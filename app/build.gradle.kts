@@ -216,16 +216,15 @@ abstract class CopyNativeBinAssetsTask : DefaultTask() {
     abstract val expectedAbis: ListProperty<String>
 
     // AGP strips only jniLibs; executables shipped as assets keep their debug info otherwise.
-    // The unstripped build stays in cmakeOutputDir for symbolization.
-    @get:InputDirectory
-    abstract val ndkDirectory: DirectoryProperty
+    // The unstripped build stays in cmakeOutputDir for symbolization. Only the NDK's llvm-strip
+    // is an input, by content: declaring the whole NDK made Gradle fingerprint gigabytes here.
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val llvmStrip: RegularFileProperty
 
     @TaskAction
     fun copy() {
-        val prebuilt = File(ndkDirectory.get().asFile, "toolchains/llvm/prebuilt")
-        val strip = prebuilt.listFiles().orEmpty().flatMap { host ->
-            listOf(File(host, "bin/llvm-strip.exe"), File(host, "bin/llvm-strip"))
-        }.firstOrNull { it.isFile } ?: error("llvm-strip not found under $prebuilt")
+        val strip = llvmStrip.get().asFile
         val outDir = outputDir.get().asFile
         val cmakeDir = cmakeOutputDir.get().asFile
         val binaries = setOf("droidvm", "daemon", "droidvmd")
@@ -533,7 +532,14 @@ androidComponents {
                 )
             )
             expectedAbis.set(builtNativeAbis)
-            ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
+            // The llvm-strip of whichever host toolchain the NDK carries, looked up when the task
+            // runs.
+            llvmStrip.set(androidComponents.sdkComponents.ndkDirectory.map { ndk ->
+                val prebuilt = ndk.dir("toolchains/llvm/prebuilt")
+                prebuilt.asFile.listFiles().orEmpty().sortedBy { it.name }
+                    .flatMap { host -> listOf("llvm-strip.exe", "llvm-strip").map { prebuilt.file("${host.name}/bin/$it") } }
+                    .firstOrNull { it.asFile.isFile } ?: error("llvm-strip not found under ${prebuilt.asFile}")
+            })
             outputDir.set(
                 layout.buildDirectory.dir(
                     "generated/droidvm_assets/${variant.name}"
