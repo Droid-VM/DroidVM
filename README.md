@@ -50,9 +50,21 @@ Create and manage lightweight VMs directly on your device with near-native perfo
 
 ### Prerequisites
 
-- [Android Studio](https://developer.android.com/studio) with SDK 36
-- NDK with CMake 3.22.1+
-- JDK 11+
+- [Android Studio](https://developer.android.com/studio), or the Android SDK command-line tools, with:
+  - SDK Platform 37
+  - SDK Build-Tools 34.0.0: its `aidl` generates droidvmd's Binder and audio services, and no other version can stand in. The Android Gradle Plugin installs only its own default Build-Tools, so install this one with the SDK Manager (`sdkmanager "build-tools;34.0.0"`).
+  - NDK and CMake 3.22.1 (the Android Gradle Plugin can install both on demand)
+- JDK 17 or newer (CI uses JDK 21)
+- [Node.js](https://nodejs.org/) 24 with npm 10 or newer, to build the WebUI that the APK embeds. The build runs `npm ci --engine-strict`, which rejects every other Node major version; `webui/.node-version` names the expected one.
+- Python 3.9 or newer, to download and verify the pinned libwebsockets source
+
+Gradle runs `node`, `npm` and `python3` (`npm.cmd` and `python` on Windows) from `PATH`. To use others, set the Gradle properties `webuiNode`, `webuiNpm` and `webuiPython`, for example `-PwebuiNode=/opt/node-24/bin/node`. The first build needs network access for the npm packages and the libwebsockets source.
+
+The JVM unit tests need none of the native or WebUI tools:
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
 
 ### Steps
 
@@ -63,7 +75,7 @@ git submodule update --init --recursive
 ./gradlew assembleRelease
 ```
 
-The built APK will be located at `app/release/`.
+The built APK will be located at `app/build/outputs/apk/release/`.
 
 ## License
 
