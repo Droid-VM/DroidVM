@@ -418,6 +418,10 @@ val embedWebUiAssets = tasks.register<Exec>("embedWebUiAssets") {
     commandLine(webUiNode.get(), webUiScripts.file("embed-assets.mjs").asFile.absolutePath,
         "--dist", webUiDir.dir("dist").asFile.absolutePath, "--output", webUiAssetsCpp.get().asFile.absolutePath)
 }
+// The downloaded archives are a cache, not a build output: kept out of app/build, a clean does not
+// lose them, so an --offline build still works after it. Shared by every checkout of this project;
+// fetch_deps.py checks each archive's SHA-256 before every use and fetches it again if it is bad.
+val webUiDownloadCache = File(gradle.gradleUserHomeDir, "caches/droidvm/downloads")
 val prepareWebUiNative = tasks.register<Exec>("prepareWebUiNative") {
     description = "Prepare checksum-verified libwebsockets sources for the APK"
     inputs.files(webUiScripts.file("native-probe/fetch_deps.py"), webUiScripts.file("native-probe/dependencies.json"))
@@ -425,7 +429,8 @@ val prepareWebUiNative = tasks.register<Exec>("prepareWebUiNative") {
     outputs.dir(webUiNativeRoot.map { it.dir("deps") })
     workingDir(rootDir)
     commandLine(listOf(webUiPython.get(), webUiScripts.file("native-probe/fetch_deps.py").asFile.absolutePath,
-        "--output", webUiNativeRoot.get().asFile.absolutePath) + if (webUiOffline) listOf("--offline") else emptyList())
+        "--output", webUiNativeRoot.get().asFile.absolutePath, "--cache", webUiDownloadCache.absolutePath) +
+        if (webUiOffline) listOf("--offline") else emptyList())
 }
 val generateWebUiNotices = tasks.register<Exec>("generateWebUiNotices") {
     description = "Retain WebUI and libwebsockets upstream license notices in APK assets"
