@@ -156,6 +156,23 @@ public final class VmConfigClientTest {
             catch (IOException expected) { assertEquals(committedRevision, client.status().revision); }
             assertEquals("saved with lost response", client.read().document().getJSONArray("vms").getJSONObject(1).getString("name"));
 
+            // A definition the daemon refuses on its merits (here a second VM with a name already
+            // taken) is CONFLICT without a revision change: the editor keeps its session and the
+            // user's edits, corrects them and saves again.
+            var refused = client.edit();
+            String takenName = client.read().document().getJSONArray("vms").getJSONObject(1).getString("name");
+            var duplicate = new JSONObject().put("id", UUID.randomUUID().toString()).put("name", takenName);
+            String beforeRefusal = client.status().revision;
+            try { refused.saveVm(duplicate, true); fail("A duplicate VM name must be refused"); }
+            catch (VmConfigClient.Rejected expected) { assertFalse(expected.reason.isEmpty()); }
+            assertFalse(refused.requiresReload());
+            assertEquals(beforeRefusal, client.status().revision);
+            duplicate.put("name", "corrected after refusal");
+            refused.saveVm(duplicate, true);
+            assertEquals(3, client.read().document().getJSONArray("vms").length());
+            client.edit().deleteVm(duplicate.getString("id"));
+            assertEquals(2, client.read().document().getJSONArray("vms").length());
+
             var batch = client.edit();
             var staleBatch = competing.edit();
             var batchRows = batch.document().getJSONArray("vms");
