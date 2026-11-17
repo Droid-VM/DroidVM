@@ -86,6 +86,16 @@ android {
                 arguments += "-DDROIDVM_WEB_HTTP_TRANSPORT=ON"
                 arguments += "-DDROIDVM_WEB_LWS_DIR=${webUiNativeRoot.get().dir("deps/libwebsockets").asFile.invariantSeparatorsPath}"
                 arguments += "-DDROIDVM_WEB_ASSETS_CPP=${webUiAssetsCpp.get().asFile.invariantSeparatorsPath}"
+                // Android Studio's sync configures CMake itself, outside the task graph, so on a
+                // fresh clone or after a clean prepareWebUiNative and embedWebUiAssets have not
+                // made the two inputs above yet. During a sync only, the daemon then configures
+                // without the HTTP transport and with empty assets instead of failing the sync.
+                // Builds stay strict: the extra argument changes AGP's CMake configuration hash,
+                // so a real build configures its own tree, after those tasks ran, and still fails
+                // if either input is missing.
+                if (System.getProperty("idea.sync.active") == "true") {
+                    arguments += "-DDROIDVM_WEB_SYNC_ONLY=ON"
+                }
                 arguments += "-DDROIDVM_VERSION=${versionName}"
                 arguments += "-DDROIDVM_VERSION_NAME=${versionName}"
                 arguments += "-DDROIDVM_VERSION_CODE=${versionCode}"
