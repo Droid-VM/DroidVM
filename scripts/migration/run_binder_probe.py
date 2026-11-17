@@ -7,9 +7,27 @@ import json
 from pathlib import Path
 import queue
 import subprocess
+import sys
 import threading
 import time
 import uuid
+
+# The native --broadcast-self-test builds its broadcast from this one verified profile.
+PROFILE = Path(__file__).resolve().parents[2] / "daemon/platform/android/probe/profiles/warsaw-api37.json"
+SKIPPED = 77  # exit status when the device cannot run the probe at all
+
+
+def unverified_firmware(adb):
+    """Why the native Binder self-test cannot run on this device, or None when it can."""
+    profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+    props = {}
+    for name in ("ro.build.fingerprint", "ro.build.version.sdk"):
+        props[name] = subprocess.run(adb + ["shell", "getprop", name], capture_output=True, text=True,
+                                     check=True, timeout=10).stdout.strip()
+    if props["ro.build.fingerprint"] == profile["fingerprint"] and props["ro.build.version.sdk"] == str(profile["sdk"]):
+        return None
+    return (f"the native broadcast self-test has a verified profile only for {profile['fingerprint']} "
+            f"(SDK {profile['sdk']}); this device is {props['ro.build.fingerprint']} (SDK {props['ro.build.version.sdk']})")
 
 
 def main():
@@ -32,10 +50,14 @@ def main():
     for path in (args.probe, args.apk):
         if not path.is_file():
             parser.error(f"Build the test artifacts first: {path}")
+    adb = ["adb", "-s", args.serial]
+    reason = unverified_firmware(adb)
+    if reason:
+        print("SKIP:", reason)
+        sys.exit(SKIPPED)
     nonce = uuid.uuid4().hex
     output = args.output / nonce
     output.mkdir(parents=True)
-    adb = ["adb", "-s", args.serial]
     remote = f"/data/local/tmp/droidvm-binder-probe-{nonce}"
     test = native = None
     try:

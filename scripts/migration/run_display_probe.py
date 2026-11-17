@@ -11,6 +11,7 @@ import sys
 import time
 import uuid
 from guest_input_probe import guest_commands, input_devices, validate_guest
+from run_binder_probe import SKIPPED, unverified_firmware
 
 
 def main():
@@ -23,6 +24,11 @@ def main():
     args = parser.parse_args()
     if not args.probe.is_file():
         parser.error(f"Build the native probe first: {args.probe}")
+    # The display check runs through run_binder_probe.py; skip before booting a VM for nothing.
+    reason = unverified_firmware(["adb", "-s", args.serial])
+    if reason:
+        print("SKIP:", reason)
+        sys.exit(SKIPPED)
     nonce = uuid.uuid4().hex
     directory = "/data/local/tmp/droidvm-display-" + nonce
     service = "droidvm_migration_" + nonce
