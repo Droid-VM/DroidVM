@@ -269,14 +269,8 @@ public final class DiskOperationActivity extends AppCompatActivity {
                 runOnUiThread(() -> showFailed(getString(R.string.disk_info_load_failed)));
                 return;
             }
-            try {
-                // Freeze once for this new operation, before choosing native or legacy execution.
-                cpuAffinity = resolveCpuAffinity();
-            } catch (Exception error) {
-                Log.e(TAG, "Cannot confirm shared disk defaults", error);
-                runOnUiThread(() -> showFailed(getString(R.string.settings_disk_defaults_unavailable)));
-                return;
-            }
+            // Freeze once for this new operation, before choosing native or legacy execution.
+            cpuAffinity = resolveCpuAffinity();
             if (diskIdStr != null) {
                 diskConfig = diskStore.findById(UUID.fromString(diskIdStr));
                 if (diskConfig == null) {
@@ -491,12 +485,20 @@ public final class DiskOperationActivity extends AppCompatActivity {
         catch (Exception e) { return false; }
     }
 
-    private String resolveCpuAffinity() throws java.io.IOException, org.json.JSONException {
+    /**
+     * The qemu-img cores for this operation. They only place the work, so when the shared
+     * defaults cannot be confirmed (a pending or uncertain save, a failed read) the operation
+     * runs on the local mirror of the setting instead of being refused over a scheduling hint.
+     */
+    @NonNull
+    private String resolveCpuAffinity() {
         try { return DiskDefaultsClient.getInstance().forNewOperation().cpuCsv(); }
         catch (DiskDefaultsClient.Blocked error) {
-            if (!error.unsupported) throw error;
-            return MainSettingsFragment.getQemuImgCpuAffinity(getApplicationContext());
+            if (!error.unsupported) Log.w(TAG, "Shared disk defaults unconfirmed; using the local CPU set", error);
+        } catch (Exception error) {
+            Log.w(TAG, "Cannot read shared disk defaults; using the local CPU set", error);
         }
+        return MainSettingsFragment.getQemuImgCpuAffinity(getApplicationContext());
     }
 
     private void runNative(@NonNull String taskJson, @NonNull String path, @NonNull java.util.Set<String> actions,

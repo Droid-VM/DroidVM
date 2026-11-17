@@ -519,23 +519,24 @@ public final class VMActions {
         @NonNull Runnable proceed
     ) {
         runOnPool(() -> {
-            boolean autoReserve;
+            // Only a VM drawing on the Gunyah pool has anything to check. For any other the
+            // shared preferences are irrelevant, so they must not be able to block its start.
+            if (!PoolPreflight.appliesTo(config.item)) {
+                mainHandler.post(proceed);
+                return;
+            }
+            // The preference only decides whether to warn about a short reserve; the daemon
+            // reads its own copy at admission. So an unreadable or unconfirmed shared store falls
+            // back to the local mirror instead of refusing the start over a warning.
+            boolean autoReserve = isHugepageAutoReserveEnabled(ui.getContext());
             try {
                 var preferences = HostPreferencesClient.getInstance().synchronizeLegacy();
-                if (!preferences.writable) {
-                    showError(mainHandler, ui, ui.getContext().getString(R.string.settings_host_preferences_unavailable));
-                    return;
-                }
-                autoReserve = preferences.value(HostPreferencesClient.AUTO_RESERVE);
+                if (preferences.writable) autoReserve = preferences.value(HostPreferencesClient.AUTO_RESERVE);
+                else Log.w(TAG, "shared host preferences unconfirmed; using the local auto-reserve setting");
             } catch (HostPreferencesClient.Blocked error) {
-                if (!error.unsupported) {
-                    showError(mainHandler, ui, ui.getContext().getString(R.string.settings_host_preferences_unavailable));
-                    return;
-                }
-                autoReserve = isHugepageAutoReserveEnabled(ui.getContext());
+                if (!error.unsupported) Log.w(TAG, "shared host preferences blocked; using the local auto-reserve setting", error);
             } catch (Exception error) {
-                showError(mainHandler, ui, ui.getContext().getString(R.string.settings_host_preferences_unavailable));
-                return;
+                Log.w(TAG, "cannot read shared host preferences; using the local auto-reserve setting", error);
             }
             // With automatic sizing off the daemon leaves the reserve alone: warn when it is short.
             if (autoReserve && PoolPreflight.canResize(config.item)) {
