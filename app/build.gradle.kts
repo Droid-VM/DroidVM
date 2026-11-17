@@ -451,6 +451,17 @@ val regenPrebuilts = tasks.register<RegenPrebuiltsTask>("regenPrebuilts") {
 // dependency of every JVM unit test run as well, and packing an APK payload is not something a
 // test of the rules engine should wait for.
 
+// The ABIs whose executables the external native build produces. Android Studio's Run passes the
+// device's ABIs as android.injected.build.abi, and with android.buildOnlyTargetAbi (on by default)
+// AGP then builds native code for only the first of them that abiFilters allows; requiring every
+// abiFilter there failed the normal IDE run, or packaged another ABI's stale binaries.
+val builtNativeAbis: Provider<List<String>> = providers.gradleProperty("android.injected.build.abi").map { injected ->
+    val filters = android.defaultConfig.ndk.abiFilters
+    val onlyTarget = providers.gradleProperty("android.buildOnlyTargetAbi").orNull?.toBoolean() ?: true
+    val target = injected.split(",").map { it.trim() }.firstOrNull { it in filters }
+    if (onlyTarget && target != null) listOf(target) else filters.sorted()
+}.orElse(provider { android.defaultConfig.ndk.abiFilters.sorted() })
+
 androidComponents {
     onVariants { variant ->
         val variantName = variant.name.replaceFirstChar { it.uppercase() }
@@ -499,7 +510,7 @@ androidComponents {
                     "intermediates/native_binaries/${variant.buildType}"
                 )
             )
-            expectedAbis.set(android.defaultConfig.ndk.abiFilters.sorted())
+            expectedAbis.set(builtNativeAbis)
             ndkDirectory.set(androidComponents.sdkComponents.ndkDirectory)
             outputDir.set(
                 layout.buildDirectory.dir(
