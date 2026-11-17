@@ -230,20 +230,40 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", required=True)
     parser.add_argument("--suite", choices=("network", "vm"), default="network")
+    parser.add_argument("--oracle-apk", type=Path, default=root / "app/build/outputs/apk/debug/app-debug.apk",
+                        help="APK whose NetworkConfig/VMConfig classes are the oracle (default: the current debug build)")
+    # GvswitchConfigBuilder left the APK with the Java daemon; the gvswitch rows run
+    # against an archived pre-removal build, or are skipped without one.
+    parser.add_argument("--gvswitch-oracle-apk", type=Path,
+                        default=root / "build/migration/oracle/java-daemon-oracle.apk",
+                        help="archived pre-removal APK that still contains GvswitchConfigBuilder")
     args = parser.parse_args()
     vm = args.suite == "vm"
     nonce = uuid.uuid4().hex
     output = root / "build/migration/config-device" / nonce
     output.mkdir(parents=True)
-    apk = root / "app/build/outputs/apk/debug/app-debug.apk"
     binary = root / "build/migration/standalone-arm64-v8a/droidvm_config_probe"
     test_apk = root / "migration-tests/build/outputs/apk/androidTest/debug/migration-tests-debug-androidTest.apk"
     app = "cn.classfun.droidvm.migration.test"
     directory = f"/data/user/0/{app}/cache/config-{nonce}"
     native_dir = f"/data/local/tmp/droidvm-config-{nonce}"
     adb = ["adb", "-s", args.serial]
-    report = {"apk_sha256": hashlib.sha256(apk.read_bytes()).hexdigest(),
-              "native_sha256": hashlib.sha256(binary.read_bytes()).hexdigest()}
+    everything = vm_fixtures() if vm else fixtures()
+    gvswitch = [sample for sample in everything if sample["op"] == "gvswitch"]
+    # One instrumentation run per oracle APK: (file label, APK, rows), in comparison order.
+    passes = [("oracle", args.oracle_apk, [sample for sample in everything if sample["op"] != "gvswitch"])]
+    skipped = []
+    if gvswitch and args.gvswitch_oracle_apk.is_file():
+        passes.append(("gvswitch-oracle", args.gvswitch_oracle_apk, gvswitch))
+    elif gvswitch:
+        skipped = [sample["name"] for sample in gvswitch]
+        print(f"SKIP: {len(skipped)} gvswitch cases: no archived Java daemon APK at {args.gvswitch_oracle_apk}; "
+              "the current APK no longer has GvswitchConfigBuilder (see scripts/migration/README.md)")
+    samples = [sample for _, _, rows in passes for sample in rows]
+    report = {"apk_sha256": hashlib.sha256(args.oracle_apk.read_bytes()).hexdigest(),
+              "native_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(), "skipped": skipped}
+    if len(passes) > 1:
+        report["gvswitch_apk_sha256"] = hashlib.sha256(args.gvswitch_oracle_apk.read_bytes()).hexdigest()
 
     def shell(argv, **kwargs):
         return subprocess.run(adb + ["shell", shlex.join(argv)], capture_output=True, text=True,
@@ -253,25 +273,33 @@ def main():
         subprocess.run(adb + ["install", "-r", "-t", str(test_apk)], check=True, timeout=60)
         shell(["run-as", app, "mkdir", directory], check=True)
         shell(["mkdir", native_dir], check=True)
-        samples = vm_fixtures() if vm else fixtures()
         fixture_file = output / "fixtures.json"
         fixture_file.write_text(json.dumps(samples, ensure_ascii=False, indent=2), encoding="utf-8")
-        for local, name in ((apk, "oracle.apk"), (binary, "probe"), (fixture_file, "fixtures.json")):
+        for local, name in ((binary, "probe"), (fixture_file, "fixtures.json")):
             subprocess.run(adb + ["push", str(local), native_dir + "/" + name], check=True, timeout=120)
         shell(["chmod", "755", native_dir + "/probe"], check=True)
         uid = shell(["stat", "-c", "%u", directory], check=True).stdout.strip()
-        for name in ("oracle.apk", "fixtures.json"):
-            shell(["cp", native_dir + "/" + name, directory + "/" + name], check=True)
-            shell(["chown", uid + ":" + uid, directory + "/" + name], check=True)
-            shell(["chmod", "444", directory + "/" + name], check=True)
         oracle = "VmConfigOracleTest" if vm else "NetworkConfigOracleTest"
-        command = ["am", "instrument", "-w", "-r", "-e", "class", "cn.classfun.droidvm.migration." + oracle,
-                   "-e", "oracle_apk", directory + "/oracle.apk", "-e", "fixtures", directory + "/fixtures.json",
-                   "-e", "report", directory + "/java.json", app + "/androidx.test.runner.AndroidJUnitRunner"]
-        result = shell(command)
-        (output / "instrumentation.txt").write_text(result.stdout + result.stderr, encoding="utf-8")
-        assert result.returncode == 0 and "OK (1 test)" in result.stdout, result.stdout + result.stderr
-        java = json.loads(shell(["cat", directory + "/java.json"], check=True).stdout)
+        java = []
+        for label, apk, rows in passes:
+            rows_file = output / (label + "-fixtures.json")
+            rows_file.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+            for local, name in ((apk, label + ".apk"), (rows_file, label + "-fixtures.json")):
+                subprocess.run(adb + ["push", str(local), native_dir + "/" + name], check=True, timeout=120)
+                shell(["cp", native_dir + "/" + name, directory + "/" + name], check=True)
+                shell(["chown", uid + ":" + uid, directory + "/" + name], check=True)
+                shell(["chmod", "444", directory + "/" + name], check=True)
+            command = ["am", "instrument", "-w", "-r", "-e", "class", "cn.classfun.droidvm.migration." + oracle,
+                       "-e", "oracle_apk", directory + "/" + label + ".apk",
+                       "-e", "fixtures", directory + "/" + label + "-fixtures.json",
+                       "-e", "report", directory + "/" + label + "-java.json",
+                       app + "/androidx.test.runner.AndroidJUnitRunner"]
+            result = shell(command)
+            (output / (label + "-instrumentation.txt")).write_text(result.stdout + result.stderr, encoding="utf-8")
+            assert result.returncode == 0 and "OK (1 test)" in result.stdout, result.stdout + result.stderr
+            rows_java = json.loads(shell(["cat", directory + "/" + label + "-java.json"], check=True).stdout)
+            assert len(rows_java) == len(rows), label
+            java += rows_java
         result = shell([native_dir + "/probe", native_dir + "/fixtures.json"], check=True)
         native = json.loads(result.stdout)
         for name, data in (("java.json", java), ("native.json", native)):
@@ -307,15 +335,21 @@ def main():
         (output / "result.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         print("Results:", output)
         if report.get("passed"):
-            shell(["rm", "-f", directory + "/oracle.apk", directory + "/fixtures.json", directory + "/java.json"], check=True)
-            # ART may compile/profile the dynamically loaded APK beside it.
-            shell(["rm", "-f", directory + "/oat/arm64/oracle.odex", directory + "/oat/arm64/oracle.vdex",
-                   directory + "/oat/oracle.apk.cur.prof"], check=True)
+            for label, _, _ in passes:
+                shell(["rm", "-f", directory + "/" + label + ".apk", directory + "/" + label + "-fixtures.json",
+                       directory + "/" + label + "-java.json"], check=True)
+                # ART may compile/profile the dynamically loaded APK beside it.
+                shell(["rm", "-f", directory + "/oat/arm64/" + label + ".odex", directory + "/oat/arm64/" + label + ".vdex",
+                       directory + "/oat/" + label + ".apk.cur.prof"], check=True)
+                shell(["rm", "-f", native_dir + "/" + label + ".apk", native_dir + "/" + label + "-fixtures.json"],
+                      check=True)
             shell(["rmdir", directory + "/oat/arm64", directory + "/oat"])
             shell(["rmdir", directory], check=True)
-            shell(["rm", "-f", native_dir + "/oracle.apk", native_dir + "/fixtures.json", native_dir + "/probe"], check=True)
+            shell(["rm", "-f", native_dir + "/fixtures.json", native_dir + "/probe"], check=True)
             shell(["rmdir", native_dir], check=True)
     print("PASS: actual Java APK and native configuration semantics", report["cases"], "cases")
+    if skipped:
+        print(f"SKIPPED: {len(skipped)} gvswitch cases without an archived Java daemon APK")
 
 
 if __name__ == "__main__":
