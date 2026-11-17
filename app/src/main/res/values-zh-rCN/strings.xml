@@ -171,7 +171,6 @@
     <string name="create_vm_memory_hint">内存</string>
     <string name="create_vm_memory_auto">自动使用可用大页</string>
     <string name="create_vm_memory_auto_hint">仅 Gunyah。停止 zygote，将模块目标设为设备总内存，再把模块实际获取的大页全部分配给此虚拟机；系统保留量使用模块的 system_reserve_mb 设置。</string>
-    <string name="create_vm_memory_auto_gunyah_only">自动内存仅支持选择 Gunyah 的 CROSVM 虚拟机。</string>
     <string name="create_vm_cpu_hint">CPU 数量</string>
     <string name="create_vm_backend">后端</string>
     <string name="create_vm_backend_crosvm">CrosVM</string>

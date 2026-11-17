@@ -171,7 +171,6 @@
     <string name="create_vm_memory_hint">記憶體</string>
     <string name="create_vm_memory_auto">自動使用可用大頁</string>
     <string name="create_vm_memory_auto_hint">僅限 Gunyah。停止 zygote，將模組目標設為裝置總記憶體，再把模組實際取得的大頁全部分配給此虛擬機器；系統保留量使用模組的 system_reserve_mb 設定。</string>
-    <string name="create_vm_memory_auto_gunyah_only">自動記憶體僅支援選擇 Gunyah 的 CROSVM 虛擬機器。</string>
     <string name="create_vm_cpu_hint">CPU 數量</string>
     <string name="create_vm_backend">後端</string>
     <string name="create_vm_backend_crosvm">CrosVM</string>

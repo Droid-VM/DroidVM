@@ -238,11 +238,24 @@ public final class VMEditBasicTab extends VMEditBaseTab {
         updateMemoryAutoVisibility();
     }
 
-    private void updateMemoryAutoVisibility() {
+    /** Automatic memory is offered only for crosvm on Gunyah. */
+    private boolean memoryAutoSupported() {
         VMBackend backend = chooseBackend.getSelectedItem();
-        VMHypervisor selected = chooseHypervisor.getSelectedItem();
-        VMHypervisor resolved = VMHypervisor.resolveConfigured(backend, selected);
-        boolean supported = backend == VMBackend.CROSVM && resolved == VMHypervisor.GUNYAH;
+        VMHypervisor resolved = VMHypervisor.resolveConfigured(backend, chooseHypervisor.getSelectedItem());
+        return backend == VMBackend.CROSVM && resolved == VMHypervisor.GUNYAH;
+    }
+
+    /**
+     * Whether automatic memory is in effect. Switching to an unsupported pair hides the switch
+     * but keeps its state, so switching back restores the user's choice; while hidden it is
+     * ignored, and the memory field it gives way to is what gets validated and saved.
+     */
+    private boolean memoryAutoEnabled() {
+        return swMemoryAuto.isChecked() && memoryAutoSupported();
+    }
+
+    private void updateMemoryAutoVisibility() {
+        boolean supported = memoryAutoSupported();
         swMemoryAuto.setVisibility(supported ? VISIBLE : GONE);
         inputMemory.setVisibility(swMemoryAuto.isChecked() && supported ? GONE : VISIBLE);
     }
@@ -385,12 +398,7 @@ public final class VMEditBasicTab extends VMEditBaseTab {
     }
 
     private boolean validateInputMemory(@NonNull VMStore ignored) {
-        if (swMemoryAuto.isChecked()) {
-            VMBackend backend = chooseBackend.getSelectedItem();
-            VMHypervisor resolved = VMHypervisor.resolveConfigured(backend, chooseHypervisor.getSelectedItem());
-            return backend == VMBackend.CROSVM && resolved == VMHypervisor.GUNYAH ||
-                showValidateFailed(R.string.create_vm_memory_auto_gunyah_only);
-        }
+        if (memoryAutoEnabled()) return true;
         inputMemory.setError(null);
         if (!inputMemory.isInputValid()) {
             inputMemory.setError(parent.getString(R.string.create_vm_error_invalid_number));
@@ -511,8 +519,9 @@ public final class VMEditBasicTab extends VMEditBaseTab {
         var item = config.item;
         config.setName(inputName.getText());
         config.setNotes(notes);
-        item.set("memory_auto", swMemoryAuto.isChecked());
-        if (!swMemoryAuto.isChecked()) item.set("memory_mb", inputMemory.getValue(SizeUnit.MB));
+        boolean memoryAuto = memoryAutoEnabled();
+        item.set("memory_auto", memoryAuto);
+        if (!memoryAuto) item.set("memory_mb", inputMemory.getValue(SizeUnit.MB));
         item.set("cpu_count", inputCpu.getValue());
         item.set("swiotlb_mb", inputSwiotlb.getValue(SizeUnit.MB));
         item.set("balloon", swBalloon.isChecked());

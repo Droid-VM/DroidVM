@@ -176,7 +176,6 @@
     <string name="create_vm_memory_hint">الذاكرة (RAM)</string>
     <string name="create_vm_memory_auto">استخدام كل الصفحات الضخمة المتاحة (تلقائي)</string>
     <string name="create_vm_memory_auto_hint">Gunyah فقط. يوقف zygote، ويضبط هدف الوحدة على ذاكرة الجهاز، ثم يمنح هذا الجهاز الافتراضي كل الصفحات المكتسبة بعد احتياطي system_reserve_mb الخاص بالوحدة.</string>
-    <string name="create_vm_memory_auto_gunyah_only">تتطلب الذاكرة التلقائية الواجهة الخلفية CROSVM مع اختيار Gunyah.</string>
     <string name="create_vm_cpu_hint">عدد المعالجات (CPU)</string>
     <string name="create_vm_backend">الواجهة الخلفية (Backend)</string>
     <string name="create_vm_backend_crosvm">CrosVM</string>

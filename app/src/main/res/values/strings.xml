@@ -175,7 +175,6 @@
     <string name="create_vm_memory_hint">Memory</string>
     <string name="create_vm_memory_auto">Use all available hugepages (auto)</string>
     <string name="create_vm_memory_auto_hint">Gunyah only. Stops zygote, sizes the module to device RAM, then gives this VM all acquired pages after the module&#8217;s system_reserve_mb reserve.</string>
-    <string name="create_vm_memory_auto_gunyah_only">Automatic memory requires the CROSVM backend with Gunyah selected.</string>
     <string name="create_vm_cpu_hint">CPU Count</string>
     <string name="create_vm_backend">Backend</string>
     <string name="create_vm_backend_crosvm">CrosVM</string>
