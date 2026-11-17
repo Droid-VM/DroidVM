@@ -106,3 +106,49 @@ jobs:
           name: DroidVM-${{ steps.version.outputs.name }}-release
           path: app/build/outputs/apk/release/*.apk
           archive: false
+
+  # Runs beside the APK build, so a failing test never withholds the APK artifacts. Neither
+  # step needs the NDK, Node or Python: the JVM unit tests use no native code or WebUI, and the
+  # migration-tests module has no native build.
+  tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The app compiles the daemon's AIDL contract and packs its agent scripts, and the
+      # instrumentation tests read its contracts and profiles. Nothing else is needed here.
+      - name: Check out the daemon submodule
+        run: git submodule update --init daemon
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run JVM unit tests
+        run: ./gradlew :app:testDebugUnitTest
+
+      # assembleDebug builds only the module's main sources; its tests live in androidTest and
+      # need a rooted device to run, so CI only makes sure they still compile and package.
+      - name: Build instrumentation tests
+        if: ${{ !cancelled() }}
+        run: ./gradlew :migration-tests:assembleDebugAndroidTest
+
+      - name: Upload unit test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest
