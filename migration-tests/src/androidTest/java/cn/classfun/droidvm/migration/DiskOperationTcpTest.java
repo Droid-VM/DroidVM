@@ -21,7 +21,7 @@ public final class DiskOperationTcpTest {
 
     @Test public void productionDiskOperationClientOverTcp() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        int port = Integer.parseInt(args.getString("port"));
+        int port = Integer.parseInt(HostArguments.require("port"));
         String token = args.getString("token"), images = args.getString("images");
         try (var connection = new VmConfigClientTest.Connection(port, token)) {
             var client = new DiskOperationClient(connection::request);

@@ -16,7 +16,7 @@ import org.junit.Test;
 public final class ConfigurationTcpTest {
     @Test public void jointProductionClientOverTcp() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        int port = Integer.parseInt(args.getString("port")); String token = args.getString("token");
+        int port = Integer.parseInt(HostArguments.require("port")); String token = args.getString("token");
         String vmRevision, diskRevision;
         try (var connection = new VmConfigClientTest.Connection(port, token);
              var other = new VmConfigClientTest.Connection(port, token)) {

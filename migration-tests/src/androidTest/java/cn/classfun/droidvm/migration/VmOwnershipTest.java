@@ -10,7 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 
 public final class VmOwnershipTest {
-    private File directory() { return new File(InstrumentationRegistry.getArguments().getString("directory")); }
+    private File directory() { return new File(HostArguments.require("directory")); }
     @org.junit.Test public void holdLegacyWrite() throws Exception {
         File directory = directory();
         VmConfigOwnership.requireLegacy(directory);

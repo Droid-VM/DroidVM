@@ -23,7 +23,7 @@ public class NetworkConfigOracleTest {
     @Test public void evaluateSharedFixtures() throws Exception {
         var args = InstrumentationRegistry.getArguments();
         var dex = new ArrayList<ByteBuffer>();
-        try (var apk = new ZipFile(args.getString("oracle_apk"))) {
+        try (var apk = new ZipFile(HostArguments.require("oracle_apk"))) {
             var entries = apk.entries();
             while (entries.hasMoreElements()) {
                 var entry = entries.nextElement();

@@ -16,7 +16,7 @@ import java.util.UUID;
 public final class NativeDaemonContractTest {
     @Test public void javaProtocolAndNativeLock() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        try (var channel = FileChannel.open(Paths.get(args.getString("lock_path")),
+        try (var channel = FileChannel.open(Paths.get(HostArguments.require("lock_path")),
                     StandardOpenOption.READ, StandardOpenOption.WRITE)) {
             var lock = channel.tryLock();
             if (lock != null) lock.release();
@@ -42,8 +42,7 @@ public final class NativeDaemonContractTest {
     }
 
     @Test public void javaOwnsLock() throws Exception {
-        var args = InstrumentationRegistry.getArguments();
-        var path = Paths.get(args.getString("lock_path"));
+        var path = Paths.get(HostArguments.require("lock_path"));
         var release = path.resolveSibling("release-java-lock").toFile();
         try (var channel = FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE);
              var lock = channel.tryLock()) {

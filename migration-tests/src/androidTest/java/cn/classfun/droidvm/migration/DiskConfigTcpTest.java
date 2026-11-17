@@ -14,7 +14,7 @@ import org.junit.Test;
 public final class DiskConfigTcpTest {
     @Test public void productionDiskClientLifecycleOverTcp() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        int port = Integer.parseInt(args.getString("port")); String token = args.getString("token");
+        int port = Integer.parseInt(HostArguments.require("port")); String token = args.getString("token");
         String committedRevision;
         try (var connection = new VmConfigClientTest.Connection(port, token);
              var other = new VmConfigClientTest.Connection(port, token)) {

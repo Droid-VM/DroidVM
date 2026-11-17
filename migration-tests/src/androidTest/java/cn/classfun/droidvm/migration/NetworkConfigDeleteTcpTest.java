@@ -16,7 +16,7 @@ import org.junit.Test;
 public final class NetworkConfigDeleteTcpTest {
     @Test public void coordinatedDeletionThroughProductionClients() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        int port = Integer.parseInt(args.getString("port"));
+        int port = Integer.parseInt(HostArguments.require("port"));
         String token = args.getString("token");
         boolean uncertain = "uncertain".equals(args.getString("deletion_mode"));
         try (var connection = new VmConfigClientTest.Connection(port, token);

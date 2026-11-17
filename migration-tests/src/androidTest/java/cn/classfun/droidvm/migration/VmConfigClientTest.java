@@ -49,7 +49,7 @@ public final class VmConfigClientTest {
     }
     @Test public void realTcpConfigurationLifecycle() throws Exception {
         var args = InstrumentationRegistry.getArguments();
-        int port = Integer.parseInt(args.getString("port")); String token = args.getString("token");
+        int port = Integer.parseInt(HostArguments.require("port")); String token = args.getString("token");
         try (var connection = new Connection(port, token); var second = new Connection(port, token)) {
             var client = new VmConfigClient(connection::request);
             var competing = new VmConfigClient(second::request);
