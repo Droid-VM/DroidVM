@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DroidVM WebUI API",
-    "version": "0.48.0",
+    "version": "0.49.0",
     "description": "HTTP/WS，同源部署。磁盘条件任务与详情、宿主能力、资源目录、USB 条件目标/规则任务、只读规则预览及配置提交复用原生服务，精确整数大小和偏移使用字符串。完整资源管理与设备验收继续实施。"
   },
   "paths": {
@@ -1156,7 +1156,8 @@
           }
         }
       }
-    },    "/api/v1/vm-logs/read": {
+    },
+    "/api/v1/vm-logs/read": {
       "post": {
         "operationId": "readVmLog",
         "security": [
@@ -8188,7 +8189,8 @@
             "pattern": "^[A-Za-z0-9_-]+$"
           }
         }
-      },      "VmUsageCounter": {
+      },
+      "VmUsageCounter": {
         "type": "string",
         "pattern": "^(0|[1-9][0-9]{0,19})$",
         "maxLength": 20
@@ -10882,7 +10884,9 @@
           "networkRevision",
           "disks",
           "boots",
-          "networks"
+          "networks",
+          "hostAccess",
+          "hostAccessCount"
         ],
         "properties": {
           "source": {
@@ -10965,6 +10969,20 @@
             "maxLength": 8192,
             "pattern": "^[^\\u0000]*$",
             "description": "Untrusted package notes; render as plain text."
+          },
+          "hostAccess": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/HostAccessFinding"
+            },
+            "description": "The first findings in the package's VM. Removed on import unless operation.acceptHostAccess is true."
+          },
+          "hostAccessCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576,
+            "description": "All findings; at least the length of hostAccess."
           }
         },
         "description": "Bounded projection of a caller-owned native preview task. Source may normalize a selected volume to its master package. Internal manifest, source observations and confirmation state never reach the browser. Valid only while the native plan remains retained; import checks source and configuration again."
@@ -11063,6 +11081,10 @@
           },
           "confirmed": {
             "const": true
+          },
+          "acceptHostAccess": {
+            "type": "boolean",
+            "description": "Keep the host access options the plan listed. Absent or false removes them."
           }
         }
       },
@@ -11134,6 +11156,15 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 1040
+          },
+          "hostAccessCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1048576
+          },
+          "hostAccessAccepted": {
+            "type": "boolean",
+            "description": "Whether the listed host access options were kept."
           }
         },
         "description": "Native terminal receipt for success, failure or cancellation. total/done count files, not bytes; done <= total. vmId can be only a candidate when registrationUncertain is true. Do not infer success from its presence or automatically delete retainedDirectory."
@@ -11435,7 +11466,9 @@
           "context",
           "previewToken",
           "revisions",
-          "categories"
+          "categories",
+          "hostAccess",
+          "hostAccessVmCount"
         ],
         "properties": {
           "context": {
@@ -11483,6 +11516,19 @@
                 "$ref": "#/components/schemas/ConfigurationBackupCategory"
               }
             }
+          },
+          "hostAccess": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/components/schemas/ConfigurationBackupHostAccess"
+            },
+            "description": "Backup VMs whose options reach the host. A commit removes those options unless acceptHostAccess is true."
+          },
+          "hostAccessVmCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 32505856
           }
         }
       },
@@ -11647,6 +11693,10 @@
           },
           "requestId": {
             "$ref": "#/components/schemas/RequestId"
+          },
+          "acceptHostAccess": {
+            "type": "boolean",
+            "description": "Keep the host access options the preview listed. Part of the request signature: reusing requestId with another decision is a conflict."
           }
         }
       },
@@ -15300,6 +15350,83 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "HostAccessFinding": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "option",
+          "value"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "shared_dir",
+              "environment_variable",
+              "extra_option",
+              "serial_port",
+              "boot_file"
+            ],
+            "description": "shared_dir: a host directory shared with the guest; environment_variable: set in the root VM process; extra_option: a raw crosvm/QEMU argument; serial_port: backed by a host file, socket or PTY path; boot_file: a host boot path the package does not supply."
+          },
+          "option": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[^\\u0000]*$",
+            "minLength": 1,
+            "description": "Configuration key, for example shared_dirs[0] or boot.uefi.vars."
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^[^\\u0000]*$",
+            "description": "Bounded display text of the value; never a credential the browser must keep."
+          },
+          "rootAccess": {
+            "type": "boolean",
+            "description": "shared_dir only: the guest gets the directory with root rights (always under QEMU)."
+          }
+        },
+        "description": "One VM option that reaches the host from the root VM process. Imports and restores remove these unless the request accepts them."
+      },
+      "ConfigurationBackupHostAccess": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "vmId",
+          "name",
+          "replaces",
+          "findings",
+          "findingCount"
+        ],
+        "properties": {
+          "vmId": {
+            "$ref": "#/components/schemas/RequestId"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 4096,
+            "pattern": "^[^\\u0000]*$"
+          },
+          "replaces": {
+            "type": "boolean",
+            "description": "The backup row replaces an existing VM with this ID."
+          },
+          "findings": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "$ref": "#/components/schemas/HostAccessFinding"
+            }
+          },
+          "findingCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1048576
           }
         }
       }
