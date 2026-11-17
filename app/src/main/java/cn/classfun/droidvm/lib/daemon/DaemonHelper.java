@@ -32,6 +32,8 @@ import cn.classfun.droidvm.lib.ui.UIContext;
 
 public final class DaemonHelper {
     private static final String TAG = "DaemonHelper";
+    /** Main class of the Java daemon that releases before droidvmd launched through app_process. */
+    static final String LEGACY_DAEMON_CLASS = "cn.classfun.droidvm.daemon.Daemon";
     public static final String LOG_PATH = pathJoin(DATA_DIR, "cache", "daemon.log");
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final UIContext ctx;
@@ -75,14 +77,10 @@ public final class DaemonHelper {
         try {
             var pid = parseInt(shellReadFile(getPidFile()).trim());
             if (isPidExists(pid)) {
-                // argv[0], not comm: some ROMs rename the main thread (e.g. "Binder:droidvmd")
-                // once the daemon joins the Binder thread pool.
                 try {
                     var cmdline = shellReadFile(fmt("/proc/%d/cmdline", pid));
-                    var end = cmdline.indexOf('\0');
-                    var argv0 = end < 0 ? cmdline.trim() : cmdline.substring(0, end);
-                    if (argv0.equals("droidvmd") || argv0.endsWith("/droidvmd")) return pid;
-                    Log.i(TAG, fmt("cmdline mismatch: %s", argv0));
+                    if (isDaemonCmdline(cmdline)) return pid;
+                    Log.i(TAG, fmt("cmdline mismatch: %s", cmdline.replace('\0', ' ').trim()));
                 } catch (Exception e) {
                     Log.w(TAG, "Failed to read cmdline", e);
                 }
@@ -91,6 +89,25 @@ public final class DaemonHelper {
         } catch (Exception ignored) {
         }
         return -1;
+    }
+
+    /**
+     * Whether a NUL-separated /proc/PID/cmdline is a DroidVM daemon: the native droidvmd, matched
+     * by argv[0] and not comm because some ROMs rename the main thread (e.g. "Binder:droidvmd")
+     * once it joins the Binder thread pool; or the Java daemon of releases before droidvmd
+     * (app_process running cn.classfun.droidvm.daemon.Daemon), which keeps running as root across
+     * an in-place update and must be recognised so that it can be replaced.
+     */
+    static boolean isDaemonCmdline(@NonNull String cmdline) {
+        var args = cmdline.split("\0");
+        if (args.length == 0) return false;
+        var argv0 = args[0].trim();
+        if (argv0.equals("droidvmd") || argv0.endsWith("/droidvmd")) return true;
+        var name = argv0.substring(argv0.lastIndexOf('/') + 1);
+        if (!name.startsWith("app_process")) return false;
+        for (int i = 1; i < args.length; i++)
+            if (args[i].equals(LEGACY_DAEMON_CLASS)) return true;
+        return false;
     }
 
     public static boolean isDaemonRunning() {
@@ -146,9 +163,11 @@ public final class DaemonHelper {
     }
 
     /**
-     * Stops every droidvmd, not only the one in the pid file: a reinstall leaves the previous
-     * daemon running on a deleted data directory. Each gets SIGINT to tear its networks and VMs
-     * down, SIGKILL after the grace period; network helpers left without a daemon are killed.
+     * Stops every daemon, not only the one in the pid file: a reinstall leaves the previous
+     * daemon running on a deleted data directory, and an update from a release before droidvmd
+     * leaves its Java daemon running (see {@link #isDaemonCmdline}). Each gets SIGINT to tear its
+     * networks and VMs down, SIGKILL after the grace period. Only network helpers that lost their
+     * daemon (re-parented to init) are killed; a running daemon's helpers are never touched.
      */
     public boolean stopDaemon() {
         Log.i(TAG, "Stopping all daemons");
@@ -157,20 +176,38 @@ public final class DaemonHelper {
         return result.isSuccess();
     }
 
-    private static final String STOP_ALL =
-        "pids=$(pidof droidvmd); [ -n \"$pids\" ] && kill -INT $pids; i=0; "
-        + "while [ $i -lt 300 ] && pidof droidvmd >/dev/null; do sleep 0.1; i=$((i+1)); done; "
-        + "pids=$(pidof droidvmd); [ -n \"$pids\" ] && { echo \"killing $pids\"; kill -KILL $pids; sleep 0.5; }; "
-        + "for p in $(pidof pbridge netbox bridgedhcp gvswitch); do "
-        + "case \"$(readlink /proc/$p/exe)\" in *cn.classfun.droidvm*/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; "
-        + "! pidof droidvmd >/dev/null";
+    /** Sets $pids to every droidvmd and every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS). */
+    private static final String FIND_DAEMONS =
+        "pids=\"$(pidof droidvmd)\"; for d in /proc/[0-9]*; do [ \"${d#/proc/}\" = \"$$\" ] && continue; "
+        + "case \"$(tr '\\0' ' ' < $d/cmdline 2>/dev/null)\" in "
+        + "*app_process*' cn.classfun.droidvm.daemon.Daemon '*) pids=\"$pids ${d#/proc/}\";; esac; done; "
+        + "alive() { for p in $pids; do [ -d /proc/$p ] && return 0; done; return 1; }; ";
 
-    private static final String KILL_STALE =
-        "for p in $(pidof droidvmd); do "
-        + "case \"$(ls -l /proc/$p/fd 2>/dev/null)\" in *'run/droidvmd.lock (deleted)'*) echo \"stale $p\"; kill -KILL $p;; esac; done; "
-        + "sleep 0.2; for p in $(pidof pbridge netbox bridgedhcp gvswitch); do "
+    /** Kills network helpers from the app's bin/ whose daemon is gone (parent is init). */
+    private static final String KILL_ORPHAN_HELPERS =
+        "for p in $(pidof pbridge netbox bridgedhcp gvswitch); do "
         + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status)\" = 1 ] || continue; "
-        + "case \"$(readlink /proc/$p/exe)\" in *cn.classfun.droidvm*/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; true";
+        + "case \"$(readlink /proc/$p/exe)\" in *cn.classfun.droidvm*/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; ";
+
+    /** SIGINT every daemon found, wait up to 30 s, then SIGKILL the survivors by pid. */
+    private static final String SIGNAL_DAEMONS =
+        "[ -n \"$pids\" ] && kill -INT $pids; i=0; "
+        + "while [ $i -lt 300 ] && alive; do sleep 0.1; i=$((i+1)); done; "
+        + "for p in $pids; do [ -d /proc/$p ] && { echo \"killing $p\"; kill -KILL $p; }; done; "
+        + "alive && sleep 0.5; ";
+
+    /** SIGKILL a daemon still holding the lock of a deleted run directory (reinstall, cleared data). */
+    private static final String KILL_DELETED_LOCK_HOLDERS =
+        "for p in $pids; do "
+        + "case \"$(ls -l /proc/$p/fd 2>/dev/null)\" in *'run/droidvmd.lock (deleted)'*) echo \"stale $p\"; kill -KILL $p;; esac; done; "
+        + "sleep 0.2; ";
+
+    private static final String NONE_ALIVE = "! alive";
+    private static final String ALWAYS_SUCCEED = "true";
+
+    private static final String STOP_ALL = FIND_DAEMONS + SIGNAL_DAEMONS + KILL_ORPHAN_HELPERS + NONE_ALIVE;
+
+    private static final String KILL_STALE = FIND_DAEMONS + KILL_DELETED_LOCK_HOLDERS + KILL_ORPHAN_HELPERS + ALWAYS_SUCCEED;
 
     /** Networks running before a restart are started again, not only auto-up ones. */
     public boolean restartDaemon() {
