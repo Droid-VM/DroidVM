@@ -8,6 +8,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeFalse;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -39,8 +40,19 @@ public final class UsbHostDeviceTest {
         Files.write(new File(dir, name).toPath(), content.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Skips a test that needs a sysfs-shaped tree. sysfs names interfaces like "1-1.1:1.0" and
+     * links them to their driver, but NTFS rejects ':' in a file name and Windows creates
+     * symbolic links only with extra privileges. Linux hosts (and CI) still run these tests.
+     */
+    private static void assumeSysfsShapedTreesWork() {
+        assumeFalse("sysfs-shaped trees need ':' in file names and symbolic links",
+            System.getProperty("os.name", "").startsWith("Windows"));
+    }
+
     /** A USB mass-storage stick, the way the kernel describes one. */
     private File writeFlashDrive(File root) throws IOException {
+        assumeSysfsShapedTreesWork();
         var dev = new File(root, "1-1.1");
         assertTrue(dev.mkdirs());
         write(dev, "idVendor", "090c\n");
