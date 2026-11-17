@@ -7,9 +7,11 @@ import json
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 import uuid
 
 PACKAGE = "cn.classfun.droidvm"
+SKIPPED = 77  # exit status when the probe cannot run at all
 DATA = "/data/data/" + PACKAGE
 LBX = DATA + "/bin/lbx"
 
@@ -93,6 +95,11 @@ def main():
     # The Java daemon left the APK; the oracle runs against an archived pre-removal build.
     parser.add_argument("--oracle-apk", type=Path, default=root / "build/migration/oracle/java-daemon-oracle.apk")
     args = parser.parse_args()
+    if not args.oracle_apk.is_file():
+        # Nothing in this tree can rebuild it; say so rather than crash on the read below.
+        print(f"SKIP: no Java daemon oracle APK at {args.oracle_apk}; the Java daemon was removed, so it cannot be "
+              "built from this tree. Pass --oracle-apk with an archived pre-removal build (scripts/migration/README.md).")
+        sys.exit(SKIPPED)
     nonce = uuid.uuid4().hex
     output = root / "build/migration/vm-oracle-device" / nonce
     output.mkdir(parents=True)

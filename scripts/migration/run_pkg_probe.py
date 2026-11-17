@@ -15,6 +15,7 @@ import re
 import shlex
 import socket
 import subprocess
+import sys
 import time
 import uuid
 import zipfile
@@ -22,6 +23,7 @@ import zipfile
 from run_daemon_probe import frame, receive, request
 
 PACKAGE = "cn.classfun.droidvm"
+SKIPPED = 77  # exit status when the probe cannot run at all
 QEMU_IMG = f"/data/data/{PACKAGE}/usr/bin/qemu-img"
 COMPRESSIONS = ("NONE", "GZIP", "XZ", "ZSTD")
 VOLUME = 16 << 20
@@ -76,6 +78,11 @@ def main():
     parser.add_argument("--oracle-apk", type=Path, default=root / "build/migration/oracle/java-daemon-oracle.apk")
     parser.add_argument("--contract", type=Path, default=root / "build/migration/standalone-arm64-v8a/droidvm_pkg_contract")
     args = parser.parse_args()
+    if not args.oracle_apk.is_file():
+        # Nothing in this tree can rebuild it; say so rather than crash on the read below.
+        print(f"SKIP: no Java daemon oracle APK at {args.oracle_apk}; the Java daemon was removed, so it cannot be "
+              "built from this tree. Pass --oracle-apk with an archived pre-removal build (scripts/migration/README.md).")
+        sys.exit(SKIPPED)
     nonce = uuid.uuid4().hex
     output = root / "build/migration/pkg-device" / nonce
     output.mkdir(parents=True)
