@@ -82,11 +82,20 @@ public final class DaemonConnection {
         listeners.remove(listener);
     }
 
-    public void connect() {
+    /**
+     * Connects now: starts the loop, or wakes it from its retry wait. A loop that already holds
+     * a connection is left alone. After a launch the loop usually finds the new port file on its
+     * own just as DaemonHelper calls this, and interrupting it then aborted the session's first
+     * requests (hash check, app config) and replayed disconnected/connected to every listener.
+     */
+    public synchronized void connect() {
         consecutiveFailures.set(0);
         if (connectionThread == null || !running) {
             ensureRunning();
-        } else try {
+            return;
+        }
+        if (client != null && client.isConnected()) return;
+        try {
             connectionThread.interrupt();
         } catch (Exception ignored) {
         }
@@ -180,7 +189,16 @@ public final class DaemonConnection {
             try {
                 waitForPortFile();
                 newClient.connect(DaemonHelper.readPort());
-                client = newClient;
+                synchronized (this) {
+                    client = newClient;
+                    // A connect() that raced this attempt asked for exactly this connection; its
+                    // interrupt must not abort authentication or the listeners' first requests.
+                    // disconnect() clears running first, and its interrupt still ends the loop.
+                    if (running) {
+                        //noinspection ResultOfMethodCallIgnored
+                        Thread.interrupted();
+                    }
+                }
                 Log.i(TAG, "Connected to daemon");
                 if (!authenticate(newClient)) {
                     Log.e(TAG, "Authentication failed, disconnecting");
