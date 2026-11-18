@@ -7,7 +7,7 @@
     <string name="webui_scope">監聽範圍</string>
     <string name="webui_lan">僅區域網路（預設）</string>
     <string name="webui_all">所有網路</string>
-    <string name="webui_all_warning">「所有網路」也會在行動數據、VPN 和熱點介面上監聽，且不限制連線來源。WebUI 的流量未加密，配對碼和工作階段在這些線路上都可能被讀取。除非確有需要，請維持「區域網路」。</string>
+    <string name="webui_all_warning">「所有網路」也會在行動數據、VPN 和熱點介面上監聽，且不限制連線來源。WebUI 的流量未加密，配對碼和工作階段在這些線路上都可能被讀取。除非確有需要，請維持「僅區域網路」。</string>
     <string name="webui_all_confirm">在所有網路上監聽</string>
     <string name="webui_lan_auto_login">區域網路免配對</string>
     <string name="webui_lan_auto_login_help">預設關閉。開啟後，直接連線至同一區域網路的瀏覽器無需配對即可管理此裝置；跨網路存取仍需配對。要禁止區域網路免配對存取，請關閉此項。</string>
