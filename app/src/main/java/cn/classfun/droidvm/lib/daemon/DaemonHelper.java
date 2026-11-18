@@ -346,11 +346,19 @@ public final class DaemonHelper {
         return result.isSuccess();
     }
 
-    /** Sets $pids to every droidvmd and every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS). */
+    /**
+     * Sets $pids to every droidvmd and every pre-droidvmd Java daemon (app_process + LEGACY_DAEMON_CLASS).
+     * One grep over all cmdlines picks the candidates: forking tr for each of the ~1000 /proc
+     * entries took about 7 s per stop or start. Neither the regex nor the case pattern matches
+     * the text of this script ("[.]", and "[n]" outside the quotes), so the shell running it
+     * never qualifies.
+     */
     private static final String FIND_DAEMONS =
-        "pids=\"$(pidof droidvmd)\"; for d in /proc/[0-9]*; do [ \"${d#/proc/}\" = \"$$\" ] && continue; "
-        + "case \"$(tr '\\0' ' ' < $d/cmdline 2>/dev/null)\" in "
-        + "*app_process*' cn.classfun.droidvm.daemon.Daemon '*) pids=\"$pids ${d#/proc/}\";; esac; done; "
+        "pids=\"$(pidof droidvmd)\"; "
+        + "for c in $(grep -l 'cn[.]classfun[.]droidvm[.]daemon[.]Daemon' /proc/[0-9]*/cmdline 2>/dev/null); do "
+        + "d=${c%/cmdline}; [ \"${d#/proc/}\" = \"$$\" ] && continue; "
+        + "case \"$(tr '\\0' ' ' < $c 2>/dev/null)\" in "
+        + "*app_process*' cn.classfun.droidvm.daemon.Daemo'[n]' '*) pids=\"$pids ${d#/proc/}\";; esac; done; "
         + "alive() { for p in $pids; do [ -d /proc/$p ] && return 0; done; return 1; }; ";
 
     /** Kills network helpers from the app's bin/ whose daemon is gone (parent is init). */
