@@ -1587,7 +1587,7 @@
     <string name="create_vm_vpu_enabled">إرفاق مشفّر وفك ترميز فيديو عتادي</string>
     <string name="create_vm_vpu_host_pool_mb">حجم تجمع ذاكرة المضيف (ميغابايت)</string>
     <string name="create_vm_vpu_guest_pool_mb">حجم تجمع ذاكرة النظام الضيف (ميغابايت)</string>
-    <string name="create_vm_vpu_note">لم تُفعّل بعد: تُحفظ هذه الإعدادات مع الجهاز الافتراضي، لكن لن يتم إرفاق أي جهاز فيديو حتى صدور هذه الميزة رسميًا.</string>
+    <string name="create_vm_vpu_note">تسري التغييرات عند التشغيل التالي لهذا الجهاز الافتراضي: يرى النظام الضيف مفكك ترميز ومشفّرًا كجهازي virtio-media، ويُحجز تجمع ذاكرة المضيف من ذاكرة المضيف عند الإقلاع.</string>
     <string name="edit_vm_peripheral_camera_missing">لا يحتوي هذا الهاتف على مثل هذه الكاميرا؛ لن يبدأ تشغيل الجهاز.</string>
     <string name="edit_vm_peripheral_host_camera">كاميرا المضيف</string>
     <string name="peripheral_fgs_title">ملحق قيد الاستخدام</string>
@@ -1899,4 +1899,8 @@
     <string name="webrtc_share_title">نسخ رابط مشاهدة WebRTC</string>
     <string name="webrtc_share_copied">تم نسخ الرابط</string>
     <string name="webrtc_share_failed">تعذّر الحصول على رابط WebRTC</string>
+    <string name="hugepage_operation_force_clear">فرض مسح علامة الانتظار</string>
+    <string name="hugepage_operation_force_clear_message">يزيل هذا علامة \"غير محسوم\" المحلية فقط. لا يعيد المحاولة ولا يتراجع عن العملية الأصلية ولا يؤكدها؛ وتحتفظ الوحدة بالحالة التي هي عليها. استخدمه عندما يتعذر الاستعلام عن الطلب الأصلي. حالة الوحدة المرصودة:</string>
+    <string name="hugepage_operation_force_cleared">تم مسح علامة الانتظار. تحقق من حالة الوحدة قبل تغيير إعدادات الصفحات الضخمة.</string>
+    <string name="hugepage_operation_reconciled">تمت تسوية الطلب السابق بناءً على حالة الوحدة: %1$s</string>
 </resources>
