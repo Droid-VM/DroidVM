@@ -1694,6 +1694,9 @@
     <string name="edit_vm_peripheral_vibrator_once">للآلة الافتراضية جهاز VirtIO Vibrator واحد فقط</string>
     <string name="edit_vm_vibrator_note">يُشغَّل اهتزاز الضيف (force feedback) على محرك الاهتزاز في الهاتف. يتطلب شاشة مُصدَّرة (وحدة التحكم أو VNC).</string>
     <string name="edit_vm_vibrator_note_none">لا يحتوي هذا الهاتف على محرك اهتزاز: سيحصل الضيف على هزّاز لا يُصدر شيئًا.</string>
+    <string name="edit_vm_peripheral_type_goldfish_battery">بطارية (goldfish)</string>
+    <string name="edit_vm_peripheral_battery_once">للآلة الافتراضية بطارية واحدة فقط</string>
+    <string name="edit_vm_battery_note">يرى الضيف بطارية الهاتف: مستوى الشحن وما إذا كان يُشحن.</string>
     <string name="location_permission_title">السماح بالوصول إلى الموقع؟</string>
     <string name="location_permission_message">يُبلغ ملحق GNSS الضيفَ بموقع هذا الهاتف، فقط أثناء عمل الآلة الافتراضية. وبدون هذا الإذن سيظهر في القائمة لكنه لن يحصل على تحديد أبدًا.</string>
     <string name="location_permission_allow">السماح</string>
