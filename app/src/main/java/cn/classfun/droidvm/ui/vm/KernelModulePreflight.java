@@ -70,11 +70,25 @@ public final class KernelModulePreflight {
         public final String display;
         @StringRes
         public final int reason;
+        /** Without it the start does not degrade but fails outright. */
+        public final boolean blocksStart;
 
-        Missing(@NonNull String display, @StringRes int reason) {
+        Missing(@NonNull String display, @StringRes int reason, boolean blocksStart) {
             this.display = display;
             this.reason = reason;
+            this.blocksStart = blocksStart;
         }
+    }
+
+    /**
+     * Whether a VM that wants this module cannot start at all without it, rather than starting
+     * without the feature. Pseudo-unprotected RAM is mapped through {@code /dev/gunyah_share}
+     * while the VM is being set up; with the module missing crosvm stops there ("failed to
+     * initialize virtual machine: No such file or directory"), so "start anyway" is not an
+     * answer that can work.
+     */
+    static boolean blocksStart(@NonNull String prefix) {
+        return GUNYAH_HOST_SHARE.equals(prefix);
     }
 
     /**
@@ -118,7 +132,7 @@ public final class KernelModulePreflight {
                 }
             }
             if (shipped != null && !loaded)
-                missing.add(new Missing(shipped.display, want.getValue()));
+                missing.add(new Missing(shipped.display, want.getValue(), blocksStart(want.getKey())));
         }
         return missing;
     }

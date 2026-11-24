@@ -635,6 +635,7 @@
     <string name="vm_kernel_module_reason_gpu">GPU 加速需要</string>
     <string name="vm_kernel_module_reason_memory">記憶體超過 2 GB 的虛擬機器需要</string>
     <string name="vm_kernel_module_start_anyway">仍要開機</string>
+    <string name="vm_kernel_module_message_blocking">這台虛擬機器的設定需要下列內核模組，但目前沒有載入。其中至少一個是必需的：缺少它，虛擬機器會開機失敗。請先在「管理模組」中載入：\n%1$s</string>
     <string name="vm_kernel_module_start_countdown">仍要開機 (%1$d)</string>
     <string name="vm_protected_guest_dma_title">核心在這裡碰不到 virtio</string>
     <string name="vm_protected_guest_dma_message">這台虛擬機器是保護模式，記憶體借給了 hypervisor，virtio 必須經由受限 DMA 池中轉。這個開機項要載入的核心編譯時沒有開 CONFIG_DMA_RESTRICTED_POOL，開起來會看不到磁碟也沒有網路。\n\n偽非保護改成共享記憶體，發行版原本的核心就能用。仍要啟動的話，就跟原本的啟動一模一樣。</string>

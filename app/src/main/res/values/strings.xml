@@ -672,6 +672,7 @@
     <string name="vm_kernel_module_reason_gpu">needed by GPU acceleration</string>
     <string name="vm_kernel_module_reason_memory">needed by a VM with more than 2 GB of RAM</string>
     <string name="vm_kernel_module_start_anyway">Start anyway</string>
+    <string name="vm_kernel_module_message_blocking">This VM\'s configuration needs host kernel modules that are not loaded, and at least one of them is required: without it the VM fails to start. Load them under \"Manage modules\" first:\n%1$s</string>
     <string name="vm_kernel_module_start_countdown">Start anyway (%1$d)</string>
     <string name="vm_protected_guest_dma_title">Kernel cannot reach virtio here</string>
     <string name="vm_protected_guest_dma_message">This VM is protected, so its memory is lent to the hypervisor and virtio has to bounce through a restricted DMA pool. The kernel this entry boots was built without CONFIG_DMA_RESTRICTED_POOL, so the guest comes up with no disk and no network.\n\nPseudo-unprotected shares the memory instead, and a stock kernel works. Starting anyway is the same start as before.</string>

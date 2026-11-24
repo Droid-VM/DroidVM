@@ -9,6 +9,7 @@ import static cn.classfun.droidvm.ui.vm.KernelModulePreflight.GUNYAH_KVCALLOC;
 import static cn.classfun.droidvm.ui.vm.KernelModulePreflight.KVCALLOC_MEMORY_MB;
 import static cn.classfun.droidvm.ui.vm.KernelModulePreflight.UDMABUF;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -68,5 +69,17 @@ public final class KernelModulePreflightTest {
     public void everyRuleCanFireTogether() {
         assertEquals(List.of(GUNYAH_HOST_SHARE, GH_UNMOVABLE, UDMABUF, GUNYAH_KVCALLOC),
             wanted(vm(ProtectedVM.PSEUDO_UNPROTECTED, true, 8192)));
+    }
+
+    /**
+     * Only the share module stops a start outright (crosvm cannot set up pseudo-unprotected RAM
+     * without /dev/gunyah_share); the others cost a feature, so the countdown may still start.
+     */
+    @Test
+    public void onlyTheShareModuleBlocksAStart() {
+        assertTrue(KernelModulePreflight.blocksStart(GUNYAH_HOST_SHARE));
+        assertFalse(KernelModulePreflight.blocksStart(GH_UNMOVABLE));
+        assertFalse(KernelModulePreflight.blocksStart(UDMABUF));
+        assertFalse(KernelModulePreflight.blocksStart(GUNYAH_KVCALLOC));
     }
 }

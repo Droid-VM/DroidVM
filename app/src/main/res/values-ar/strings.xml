@@ -673,6 +673,7 @@
     <string name="vm_kernel_module_reason_gpu">مطلوبة لتسريع الرسوميات (GPU Acceleration)</string>
     <string name="vm_kernel_module_reason_memory">مطلوبة للأجهزة الافتراضية التي تستخدم أكثر من 2 غيغابايت من RAM</string>
     <string name="vm_kernel_module_start_anyway">بدء التشغيل على أي حال</string>
+    <string name="vm_kernel_module_message_blocking">يتطلب تكوين هذا الجهاز الافتراضي وحدات كيرنل في المضيف غير محملة، وواحدة منها على الأقل ضرورية: بدونها يفشل بدء تشغيل الجهاز. حمّلها أولاً من \"إدارة الوحدات (Modules)\":\n%1$s</string>
     <string name="vm_kernel_module_start_countdown">بدء التشغيل على أي حال (%1$d)</string>
     <string name="vm_protected_guest_dma_title">لا يمكن للكيرنل الوصول إلى virtio هنا</string>
     <string name="vm_protected_guest_dma_message">هذا الجهاز الافتراضي محمي، لذا تُعار ذاكرته إلى نظام المحاكاة (Hypervisor) ويتعين على virtio نقل البيانات عبر تجمع DMA مخصص ومقيد. الكيرنل الذي يقلع منه هذا المدخل بُني بدون CONFIG_DMA_RESTRICTED_POOL، لذا سيبدأ النظام الضيف بدون قرص وبدون شبكة.\n\nالوضع شبه غير المحمي (Pseudo-unprotected) يشارك الذاكرة بدلاً من ذلك، ويعمل مع الكيرنل الافتراضي القياسي. بدء التشغيل على أي حال سيكون مطابقًا للإقلاع السابق.</string>

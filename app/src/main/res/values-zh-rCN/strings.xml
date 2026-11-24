@@ -635,6 +635,7 @@
     <string name="vm_kernel_module_reason_gpu">GPU 加速需要</string>
     <string name="vm_kernel_module_reason_memory">内存超过 2 GB 的虚拟机需要</string>
     <string name="vm_kernel_module_start_anyway">仍要开机</string>
+    <string name="vm_kernel_module_message_blocking">这台虚拟机的设置需要下列内核模块，但目前没有加载。其中至少一个是必需的：缺少它，虚拟机会开机失败。请先在“管理模块”中加载：\n%1$s</string>
     <string name="vm_kernel_module_start_countdown">仍要开机 (%1$d)</string>
     <string name="vm_protected_guest_dma_title">内核在这里碰不到 virtio</string>
     <string name="vm_protected_guest_dma_message">这台虚拟机是保护模式，内存借给了 hypervisor，virtio 必须经由受限 DMA 池中转。这个启动项要加载的内核编译时没有开 CONFIG_DMA_RESTRICTED_POOL，起来后会看不到磁盘也没有网络。\n\n伪非保护改成共享内存，发行版原本的内核就能用。仍要启动的话，就跟原本的启动一模一样。</string>

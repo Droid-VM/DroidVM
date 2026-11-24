@@ -435,7 +435,9 @@ public final class VMActions {
      * module is a decision of its own, made in the Kernel Module page, which is why the offer is
      * to go there rather than to fix it from this dialog. Starting anyway is a real answer too -
      * a missing module costs the feature that wanted it, and does not corrupt anything - so it
-     * is what the countdown settles on for a start nobody is watching.
+     * is what the countdown settles on for a start nobody is watching. The exception is a module
+     * the start cannot get past at all ({@link KernelModulePreflight.Missing#blocksStart}): then
+     * there is no countdown, because the answer it would give is a start that is certain to fail.
      */
     private static void guardKernelModules(
         @NonNull VMConfig config,
@@ -473,17 +475,23 @@ public final class VMActions {
         }
         var ctx = ui.getContext();
         var lines = new StringBuilder();
-        for (var m : missing)
+        boolean blocks = false;
+        for (var m : missing) {
             lines.append("\n- ").append(m.display).append(": ").append(ctx.getString(m.reason));
+            blocks |= m.blocksStart;
+        }
+        var message = ctx.getString(blocks ? R.string.vm_kernel_module_message_blocking
+            : R.string.vm_kernel_module_message, lines.toString());
         var dialog = new MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.vm_kernel_module_title)
-            .setMessage(ctx.getString(R.string.vm_kernel_module_message, lines.toString()))
+            .setMessage(message)
             .setNeutralButton(R.string.vm_kernel_module_start_anyway, (d, w) -> proceed.run())
             .setPositiveButton(R.string.vm_kernel_module_manage, (d, w) -> showKernelModules(ctx))
             .setNegativeButton(android.R.string.cancel, null)
             .create();
         dialog.show();
-        guardCountdown(ctx, dialog, R.string.vm_kernel_module_start_countdown, proceed);
+        if (!blocks)
+            guardCountdown(ctx, dialog, R.string.vm_kernel_module_start_countdown, proceed);
     }
 
     /**
