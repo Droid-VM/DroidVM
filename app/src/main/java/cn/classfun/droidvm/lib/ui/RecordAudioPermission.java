@@ -4,6 +4,8 @@
 package cn.classfun.droidvm.lib.ui;
 
 import android.Manifest;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -30,8 +32,14 @@ import cn.classfun.droidvm.R;
  * <p>Construct from an activity's {@code onCreate}: the result launcher has to be registered
  * before the activity reaches STARTED. The pending action runs either way -- a denied permission
  * is not a reason to refuse to save the config.</p>
+ *
+ * <p>The question is asked once per install, not once per save: after the user has answered
+ * (allowed, skipped or dismissed it) the choice is remembered and later calls just run their
+ * action. Someone who skipped it and changes their mind grants it in the system settings.</p>
  */
 public final class RecordAudioPermission {
+    private static final String PREFS_NAME = "permission_prompts";
+    private static final String KEY_ASKED = "record_audio_asked";
     private final AppCompatActivity activity;
     private final ActivityResultLauncher<String> launcher;
     private Runnable pending;
@@ -39,15 +47,16 @@ public final class RecordAudioPermission {
     public RecordAudioPermission(@NonNull AppCompatActivity activity) {
         this.activity = activity;
         this.launcher = activity.registerForActivityResult(
-            new ActivityResultContracts.RequestPermission(), granted -> runPending());
+            new ActivityResultContracts.RequestPermission(), granted -> answered());
     }
 
     /**
-     * Runs {@code action} immediately when the mic is already allowed; otherwise shows a
-     * rationale, requests the permission, and runs it once the user has responded.
+     * Runs {@code action} immediately when the mic is already allowed or the user has already
+     * been asked; otherwise shows a rationale, requests the permission, and runs it once the
+     * user has responded.
      */
     public void ensureThen(@NonNull Runnable action) {
-        if (granted()) {
+        if (granted() || asked()) {
             action.run();
             return;
         }
@@ -57,9 +66,23 @@ public final class RecordAudioPermission {
             .setMessage(R.string.record_audio_permission_message)
             .setPositiveButton(R.string.record_audio_permission_allow,
                 (d, w) -> launcher.launch(Manifest.permission.RECORD_AUDIO))
-            .setNegativeButton(R.string.record_audio_permission_skip, (d, w) -> runPending())
-            .setOnCancelListener(d -> runPending())
+            .setNegativeButton(R.string.record_audio_permission_skip, (d, w) -> answered())
+            .setOnCancelListener(d -> answered())
             .show();
+    }
+
+    private void answered() {
+        prefs().edit().putBoolean(KEY_ASKED, true).apply();
+        runPending();
+    }
+
+    private boolean asked() {
+        return prefs().getBoolean(KEY_ASKED, false);
+    }
+
+    @NonNull
+    private SharedPreferences prefs() {
+        return activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
     private void runPending() {
