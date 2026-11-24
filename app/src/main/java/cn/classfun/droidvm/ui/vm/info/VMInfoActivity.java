@@ -50,6 +50,7 @@ import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.ForegroundCallback;
 import cn.classfun.droidvm.lib.daemon.VMEventHandler;
+import cn.classfun.droidvm.lib.daemon.VmConfigClient;
 import cn.classfun.droidvm.lib.store.base.DataItem;
 import cn.classfun.droidvm.lib.store.network.NetworkStore;
 import cn.classfun.droidvm.lib.store.vm.BootConfig;
@@ -114,6 +115,8 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
     public UUID vmId;
     public VMConfig config;
     public VMStore store;
+    private final VmConfigClient configClient = new VmConfigClient(
+        request -> DaemonConnection.getInstance().request(request));
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -195,8 +198,13 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
     @SuppressWarnings("unused")
     public void onVMStateChanged(UUID id, VMState state) {
         if (vmId.equals(id)) mainHandler.post(() -> {
+            boolean changed = currentState != state;
             currentState = state;
             updateStateUI();
+            // A start from this page can rewrite the config on its way (the boot menu's
+            // "remember this choice", a one-time fix the user chose to keep); without a reload
+            // the rows above go on describing the config from before the start.
+            if (changed && !isFinishing()) reloadConfig();
         });
     }
 
@@ -225,7 +233,16 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
 
     private void reloadConfig() {
         runOnPool(() -> {
-            store.load(this);
+            // The daemon's own copy when it owns the configuration. The local mirror trails it:
+            // a start that just saved (the boot menu's "remember this choice") reports the VM
+            // running before the mirror has caught up, and the page would show the old config.
+            boolean fresh = false;
+            try {
+                if (configClient.supported()) fresh = store.load(configClient.read().document());
+            } catch (Exception error) {
+                Log.w(TAG, "Cannot read the VM configuration from the daemon; using the local copy", error);
+            }
+            if (!fresh) store.load(this);
             config = store.findById(vmId);
             runOnUiThread(config == null ? this::finish : this::populateInfo);
         });
