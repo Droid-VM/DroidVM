@@ -149,9 +149,7 @@ public final class KernelAnalysisWidget extends FrameLayout {
             scanned = null;
             groupResults.setVisibility(GONE);
             tvDmaWarn.setVisibility(GONE);
-            setStatus(getContext().getString(
-                R.string.edit_vm_boot_detect_failed,
-                error != null ? error : "no entries"), true);
+            setStatus(BootEntries.describeScanError(getContext(), error), true);
             return;
         }
         scanned = result;

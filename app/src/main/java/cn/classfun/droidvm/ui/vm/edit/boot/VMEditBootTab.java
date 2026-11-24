@@ -482,8 +482,7 @@ public final class VMEditBootTab extends VMEditBaseTab {
             if (parent.isFinishing()) return;
             scanned = result;
             if (result == null) {
-                showDetectError(parent.getString(
-                    R.string.edit_vm_boot_detect_failed, error));
+                showDetectError(BootEntries.describeScanError(parent, error));
             } else {
                 updateEntryDropdown();
                 updateDetectionCard();
@@ -536,8 +535,7 @@ public final class VMEditBootTab extends VMEditBaseTab {
         if (entries == null) return;
         var entry = entries.resolve(pinnedEntry);
         if (entry == null) {
-            showDetectError(parent.getString(
-                R.string.edit_vm_boot_detect_failed, "no entries"));
+            showDetectError(BootEntries.describeScanError(parent, null));
             return;
         }
         setDetectFields(

@@ -433,6 +433,8 @@
     <string name="edit_vm_boot_detect_source">來源</string>
     <string name="edit_vm_boot_detect_scanning">正在掃描…</string>
     <string name="edit_vm_boot_detect_failed">掃描失敗:%1$s</string>
+    <string name="edit_vm_boot_detect_unreadable">無法從這個映像讀取引導項：映像可能是空的、沒有分割表，或檔案系統無法識別。（%1$s）</string>
+    <string name="edit_vm_boot_detect_no_entries">這個映像中沒有找到可啟動的 Linux 引導項</string>
     <string name="edit_vm_boot_detect_no_disk">此虛擬機器尚未配置磁碟映像</string>
     <string name="edit_vm_boot_rescan">重新掃描</string>
     <string name="edit_vm_boot_vdafix">自動修正 root= 裝置</string>

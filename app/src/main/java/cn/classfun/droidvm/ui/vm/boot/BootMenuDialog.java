@@ -211,8 +211,7 @@ public final class BootMenuDialog {
         BootEntries.scan(image, (result, error) -> handler.post(() -> {
             if (state.done) return;
             if (result == null) {
-                summary.setText(context.getString(
-                    R.string.edit_vm_boot_detect_failed, error));
+                summary.setText(BootEntries.describeScanError(context, error));
                 addBuiltin.run();
                 return;
             }

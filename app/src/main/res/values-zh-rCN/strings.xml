@@ -433,6 +433,8 @@
     <string name="edit_vm_boot_detect_source">来源</string>
     <string name="edit_vm_boot_detect_scanning">正在扫描…</string>
     <string name="edit_vm_boot_detect_failed">扫描失败:%1$s</string>
+    <string name="edit_vm_boot_detect_unreadable">无法从这个镜像读取引导项：镜像可能是空的、没有分区表，或文件系统无法识别。（%1$s）</string>
+    <string name="edit_vm_boot_detect_no_entries">这个镜像中没有找到可启动的 Linux 引导项</string>
     <string name="edit_vm_boot_detect_no_disk">此虚拟机尚未配置磁盘镜像</string>
     <string name="edit_vm_boot_rescan">重新扫描</string>
     <string name="edit_vm_boot_vdafix">自动修正 root= 设备</string>

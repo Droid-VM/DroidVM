@@ -437,6 +437,8 @@
     <string name="edit_vm_boot_detect_source">Source</string>
     <string name="edit_vm_boot_detect_scanning">Scanning...</string>
     <string name="edit_vm_boot_detect_failed">Scan failed: %1$s</string>
+    <string name="edit_vm_boot_detect_unreadable">Could not read boot entries from this image: it may be empty, have no partition table, or use a filesystem that cannot be read. (%1$s)</string>
+    <string name="edit_vm_boot_detect_no_entries">No bootable Linux entry was found in this image</string>
     <string name="edit_vm_boot_detect_no_disk">No disk image configured for this VM</string>
     <string name="edit_vm_boot_rescan">Rescan</string>
     <string name="edit_vm_boot_vdafix">Auto-fix root= device</string>

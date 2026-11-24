@@ -189,6 +189,24 @@ public final class BootEntries {
     }
 
     /** Asynchronous scan of {@code image} through the daemon. */
+    /** The daemon's prefix for "lbx could not read this image", followed by lbx's own words. */
+    static final String SCAN_FAILED_PREFIX = "boot scan failed: ";
+
+    /**
+     * A scan failure as the user should read it. An image lbx could not read (an empty disk, no
+     * partition table, a filesystem it does not know) is said so in the user's language with
+     * lbx's own words after it; no error at all means the scan found nothing bootable.
+     */
+    @NonNull
+    public static String describeScanError(@NonNull Context ctx, @Nullable String error) {
+        if (error == null || error.isEmpty())
+            return ctx.getString(R.string.edit_vm_boot_detect_no_entries);
+        if (error.startsWith(SCAN_FAILED_PREFIX))
+            return ctx.getString(R.string.edit_vm_boot_detect_unreadable,
+                error.substring(SCAN_FAILED_PREFIX.length()));
+        return ctx.getString(R.string.edit_vm_boot_detect_failed, error);
+    }
+
     public static void scan(@NonNull String image, @NonNull OnScan callback) {
         DaemonConnection.getInstance().buildRequest("vm_bootscan")
             .put("image", image)

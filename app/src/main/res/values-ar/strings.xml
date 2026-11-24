@@ -438,6 +438,8 @@
     <string name="edit_vm_boot_detect_source">المصدر</string>
     <string name="edit_vm_boot_detect_scanning">جارٍ الفحص...</string>
     <string name="edit_vm_boot_detect_failed">فشل الفحص: %1$s</string>
+    <string name="edit_vm_boot_detect_unreadable">تعذرت قراءة إدخالات الإقلاع من هذه الصورة: قد تكون فارغة، أو بلا جدول أقسام، أو تستخدم نظام ملفات لا يمكن قراءته. (%1$s)</string>
+    <string name="edit_vm_boot_detect_no_entries">لم يُعثر على إدخال إقلاع Linux قابل للتشغيل في هذه الصورة</string>
     <string name="edit_vm_boot_detect_no_disk">لم يتم ضبط أي صورة قرص لهذا الجهاز الافتراضي</string>
     <string name="edit_vm_boot_rescan">إعادة الفحص</string>
     <string name="edit_vm_boot_vdafix">إصلاح تلقائي لمعلمة الجهاز root=‎</string>
