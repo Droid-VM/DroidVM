@@ -53,15 +53,26 @@ public final class VmStartSessionTest {
         assertEquals(0, backend.starts);
     }
 
-    @Test public void finalEditOrDeletionCannotBeRebased() throws Exception {
-        for (boolean deleted : new boolean[]{false, true}) {
-            var backend = new Backend(); var selected = config();
-            var session = VmStartSession.open(backend, selected);
-            var changed = config(); changed.setName("concurrent edit");
-            backend.current = new VmStartSession.Observed(deleted ? null : changed, null);
-            assertThrows(IOException.class, () -> session.start(selected, null, false));
-            assertEquals(0, backend.starts);
-        }
+    @Test public void deletionCannotBeRebased() throws Exception {
+        var backend = new Backend(); var selected = config();
+        var session = VmStartSession.open(backend, selected);
+        backend.current = new VmStartSession.Observed(null, null);
+        assertThrows(IOException.class, () -> session.start(selected, null, false));
+        assertEquals(0, backend.starts);
+    }
+    // The daemon rewrites a row whenever it stores one (migrate_vm), so the start rebases on the
+    // row it holds instead of refusing: a start the user did not change follows that row, once.
+    @Test public void aConcurrentEditIsRebasedNotRefused() throws Exception {
+        var backend = new Backend(); var selected = config();
+        var session = VmStartSession.open(backend, selected);
+        var changed = config(); changed.setName("concurrent edit");
+        backend.current = new VmStartSession.Observed(changed, null);
+        assertTrue(session.start(selected, null, false));
+        assertEquals(1, backend.starts);
+        assertSame(backend.current, backend.sent);
+        assertEquals("concurrent edit", selected.getName());
+        assertThrows(IOException.class, () -> session.start(selected, null, false));
+        assertEquals(1, backend.starts);
     }
 
     @Test public void finalReadFailureDoesNotSubmit() throws Exception {
