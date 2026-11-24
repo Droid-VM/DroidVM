@@ -455,6 +455,23 @@ public final class VMPkgImportActivity extends AppCompatActivity
             mainHandler.post(() -> Toast.makeText(this,
                 getString(R.string.vmpkg_host_access_removed, removed), LENGTH_LONG).show());
         }
+        // Disk parameters the daemon would refuse at launch are dropped from the package, not
+        // imported for the first start to fail on; say which, in the daemon's words.
+        var warnings = data.optJSONArray("warnings");
+        if (phase == Phase.DONE && warnings != null && warnings.length() > 0) {
+            var lines = new StringBuilder();
+            for (int i = 0; i < warnings.length(); i++)
+                lines.append("\n- ").append(warnings.optString(i));
+            var text = lines.toString();
+            mainHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.vmpkg_import_warnings_title)
+                    .setMessage(getString(R.string.vmpkg_import_warnings_message, text))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            });
+        }
         mainHandler.post(() -> onProgress(
             phase, done, total, file,
             bytesDone, bytesTotal,
