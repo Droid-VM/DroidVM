@@ -422,8 +422,18 @@ public final class VMEditActivity extends SwipeableTabActivity {
         });
     }
 
+    /**
+     * What the daemon says when a disk row points at an image it does not know, or at one that
+     * may only be attached read-only (services/configuration.cpp). It is the refusal a user
+     * meets most, so it gets an explanation in their language instead of the daemon's text.
+     */
+    private static final String DISK_UNRESOLVED_REASON = "VM disk reference is unresolved";
+
     /** The daemon refused the edit itself (e.g. the VM is running, a disk needs registering). */
     private void showSaveRejected(@NonNull String reason) {
+        var message = reason.startsWith(DISK_UNRESOLVED_REASON)
+            ? getString(R.string.vm_config_save_disk_unresolved)
+            : getString(R.string.vm_config_save_rejected, reason);
         new MaterialAlertDialogBuilder(this)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)

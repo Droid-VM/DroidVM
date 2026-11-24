@@ -1844,6 +1844,7 @@
     <string name="vm_delete_error">刪除失敗或無法確認結果，已保留磁碟檔案。請重新整理虛擬機器清單後再試。</string>
     <string name="hugepage_operation_blocked_title">大頁操作已暫停</string>
     <string name="hugepage_operation_unknown">上一次操作尚無確定結果，已阻止後續修改。請先查詢原操作狀態；不會重新提交請求。</string>
+    <string name="vm_config_save_disk_unresolved">虛擬機器未儲存：有磁碟尚未在「磁碟」頁面登記，或者它只能以只讀方式掛載（有其他磁碟以它為基礎，或另一台虛擬機器也在使用它）。\n\n請在「磁碟」頁面登記或匯入這個映像，或在「儲存」分頁把它設為只讀，然後再儲存。編輯內容仍保留在此頁面。</string>
     <string name="hugepage_operation_unavailable">操作未能開始，仍可查看大頁狀態。請檢查守護程序連線；如果缺少所需能力，請更新守護程序。</string>
     <string name="hugepage_operation_query">查詢原操作</string>
     <string name="hugepage_operation_resolved">原操作結果已確認。請核對目前狀態後再進行修改。</string>

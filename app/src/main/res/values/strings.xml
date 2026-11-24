@@ -1902,6 +1902,7 @@
     <string name="vm_delete_error">Deletion failed or could not be confirmed. Disk files were kept. Reload the VM list before trying again.</string>
     <string name="hugepage_operation_blocked_title">Huge-page operation paused</string>
     <string name="hugepage_operation_unknown">The previous operation has no confirmed result. Further changes are blocked. Query its status before continuing; the request will not be submitted again.</string>
+    <string name="vm_config_save_disk_unresolved">The VM was not saved: one of its disks is not registered on the Disks page, or it can only be attached read-only (other disks are built on it, or another VM uses it too).\n\nRegister or import the image on the Disks page, or mark it read-only in the Storage tab, then save again. Your edits are still on this page.</string>
     <string name="hugepage_operation_unavailable">The operation could not start. Huge-page data remains readable. Check the daemon connection and update it if this capability is unavailable.</string>
     <string name="hugepage_operation_query">Query original operation</string>
     <string name="hugepage_operation_resolved">The original operation has a confirmed result. Review the current state before making another change.</string>
