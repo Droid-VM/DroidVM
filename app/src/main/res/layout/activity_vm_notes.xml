@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.vm.notes.VMNotesActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true">
@@ -51,7 +51,7 @@
 
         </com.google.android.material.appbar.MaterialToolbar>
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <LinearLayout
         android:layout_width="match_parent"

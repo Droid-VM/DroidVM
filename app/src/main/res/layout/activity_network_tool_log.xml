@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
@@ -17,7 +17,7 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="?attr/homeAsUpIndicator" />
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll"

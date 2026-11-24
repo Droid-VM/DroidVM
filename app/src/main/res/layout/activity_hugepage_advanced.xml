@@ -18,7 +18,7 @@
         android:layout_height="?attr/actionBarSize"
         app:navigationIcon="?attr/homeAsUpIndicator" />
 
-    <androidx.core.widget.NestedScrollView
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -70,5 +70,5 @@
                 android:icon="@drawable/ic_info" />
 
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 </LinearLayout>

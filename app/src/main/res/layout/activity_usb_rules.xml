@@ -16,7 +16,7 @@
         app:menu="@menu/menu_usb_rules"
         app:navigationIcon="?attr/homeAsUpIndicator" />
 
-    <androidx.core.widget.NestedScrollView
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -137,6 +137,6 @@
 
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 
 </LinearLayout>

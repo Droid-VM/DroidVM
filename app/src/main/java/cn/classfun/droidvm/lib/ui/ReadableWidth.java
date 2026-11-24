@@ -26,7 +26,7 @@ import androidx.annotation.NonNull;
 public final class ReadableWidth {
     /** Material's widest window class for a single pane of reading content. */
     public static final int DEFAULT_MAX_DP = 840;
-    /** From this window width on, the app navigates with a side rail instead of a bottom bar. */
+    /** From this window width on, a landscape window navigates with a side rail. */
     public static final int NAV_RAIL_MIN_WIDTH_DP = 600;
 
     private ReadableWidth() {
@@ -42,9 +42,14 @@ public final class ReadableWidth {
         return content > maxPx ? (content - maxPx) / 2 : 0;
     }
 
-    /** Whether a window this shape should use a side navigation rail. */
+    /**
+     * Whether a window this shape should use a side navigation rail: a wide one held sideways.
+     * An upright window keeps the bottom bar even on a tablet (a Y700 upright is still ~690 dp
+     * wide), so turning the device upright gives back the phone layout it was designed with.
+     */
     public static boolean wantsNavRail(@NonNull Configuration config) {
-        return config.screenWidthDp >= NAV_RAIL_MIN_WIDTH_DP;
+        return config.screenWidthDp >= NAV_RAIL_MIN_WIDTH_DP
+            && config.screenWidthDp > config.screenHeightDp;
     }
 
     /**

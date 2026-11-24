@@ -9,6 +9,7 @@ import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.MenuItem;
@@ -19,12 +20,12 @@ import android.widget.LinearLayout;
 import androidx.annotation.MenuRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.base.DataConfig;
 import cn.classfun.droidvm.lib.store.base.DataStore;
+import cn.classfun.droidvm.lib.ui.AutoFitGridLayoutManager;
 import cn.classfun.droidvm.lib.ui.MaterialMenu;
 import cn.classfun.droidvm.ui.main.base.MainBaseFragment;
 
@@ -88,6 +89,21 @@ public abstract class MainListFragment<
         }
     }
 
+    /** Minimum width of a column when the list is laid out as a grid on a wide window. */
+    protected static final int GRID_MIN_COLUMN_DP = 360;
+    /** More columns than this would leave each card mostly empty. */
+    protected static final int GRID_MAX_COLUMNS = 4;
+
+    /**
+     * One column on a phone held upright, as many {@link #GRID_MIN_COLUMN_DP}-wide columns as
+     * fit on a wider window. A list whose rows only read as a single column (a tree) overrides
+     * this.
+     */
+    @NonNull
+    protected RecyclerView.LayoutManager createLayoutManager(@NonNull Context context) {
+        return new AutoFitGridLayoutManager(context, GRID_MIN_COLUMN_DP, GRID_MAX_COLUMNS);
+    }
+
     @Override
     @SuppressLint("ClickableViewAccessibility")
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
@@ -97,7 +113,7 @@ public abstract class MainListFragment<
         adapter = createAdapter();
         adapter.setOnItemClickListener(this::onItemClick);
         adapter.setOnItemLongClickListener(this::onItemLongClick);
-        rvList.setLayoutManager(new LinearLayoutManager(activity));
+        rvList.setLayoutManager(createLayoutManager(activity));
         rvList.setAdapter(adapter);
         rvList.addOnItemTouchListener(new RecyclerView.SimpleOnItemTouchListener() {
             @Override

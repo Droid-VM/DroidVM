@@ -11,11 +11,13 @@ import static cn.classfun.droidvm.lib.Constants.GITHUB_ISSUE_URL;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.widget.CheckBox;
 import android.widget.LinearLayout;
@@ -32,11 +34,14 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.navigationrail.NavigationRailView;
 
 import java.util.Map;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonHelper;
+import cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.lib.ui.SwipeableTabActivity;
 import cn.classfun.droidvm.lib.ui.UIContext;
 import cn.classfun.droidvm.lib.utils.AssetUtils;
@@ -49,12 +54,20 @@ public final class MainActivity extends SwipeableTabActivity {
     private static final String TAG = "MainActivity";
     private static final String KEY_ACTIVE = "active_tag";
     private static final String KEY_HIDE_TEST_WARNING = "hide_test_warning";
+    /** What activity_main.xml reserves under the pages for the bottom bar. */
+    private static final int BOTTOM_NAV_HEIGHT_DP = 80;
+    /** The add button's distance from the bottom edge, above the bottom bar when it shows. */
+    private static final int FAB_MARGIN_DP = 24;
     private FloatingActionButton fab;
     private CollapsingToolbarLayout collapsingToolbar;
-    private AppBarLayout appBarLayout;
+    private AdaptiveAppBarLayout appBarLayout;
     private DaemonHelper daemon;
     private FragmentManager fm;
     private BottomNavigationView bottomNav;
+    /** The bottom bar's stand-in on a wide window; both carry the same menu and selection. */
+    private NavigationRailView navRail;
+    /** Set while one navigation view's selection is copied to the other. */
+    private boolean syncingNav = false;
     private MaterialToolbar toolbar;
     private boolean isSwipeSwitching = false;
     private MainFragmentEnum activeFragment;
@@ -87,6 +100,12 @@ public final class MainActivity extends SwipeableTabActivity {
         appBarLayout = findViewById(R.id.app_bar);
         fab = findViewById(R.id.fab_add);
         bottomNav = findViewById(R.id.bottom_nav);
+        navRail = findViewById(R.id.nav_rail);
+        // The rail's width is only known once it is laid out; the content follows it.
+        navRail.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol) updateNavigationInsets();
+        });
+        applyNavigationLayout(getResources().getConfiguration());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -131,9 +150,9 @@ public final class MainActivity extends SwipeableTabActivity {
         var curFragment = getFragment(activeFragment);
         collapsingToolbar.setTitle(getString(curFragment.getTitleResId()));
         isSwipeSwitching = true;
-        bottomNav.setSelectedItemId(activeFragment.getNavId());
+        selectNavItem(activeFragment.getNavId());
         isSwipeSwitching = false;
-        appBarLayout.setExpanded(true, true);
+        appBarLayout.expandIfRoomy(true);
     }
 
     private void initialize(Bundle savedInstanceState) {
@@ -168,10 +187,11 @@ public final class MainActivity extends SwipeableTabActivity {
             activeFragment = activeId != null ? activeId : defaultId;
         }
         var curFragment = getFragment(activeFragment);
-        bottomNav.setSelectedItemId(activeFragment.getNavId());
+        selectNavItem(activeFragment.getNavId());
         collapsingToolbar.setTitle(getString(curFragment.getTitleResId()));
         updateFab(curFragment.isShowFab());
         bottomNav.setOnItemSelectedListener(this::bottomNavOnItemSelected);
+        navRail.setOnItemSelectedListener(this::bottomNavOnItemSelected);
         findViewById(R.id.main_container).post(() ->
             swipeHelper.setTabImmediate(activeFragment.ordinal())
         );
@@ -180,11 +200,13 @@ public final class MainActivity extends SwipeableTabActivity {
     }
 
     private boolean bottomNavOnItemSelected(@NonNull MenuItem item) {
+        if (syncingNav) return true;
         var id = MainFragmentEnum.fromNavId(item.getItemId());
         if (id == null) return false;
+        selectNavItem(item.getItemId());
         var target = getFragment(id);
         collapsingToolbar.setTitle(getString(target.getTitleResId()));
-        appBarLayout.setExpanded(true, true);
+        appBarLayout.expandIfRoomy(true);
         updateFab(target.isShowFab());
         if (isSwipeSwitching) return true;
         if (id != activeFragment) {
@@ -199,6 +221,55 @@ public final class MainActivity extends SwipeableTabActivity {
             );
         }
         return true;
+    }
+
+    /** Shows {@code navId} as selected on both the bottom bar and the rail, without re-firing. */
+    private void selectNavItem(int navId) {
+        boolean was = syncingNav;
+        syncingNav = true;
+        try {
+            if (bottomNav.getSelectedItemId() != navId) bottomNav.setSelectedItemId(navId);
+            if (navRail.getSelectedItemId() != navId) navRail.setSelectedItemId(navId);
+        } finally {
+            syncingNav = was;
+        }
+        // A swipe sets isSwipeSwitching and only wants the selection shown; a tap on either
+        // view goes on to switch pages in bottomNavOnItemSelected.
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        // Rotations and window resizes do not recreate this activity (configChanges).
+        applyNavigationLayout(newConfig);
+    }
+
+    /**
+     * A side rail on a wide landscape window (a tablet or a phone held sideways), the bottom bar
+     * otherwise, upright tablets included. The page container, the app bar and the add button make room for whichever is
+     * showing.
+     */
+    private void applyNavigationLayout(@NonNull Configuration config) {
+        boolean rail = ReadableWidth.wantsNavRail(config);
+        bottomNav.setVisibility(rail ? GONE : VISIBLE);
+        navRail.setVisibility(rail ? VISIBLE : GONE);
+        updateNavigationInsets();
+    }
+
+    private void updateNavigationInsets() {
+        boolean rail = navRail.getVisibility() == VISIBLE;
+        int start = rail ? navRail.getWidth() : 0;
+        var container = findViewById(R.id.main_container);
+        var containerParams = (ViewGroup.MarginLayoutParams) container.getLayoutParams();
+        containerParams.setMarginStart(start);
+        containerParams.bottomMargin = rail ? 0 : ReadableWidth.dp(this, BOTTOM_NAV_HEIGHT_DP);
+        container.setLayoutParams(containerParams);
+        var appBarParams = (ViewGroup.MarginLayoutParams) appBarLayout.getLayoutParams();
+        appBarParams.setMarginStart(start);
+        appBarLayout.setLayoutParams(appBarParams);
+        var fabParams = (ViewGroup.MarginLayoutParams) fab.getLayoutParams();
+        fabParams.bottomMargin = ReadableWidth.dp(this, rail ? FAB_MARGIN_DP : FAB_MARGIN_DP + BOTTOM_NAV_HEIGHT_DP);
+        fab.setLayoutParams(fabParams);
     }
 
     private void launchDaemon() {

@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.hugepage.HugePageActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -19,9 +19,9 @@
             android:layout_height="?attr/actionBarSize"
             app:navigationIcon="?attr/homeAsUpIndicator" />
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
-    <androidx.core.widget.NestedScrollView
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
@@ -369,5 +369,5 @@
                 android:text="@string/hugepage_advanced" />
 
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.disk.lxc.ImportLxcImagesActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -29,9 +29,9 @@
 
         </com.google.android.material.appbar.CollapsingToolbarLayout>
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
-    <androidx.core.widget.NestedScrollView
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView
         android:id="@+id/scroll_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -352,7 +352,7 @@
                 android:layout_height="64dp" />
         </LinearLayout>
 
-    </androidx.core.widget.NestedScrollView>
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fab_import"

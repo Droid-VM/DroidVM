@@ -7,7 +7,7 @@
         android:id="@+id/toolbar" android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize" app:navigationIcon="?attr/homeAsUpIndicator"
         app:title="@string/webui_title" />
-    <androidx.core.widget.NestedScrollView android:layout_width="match_parent"
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="16dp">
@@ -61,5 +61,5 @@
             <LinearLayout android:id="@+id/webui_sessions" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" />
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 </LinearLayout>

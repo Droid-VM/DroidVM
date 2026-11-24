@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.network.info.NetworkInfoActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:fitsSystemWindows="true">
@@ -35,7 +35,7 @@
             app:tabMinWidth="72dp"
             tools:ignore="SpeakableTextPresentCheck" />
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <FrameLayout
         android:id="@+id/tab_container"

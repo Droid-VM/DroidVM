@@ -4,6 +4,7 @@
 package cn.classfun.droidvm.ui.main.disk;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
@@ -13,11 +14,14 @@ import androidx.activity.result.contract.ActivityResultContracts.OpenDocument;
 import androidx.annotation.MenuRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.disk.DiskConfig;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.ui.MaterialMenu;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.ui.disk.action.DiskActionDialog;
 import cn.classfun.droidvm.ui.disk.info.DiskInfoActivity;
 import cn.classfun.droidvm.ui.main.base.list.MainListFragment;
@@ -28,6 +32,17 @@ public final class MainDiskFragment extends MainListFragment<DiskConfig, DiskSto
 
     public MainDiskFragment() {
         super(DiskAdapter.class);
+    }
+
+    /**
+     * Disks are a tree of overlays, drawn as indented rows that only read top to bottom, so they
+     * stay one column; on a wide window that column is kept to a readable width instead.
+     */
+    @NonNull
+    @Override
+    protected RecyclerView.LayoutManager createLayoutManager(@NonNull Context context) {
+        ReadableWidth.attach(requireView().findViewById(R.id.rv_list), ReadableWidth.DEFAULT_MAX_DP);
+        return new LinearLayoutManager(context);
     }
 
     @Override

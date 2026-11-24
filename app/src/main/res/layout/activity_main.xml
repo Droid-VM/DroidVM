@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     tools:context=".ui.main.MainActivity">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
         android:id="@+id/app_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -29,7 +29,7 @@
 
         </com.google.android.material.appbar.CollapsingToolbarLayout>
 
-    </com.google.android.material.appbar.AppBarLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <FrameLayout
         android:id="@+id/main_container"
@@ -50,6 +50,17 @@
         android:src="@drawable/ic_add"
         app:fabSize="normal"
         tools:ignore="ClassNameCheck" />
+
+    <!-- Takes the bottom bar's place on a wide window; see MainActivity.applyNavigationLayout. -->
+    <com.google.android.material.navigationrail.NavigationRailView
+        android:id="@+id/nav_rail"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:layout_gravity="start"
+        android:visibility="gone"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/menu_main_bottom_nav"
+        app:menuGravity="center" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav"
