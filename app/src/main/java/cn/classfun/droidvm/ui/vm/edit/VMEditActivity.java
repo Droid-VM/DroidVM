@@ -16,6 +16,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.widget.NestedScrollView;
 
@@ -24,13 +25,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.tabs.TabLayout;
 
+import org.json.JSONObject;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.io.IOException;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
@@ -71,6 +74,12 @@ public final class VMEditActivity extends SwipeableTabActivity {
         request -> DaemonConnection.getInstance().request(request));
     private VmConfigClient.EditSession configSession;
     private final Map<String, Object> sharedData = new HashMap<>();
+    /** The config the tabs were loaded from, as JSON, so a snapshot can start from it again. */
+    @Nullable
+    private String editorBase;
+    /** What the tabs wrote into {@link #editorBase} right after loading; null until loaded. */
+    @Nullable
+    private String editorBaseline;
 
 
     public <T> void put(@NonNull String key, T value) {
@@ -214,7 +223,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
         if (editVMId != null)
             this.editVMId = UUID.fromString(editVMId);
         editMode = editVMId != null;
-        new BackAskHelper(this);
+        new BackAskHelper(this, this::hasUnsavedChanges);
         if (editMode) collapsingToolbar.setTitle(getString(R.string.edit_vm_title));
         fab.setOnClickListener(v -> doSave());
         setupTabs();
@@ -244,6 +253,9 @@ public final class VMEditActivity extends SwipeableTabActivity {
                     configSession = session;
                     var displayed = config != null ? config : VMConfig.createWithCustomizeDefaults(this);
                     tabs.forEach(tab -> tab.loadConfig(displayed));
+                    // After the tabs' views have settled, so values filled in on layout count
+                    // as loaded rather than as edits.
+                    scrollView.post(() -> captureBaseline(displayed));
                     endSaving();
                 });
             } catch (Exception error) {
@@ -256,6 +268,44 @@ public final class VMEditActivity extends SwipeableTabActivity {
                 });
             }
         });
+    }
+
+    private void captureBaseline(@NonNull VMConfig displayed) {
+        try {
+            editorBase = displayed.toJson().toString();
+            editorBaseline = snapshot();
+        } catch (Exception error) {
+            Log.w(TAG, "Cannot take the editor baseline; leaving will always ask", error);
+            editorBase = null;
+            editorBaseline = null;
+        }
+    }
+
+    /** What Save would write right now, starting from the loaded config. */
+    @NonNull
+    private String snapshot() throws Exception {
+        var copy = new VMConfig(new JSONObject(requireNonNull(editorBase)));
+        for (var tab : tabs) tab.saveConfig(copy);
+        return copy.toJson().toString();
+    }
+
+    /**
+     * Whether leaving now would lose anything. Errs towards yes: anything that cannot be
+     * compared (still loading, a tab that cannot produce its values) asks.
+     */
+    private boolean hasUnsavedChanges() {
+        if (saving || editorBase == null || editorBaseline == null) return true;
+        var peripheralTab = getTab(VMEditTab.TAB_PERIPHERAL);
+        if (peripheralTab instanceof VMEditPeripheralTab
+            && ((VMEditPeripheralTab) peripheralTab).hasPendingUsbRules()) return true;
+        var focused = getCurrentFocus();
+        if (focused != null) focused.clearFocus();
+        try {
+            return !editorBaseline.equals(snapshot());
+        } catch (Exception error) {
+            Log.w(TAG, "Cannot compare the editor with what it loaded", error);
+            return true;
+        }
     }
 
     @NonNull
@@ -375,7 +425,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
     /** The daemon refused the edit itself (e.g. the VM is running, a disk needs registering). */
     private void showSaveRejected(@NonNull String reason) {
         new MaterialAlertDialogBuilder(this)
-            .setMessage(getString(R.string.vm_config_save_rejected, reason))
+            .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
             .show();
     }
