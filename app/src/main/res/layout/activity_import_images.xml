@@ -32,6 +32,7 @@
     </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <cn.classfun.droidvm.lib.ui.ReadableScrollView
+        app:readableMaxWidth="@dimen/wide_form_width"
         android:id="@+id/scroll_view"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -42,150 +43,164 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/images_category_image"
-                app:cc_collapsible="false">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_placeholder"
-                    style="?attr/materialCardViewOutlinedStyle"
+                android:layout_height="wrap_content">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="8dp"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <LinearLayout
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:orientation="horizontal"
-                        android:padding="24dp"
-                        tools:ignore="UseCompoundDrawables">
+                        android:title="@string/images_category_image"
+                        app:cc_collapsible="false">
 
-                        <ImageView
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_cdrom"
-                            app:tint="?attr/colorOnSurfaceVariant" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_placeholder"
+                            style="?attr/materialCardViewOutlinedStyle"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/images_pick_tap_hint"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:layout_marginStart="8dp"
-                            android:textSize="14sp" />
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginBottom="8dp"
+                            android:clickable="true"
+                            android:focusable="true">
 
-                    </LinearLayout>
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:orientation="horizontal"
+                                android:padding="24dp"
+                                tools:ignore="UseCompoundDrawables">
 
-                </com.google.android.material.card.MaterialCardView>
+                                <ImageView
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_cdrom"
+                                    app:tint="?attr/colorOnSurfaceVariant" />
 
-                <include
-                    android:id="@+id/card_selected"
-                    layout="@layout/item_image_card"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:visibility="gone" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/images_pick_tap_hint"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:layout_marginStart="8dp"
+                                    android:textSize="14sp" />
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                            </LinearLayout>
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:id="@+id/section_mirror"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/images_category_mirror"
-                android:visibility="gone"
-                app:cc_collapsible="false">
+                        </com.google.android.material.card.MaterialCardView>
 
-                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
-                    android:id="@+id/dropdown_mirror"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/images_mirror_hint"
-                    android:icon="@drawable/ic_nav_network" />
+                        <include
+                            android:id="@+id/card_selected"
+                            layout="@layout/item_image_card"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:visibility="gone" />
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:id="@+id/section_output"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/images_category_output"
-                android:visibility="gone"
-                app:cc_collapsible="false">
-
-                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
-                    android:id="@+id/input_filename"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/disk_create_name_hint"
-                    android:icon="@drawable/ic_edit"
-                    android:inputType="text" />
-
-                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
-                    android:id="@+id/input_folder"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/disk_create_folder_hint"
-                    android:icon="@drawable/ic_folder"
-                    android:inputType="textUri"
-                    app:ti_iconButtonHint="@string/disk_create_browse"
-                    app:ti_iconButtonIcon="@drawable/ic_open_in" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_info"
-                    style="?attr/materialCardViewFilledStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="16dp"
-                    android:visibility="gone">
-
-                    <LinearLayout
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:id="@+id/section_mirror"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        android:title="@string/images_category_mirror"
+                        android:visibility="gone"
+                        app:cc_collapsible="false">
 
-                        <TextView
-                            android:id="@+id/tv_info_size"
-                            android:layout_width="wrap_content"
+                        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                            android:id="@+id/dropdown_mirror"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp" />
+                            android:hint="@string/images_mirror_hint"
+                            android:icon="@drawable/ic_nav_network" />
 
-                        <TextView
-                            android:id="@+id/tv_info_url"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:ellipsize="middle"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp" />
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                </LinearLayout>
 
-                    </LinearLayout>
-
-                </com.google.android.material.card.MaterialCardView>
-
-                <cn.classfun.droidvm.ui.widgets.tools.DownloadWidget
-                    android:id="@+id/download_widget"
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginEnd="16dp"
-                    android:visibility="gone" />
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:id="@+id/section_output"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/images_category_output"
+                        android:visibility="gone"
+                        app:cc_collapsible="false">
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_filename"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/disk_create_name_hint"
+                            android:icon="@drawable/ic_edit"
+                            android:inputType="text" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_folder"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/disk_create_folder_hint"
+                            android:icon="@drawable/ic_folder"
+                            android:inputType="textUri"
+                            app:ti_iconButtonHint="@string/disk_create_browse"
+                            app:ti_iconButtonIcon="@drawable/ic_open_in" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_info"
+                            style="?attr/materialCardViewFilledStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="16dp"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="16dp">
+
+                                <TextView
+                                    android:id="@+id/tv_info_size"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_info_url"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:ellipsize="middle"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <cn.classfun.droidvm.ui.widgets.tools.DownloadWidget
+                            android:id="@+id/download_widget"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginTop="12dp"
+                            android:layout_marginEnd="16dp"
+                            android:visibility="gone" />
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                </LinearLayout>
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
             <Space
                 android:layout_width="0dp"

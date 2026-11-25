@@ -32,6 +32,9 @@
     </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
     <cn.classfun.droidvm.lib.ui.ReadableScrollView
+        android:paddingBottom="96dp"
+        android:clipToPadding="false"
+        app:readableMaxWidth="@dimen/wide_form_width"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
@@ -43,138 +46,152 @@
             android:paddingHorizontal="16dp"
             android:paddingVertical="12dp">
 
-            <com.google.android.material.card.MaterialCardView
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="?attr/colorOutlineVariant"
-                app:strokeWidth="1dp">
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="?attr/colorOutlineVariant"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:padding="16dp">
+
+                            <ImageView
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:contentDescription="@string/vm_icon_desc"
+                                android:src="@drawable/ic_large_server" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="16dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tv_vm_name"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:textSize="18sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_vm_detail"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    android:textSize="13sp" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:id="@+id/cc_disks"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:title="@string/vmpkg_export_disk_hint"
+                        app:cc_collapsible="false">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/container_disks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never" />
+
+                        <TextView
+                            android:id="@+id/tv_no_disks"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/vmpkg_export_no_disks"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tv_disk_summary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:layout_marginTop="8dp"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginBottom="12dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?android:attr/textColorSecondary" />
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <ImageView
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:contentDescription="@string/vm_icon_desc"
-                        android:src="@drawable/ic_large_server" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:id="@+id/cc_options"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:layout_marginTop="8dp"
+                        android:title="@string/vmpkg_export_other_options"
+                        app:cc_collapsible="false">
+
+                        <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
+                            android:id="@+id/choose_compression"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_compress"
+                            android:text="@string/vmpkg_export_compression_hint" />
 
                         <TextView
-                            android:id="@+id/tv_vm_name"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tv_compression_desc"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginBottom="12dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?android:attr/textColorSecondary" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_volume_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/vmpkg_export_volume_size_hint"
+                            android:icon="@drawable/ic_sd"
+                            app:ti_max="1TiB"
+                            app:ti_min="16MiB"
+                            app:ti_mode="size" />
 
                         <TextView
-                            android:id="@+id/tv_vm_detail"
-                            android:layout_width="wrap_content"
+                            android:id="@+id/tv_volume_desc"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="13sp" />
+                            android:layout_marginStart="16dp"
+                            android:layout_marginEnd="16dp"
+                            android:layout_marginBottom="12dp"
+                            android:text="@string/vmpkg_export_volume_size_desc"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:textColor="?android:attr/textColorSecondary" />
 
-                    </LinearLayout>
-
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
                 </LinearLayout>
-
-            </com.google.android.material.card.MaterialCardView>
-
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:id="@+id/cc_disks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:title="@string/vmpkg_export_disk_hint"
-                app:cc_collapsible="false">
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/container_disks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:nestedScrollingEnabled="false"
-                    android:overScrollMode="never" />
-
-                <TextView
-                    android:id="@+id/tv_no_disks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/vmpkg_export_no_disks"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tv_disk_summary"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
-
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:id="@+id/cc_options"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:title="@string/vmpkg_export_other_options"
-                app:cc_collapsible="false">
-
-                <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
-                    android:id="@+id/choose_compression"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:icon="@drawable/ic_compress"
-                    android:text="@string/vmpkg_export_compression_hint" />
-
-                <TextView
-                    android:id="@+id/tv_compression_desc"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
-                    android:id="@+id/input_volume_size"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/vmpkg_export_volume_size_hint"
-                    android:icon="@drawable/ic_sd"
-                    app:ti_max="1TiB"
-                    app:ti_min="16MiB"
-                    app:ti_mode="size" />
-
-                <TextView
-                    android:id="@+id/tv_volume_desc"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:text="@string/vmpkg_export_volume_size_desc"
-                    android:textAppearance="?attr/textAppearanceBodySmall"
-                    android:textColor="?android:attr/textColorSecondary" />
-
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/pb_run"

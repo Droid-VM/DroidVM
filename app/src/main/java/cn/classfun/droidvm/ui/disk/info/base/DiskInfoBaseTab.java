@@ -13,11 +13,13 @@ import androidx.annotation.LayoutRes;
 import androidx.annotation.NonNull;
 import androidx.core.widget.NestedScrollView;
 
+import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.ui.ReadableScrollView;
 import cn.classfun.droidvm.ui.disk.info.DiskInfoActivity;
 
 public abstract class DiskInfoBaseTab {
     protected final DiskInfoActivity activity;
-    protected final NestedScrollView scrollView;
+    protected final ReadableScrollView scrollView;
     protected final View view;
 
     public DiskInfoBaseTab(
@@ -25,7 +27,9 @@ public abstract class DiskInfoBaseTab {
         @NonNull FrameLayout tabContainer
     ) {
         this.activity = activity;
-        this.scrollView = new NestedScrollView(activity);
+        this.scrollView = new ReadableScrollView(activity);
+        if (getLayoutResId() == R.layout.partial_disk_info_content)
+            scrollView.setMaxContentWidth(activity.getResources().getDimensionPixelSize(R.dimen.wide_form_width));
         scrollView.setLayoutParams(new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT));
         scrollView.setFillViewport(true);
         var inf = LayoutInflater.from(activity);
