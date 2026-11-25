@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <declare-styleable name="AdaptivePairLayout">
+        <attr name="minPaneWidth" format="dimension" />
+    </declare-styleable>
     <declare-styleable name="ReadableScrollView">
         <!-- Widest the content may grow before it is centred; ReadableWidth.DEFAULT_MAX_DP by default. -->
         <attr name="readableMaxWidth" format="dimension" />
