@@ -17,6 +17,7 @@
         app:navigationIcon="?attr/homeAsUpIndicator" />
 
     <cn.classfun.droidvm.lib.ui.ReadableScrollView
+        app:readableMaxWidth="@dimen/wide_form_width"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
@@ -55,85 +56,99 @@
                 android:subtitle="@string/usb_rules_enabled_note"
                 android:text="@string/usb_rules_enabled" />
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/usb_rules_layer_exact">
-
-                <cn.classfun.droidvm.ui.widgets.container.CardItemListView
-                    android:id="@+id/list_exact"
+                android:layout_height="wrap_content">
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/usb_rules_empty_exact"
-                    android:icon="@drawable/ic_add"
-                    android:text="@string/usb_rules_add"
-                    app:reorderable="true" />
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/usb_rules_layer_exact">
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                        <cn.classfun.droidvm.ui.widgets.container.CardItemListView
+                            android:id="@+id/list_exact"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/usb_rules_empty_exact"
+                            android:icon="@drawable/ic_add"
+                            android:text="@string/usb_rules_add"
+                            app:reorderable="true" />
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/usb_rules_layer_port">
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
-                <cn.classfun.droidvm.ui.widgets.container.CardItemListView
-                    android:id="@+id/list_port"
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/usb_rules_layer_port">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CardItemListView
+                            android:id="@+id/list_port"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/usb_rules_empty_port"
+                            android:icon="@drawable/ic_add"
+                            android:text="@string/usb_rules_add"
+                            app:reorderable="true" />
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/usb_rules_empty_port"
-                    android:icon="@drawable/ic_add"
-                    android:text="@string/usb_rules_add"
-                    app:reorderable="true" />
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/usb_rules_layer_device">
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                        <cn.classfun.droidvm.ui.widgets.container.CardItemListView
+                            android:id="@+id/list_device"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/usb_rules_empty_device"
+                            android:icon="@drawable/ic_add"
+                            android:text="@string/usb_rules_add"
+                            app:reorderable="true" />
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/usb_rules_layer_device">
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
-                <cn.classfun.droidvm.ui.widgets.container.CardItemListView
-                    android:id="@+id/list_device"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/usb_rules_empty_device"
-                    android:icon="@drawable/ic_add"
-                    android:text="@string/usb_rules_add"
-                    app:reorderable="true" />
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/usb_rules_layer_class">
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                        <cn.classfun.droidvm.ui.widgets.container.CardItemListView
+                            android:id="@+id/list_class"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/usb_rules_empty_class"
+                            android:icon="@drawable/ic_add"
+                            android:text="@string/usb_rules_add"
+                            app:reorderable="true" />
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/usb_rules_layer_class">
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
-                <cn.classfun.droidvm.ui.widgets.container.CardItemListView
-                    android:id="@+id/list_class"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/usb_rules_empty_class"
-                    android:icon="@drawable/ic_add"
-                    android:text="@string/usb_rules_add"
-                    app:reorderable="true" />
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:title="@string/usb_rules_layer_any">
 
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                        <cn.classfun.droidvm.ui.widgets.container.CardItemListView
+                            android:id="@+id/list_any"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/usb_rules_empty_any"
+                            android:icon="@drawable/ic_add"
+                            android:text="@string/usb_rules_add"
+                            app:reorderable="true" />
 
-            <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:title="@string/usb_rules_layer_any">
-
-                <cn.classfun.droidvm.ui.widgets.container.CardItemListView
-                    android:id="@+id/list_any"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/usb_rules_empty_any"
-                    android:icon="@drawable/ic_add"
-                    android:text="@string/usb_rules_add"
-                    app:reorderable="true" />
-
-            </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+                </LinearLayout>
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
         </LinearLayout>
 

@@ -19,6 +19,7 @@
         app:navigationIcon="?attr/homeAsUpIndicator" />
 
     <cn.classfun.droidvm.lib.ui.ReadableScrollView
+        app:readableMaxWidth="640dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 

@@ -27,7 +27,6 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.view.menu.MenuBuilder;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
@@ -37,6 +36,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.ui.AutoFitGridLayoutManager;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.lib.size.SizeUtils;
 
 /**
@@ -117,7 +118,8 @@ public final class HugePageProcessActivity extends AppCompatActivity
         toolbar.setTitle(R.string.hugepage_proc_title_screen);
         toolbar.setNavigationOnClickListener(v -> finish());
         adapter = new HugePageProcessAdapter(this);
-        recyclerView.setLayoutManager(new LinearLayoutManager(this));
+        ReadableWidth.attach(findViewById(R.id.pool_summary), ReadableWidth.DEFAULT_MAX_DP);
+        recyclerView.setLayoutManager(new AutoFitGridLayoutManager(this, 480, 2));
         recyclerView.setAdapter(adapter);
 
         // Always default to KO (module attribution) on entry; refresh() auto

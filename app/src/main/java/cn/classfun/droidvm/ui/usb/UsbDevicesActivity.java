@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -37,6 +38,7 @@ import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.daemon.usb.UsbHostDevice;
 import cn.classfun.droidvm.daemon.usb.UsbRules;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
+import cn.classfun.droidvm.lib.ui.AdaptivePairLayout;
 
 /**
  * Settings, Virtual Machine, USB passthrough manager: every host USB device, and one menu per
@@ -160,10 +162,18 @@ public final class UsbDevicesActivity extends AppCompatActivity
     private void renderRows() {
         deviceRows.removeAllViews();
         var inflater = LayoutInflater.from(this);
-        for (var device : devices) {
-            var view = inflater.inflate(R.layout.item_usb_device, deviceRows, false);
-            bindRow(view, device);
-            deviceRows.addView(view);
+        for (int i = 0; i < devices.size();) {
+            var pair = new AdaptivePairLayout(this, null);
+            deviceRows.addView(pair);
+            int end = Math.min(i + 2, devices.size());
+            while (i < end) {
+                var cell = new FrameLayout(this);
+                pair.addView(cell, LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+                var card = inflater.inflate(R.layout.item_usb_device, cell, false);
+                bindRow(card, devices.get(i++));
+                cell.addView(card);
+            }
         }
         tvEmpty.setVisibility(devices.isEmpty() ? VISIBLE : GONE);
     }
