@@ -7,6 +7,7 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 import static cn.classfun.droidvm.lib.daemon.DaemonHelper.LOG_PATH;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
 
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -60,6 +61,12 @@ public final class LogsActivity extends AppCompatActivity {
             new ActivityResultContracts.CreateDocument("text/plain"),
             this::onSaveResult
         );
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

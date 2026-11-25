@@ -9,50 +9,56 @@
     android:orientation="vertical"
     tools:context=".ui.vm.display.vnc.display.VMVncDisplayActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar
-        android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:navigationIcon="?attr/homeAsUpIndicator"
-        app:titleTextColor="@android:color/white" />
-
-    <LinearLayout
-        android:id="@+id/status_bar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/vnc_status_bar_background"
+    <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
         android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="8dp">
+        app:minPaneWidth="360dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            app:navigationIcon="?attr/homeAsUpIndicator"
+            app:titleTextColor="@android:color/white" />
 
-        <View
-            android:id="@+id/status_indicator"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:background="@android:color/holo_orange_dark" />
-
-        <TextView
-            android:id="@+id/tv_status"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/status_bar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:fontFamily="monospace"
-            android:text="@string/vnc_display_connecting"
-            android:textColor="@android:color/white"
-            android:textSize="13sp" />
+            android:background="@color/vnc_status_bar_background"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_fullscreen"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:contentDescription="@string/vnc_display_fullscreen"
-            app:icon="@drawable/ic_fullscreen"
-            app:iconTint="@android:color/white" />
+            <View
+                android:id="@+id/status_indicator"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:background="@android:color/holo_orange_dark" />
 
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tv_status"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:text="@string/vnc_display_connecting"
+                android:textColor="@android:color/white"
+                android:textSize="13sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_fullscreen"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="@string/vnc_display_fullscreen"
+                app:icon="@drawable/ic_fullscreen"
+                app:iconTint="@android:color/white" />
+
+        </LinearLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
     <FrameLayout
         android:id="@+id/display_container"

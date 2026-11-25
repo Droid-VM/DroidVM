@@ -1059,7 +1059,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
         View root = findViewById(R.id.main);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
             // The Main row's shared slot follows the IME: Fn while it is up, "show IME" while
             // it is down. The system owns that visibility, so read it rather than track it.
@@ -1067,7 +1068,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             boolean fullscreen = chrome != null && chrome.isFullscreen();
             int top = fullscreen ? 0 : sysBars.top;
             int bottom = Math.max(fullscreen ? 0 : sysBars.bottom, ime.bottom);
-            v.setPadding(0, top, 0, bottom);
+            v.setPadding(fullscreen ? 0 : sysBars.left, top, fullscreen ? 0 : sysBars.right, bottom);
             return insets;
         });
         ViewCompat.requestApplyInsets(root);

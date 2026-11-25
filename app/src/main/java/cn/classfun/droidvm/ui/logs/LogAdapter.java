@@ -3,6 +3,7 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.ui.logs;
 
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -27,6 +28,8 @@ public final class LogAdapter extends RecyclerView.Adapter<LogViewHolder> {
 
     @Override
     public void onBindViewHolder(@NonNull LogViewHolder holder, int position) {
+        var resources = holder.tvLine.getResources();
+        holder.tvLine.setTextSize(TypedValue.COMPLEX_UNIT_PX, resources.getDimension(R.dimen.log_line_size));
         holder.tvLine.setText(lines.get(position));
     }
 
