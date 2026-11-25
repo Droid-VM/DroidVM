@@ -89,14 +89,16 @@
                     android:gravity="top|start"
                     android:hint="@string/vm_notes_hint"
                     android:inputType="textMultiLine|textNoSuggestions|textCapSentences"
-                    android:padding="12dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="80dp"
                     android:scrollbars="vertical"
                     android:textSize="14sp"
                     android:typeface="monospace" />
 
             </com.google.android.material.card.MaterialCardView>
 
-            <androidx.core.widget.NestedScrollView
+            <cn.classfun.droidvm.lib.ui.ReadableScrollView
                 android:id="@+id/pane_preview"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
@@ -108,7 +110,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:paddingHorizontal="4dp">
+                    android:paddingHorizontal="4dp"
+                    android:paddingBottom="80dp">
 
                     <androidx.compose.ui.platform.ComposeView
                         android:id="@+id/preview"
@@ -127,7 +130,7 @@
 
                 </LinearLayout>
 
-            </androidx.core.widget.NestedScrollView>
+            </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 
         </LinearLayout>
 

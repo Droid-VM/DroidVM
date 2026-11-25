@@ -34,6 +34,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.ui.BackAskHelper;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.ui.markdown.MarkdownRender;
 
 /**
@@ -104,6 +105,7 @@ public final class VMNotesActivity extends AppCompatActivity {
         paneCode = findViewById(R.id.pane_code);
         panePreview = findViewById(R.id.pane_preview);
         etMarkdown = findViewById(R.id.et_markdown);
+        ReadableWidth.attach(etMarkdown, ReadableWidth.DEFAULT_MAX_DP);
         preview = findViewById(R.id.preview);
         tvPreviewEmpty = findViewById(R.id.tv_preview_empty);
         fabSave = findViewById(R.id.fab_save);
@@ -203,7 +205,9 @@ public final class VMNotesActivity extends AppCompatActivity {
         int width = splitContainer.getWidth();
         int height = splitContainer.getHeight();
         if (width <= 0 || height <= 0) return;
-        boolean horizontal = width > height;
+        // The keyboard can turn a narrow portrait editor into a short rectangle.
+        // Keep its source and preview stacked if two readable text panes would not fit.
+        boolean horizontal = width > height && width >= ReadableWidth.dp(this, 640);
         if (splitContainer.getOrientation() != (horizontal ? HORIZONTAL : VERTICAL))
             splitContainer.setOrientation(horizontal ? HORIZONTAL : VERTICAL);
         int available = horizontal

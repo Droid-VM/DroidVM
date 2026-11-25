@@ -18,7 +18,6 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.core.widget.NestedScrollView;
 
 import com.google.android.material.appbar.CollapsingToolbarLayout;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -42,6 +41,8 @@ import cn.classfun.droidvm.lib.ui.BackAskHelper;
 import cn.classfun.droidvm.lib.ui.CameraPermission;
 import cn.classfun.droidvm.lib.ui.LocationPermission;
 import cn.classfun.droidvm.lib.ui.RecordAudioPermission;
+import cn.classfun.droidvm.lib.ui.ReadableScrollView;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.lib.ui.SwipeableTabActivity;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
@@ -55,7 +56,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
     private FloatingActionButton fab;
     private CollapsingToolbarLayout collapsingToolbar;
     private TabLayout tabLayout;
-    private NestedScrollView scrollView;
+    private ReadableScrollView scrollView;
     private VMEditTab currentTab = VMEditTab.DEFAULT;
     private List<VMEditBaseTab> tabs;
     public ActivityResultLauncher<String[]> filePickerLauncher;
@@ -174,6 +175,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
     public void onTabSwitchedByDrag(int newIndex) {
         currentTab = VMEditTab.fromIndex(newIndex);
         tabLayout.selectTab(tabLayout.getTabAt(newIndex));
+        resizeTabContent();
         scrollView.scrollTo(0, 0);
         tabs.get(newIndex).onTabShown();
     }
@@ -184,7 +186,15 @@ public final class VMEditActivity extends SwipeableTabActivity {
         return tabs.get(tab.ordinal());
     }
 
+    private void resizeTabContent() {
+        int limit = currentTab == VMEditTab.TAB_NETWORK
+            ? ReadableWidth.dp(this, ReadableWidth.DEFAULT_MAX_DP)
+            : getResources().getDimensionPixelSize(R.dimen.wide_form_width);
+        scrollView.setMaxContentWidth(limit);
+    }
+
     private void setupTabs() {
+        resizeTabContent();
         for (var tab : VMEditTab.values())
             tabLayout.addTab(tabLayout.newTab().setText(tab.getTitleId()));
         swipeHelper.setTabImmediate(currentTab.ordinal());
@@ -196,6 +206,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
                 int direction = Integer.compare(newPos, currentTab.ordinal());
                 currentTab = VMEditTab.fromIndex(newPos);
                 swipeHelper.animateToTab(newPos, direction);
+                resizeTabContent();
                 scrollView.scrollTo(0, 0);
                 tabs.get(newPos).onTabShown();
             }
