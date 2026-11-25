@@ -1,33 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<cn.classfun.droidvm.lib.ui.ReadableScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:paddingHorizontal="8dp"
-    android:paddingTop="32dp">
+    android:fillViewport="true">
 
-    <TextView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:text="@string/kernel_module_title"
-        android:textSize="24sp"
-        android:textStyle="bold" />
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingTop="32dp"
+        android:paddingBottom="96dp">
 
-    <!-- Text set in code: the string is HTML (contains the file-an-issue link). -->
-    <TextView
-        android:id="@+id/kmod_desc"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:paddingHorizontal="24dp"
-        android:textSize="14sp" />
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/kernel_module_title"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-    <include
-        layout="@layout/dialog_kernel_modules"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="12dp"
-        android:layout_weight="1" />
+        <!-- Text set in code: the string is HTML (contains the file-an-issue link). -->
+        <TextView
+            android:id="@+id/kmod_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:paddingHorizontal="24dp"
+            android:textSize="14sp" />
 
-</LinearLayout>
+        <include
+            layout="@layout/partial_kernel_module_rows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" />
+
+    </LinearLayout>
+</cn.classfun.droidvm.lib.ui.ReadableScrollView>

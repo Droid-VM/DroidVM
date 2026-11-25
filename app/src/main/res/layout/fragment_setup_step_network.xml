@@ -2,7 +2,7 @@
 <!-- Setup step that creates the user's first network. The three radios map to the presets in
      NetworkPresets; the card below spells out what the selected one will actually create, so the
      addresses are visible before the network exists. -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<cn.classfun.droidvm.lib.ui.ReadableScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -88,4 +88,4 @@
         </com.google.android.material.card.MaterialCardView>
 
     </LinearLayout>
-</ScrollView>
+</cn.classfun.droidvm.lib.ui.ReadableScrollView>

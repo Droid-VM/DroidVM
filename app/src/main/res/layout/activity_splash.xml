@@ -12,13 +12,14 @@
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
         android:orientation="vertical"
-        android:paddingBottom="64dp"
+        android:gravity="center_horizontal"
+        android:paddingBottom="@dimen/splash_bottom_padding"
         tools:ignore="UseCompoundDrawables">
 
         <ImageView
             android:id="@+id/iv_splash_icon"
-            android:layout_width="128dp"
-            android:layout_height="128dp"
+            android:layout_width="@dimen/splash_icon_size"
+            android:layout_height="@dimen/splash_icon_size"
             android:contentDescription="@string/app_name"
             android:src="@mipmap/ic_launcher_round"
             tools:ignore="ImageContrastCheck" />
