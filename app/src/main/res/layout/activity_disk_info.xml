@@ -37,12 +37,28 @@
 
     </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
 
-    <FrameLayout
-        android:id="@+id/tab_container"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipChildren="false"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        android:orientation="horizontal"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <cn.classfun.droidvm.lib.ui.SectionRail
+            android:id="@+id/section_rail"
+            android:layout_width="144dp"
+            android:layout_height="match_parent"
+            android:background="?attr/colorSurfaceContainerLow"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="8dp"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/tab_container"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:clipChildren="false" />
+    </LinearLayout>
 
     <com.google.android.material.floatingactionbutton.FloatingActionButton
         android:id="@+id/fab_create_snapshot"

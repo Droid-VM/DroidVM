@@ -50,6 +50,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.ui.SectionRail;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.store.network.BridgeType;
 import cn.classfun.droidvm.lib.store.network.Ipv6Source;
@@ -223,6 +224,7 @@ public final class NetworkInfoActivity extends SwipeableTabActivity {
         });
 
         refreshTabContents();
+        this.<SectionRail>findViewById(R.id.section_rail).bind(tabLayout);
     }
 
     @NonNull

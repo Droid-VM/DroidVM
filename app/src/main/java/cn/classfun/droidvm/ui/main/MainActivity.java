@@ -105,6 +105,9 @@ public final class MainActivity extends SwipeableTabActivity {
         navRail.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol) updateNavigationInsets();
         });
+        bottomNav.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) updateNavigationInsets();
+        });
         applyNavigationLayout(getResources().getConfiguration());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -261,15 +264,24 @@ public final class MainActivity extends SwipeableTabActivity {
         int start = rail ? navRail.getWidth() : 0;
         var container = findViewById(R.id.main_container);
         var containerParams = (ViewGroup.MarginLayoutParams) container.getLayoutParams();
-        containerParams.setMarginStart(start);
-        containerParams.bottomMargin = rail ? 0 : ReadableWidth.dp(this, BOTTOM_NAV_HEIGHT_DP);
-        container.setLayoutParams(containerParams);
+        int bottom = rail ? 0 : bottomNav.getHeight();
+        if (!rail && bottom == 0) bottom = ReadableWidth.dp(this, BOTTOM_NAV_HEIGHT_DP);
+        if (containerParams.getMarginStart() != start || containerParams.bottomMargin != bottom) {
+            containerParams.setMarginStart(start);
+            containerParams.bottomMargin = bottom;
+            container.setLayoutParams(containerParams);
+        }
         var appBarParams = (ViewGroup.MarginLayoutParams) appBarLayout.getLayoutParams();
-        appBarParams.setMarginStart(start);
-        appBarLayout.setLayoutParams(appBarParams);
+        if (appBarParams.getMarginStart() != start) {
+            appBarParams.setMarginStart(start);
+            appBarLayout.setLayoutParams(appBarParams);
+        }
         var fabParams = (ViewGroup.MarginLayoutParams) fab.getLayoutParams();
-        fabParams.bottomMargin = ReadableWidth.dp(this, rail ? FAB_MARGIN_DP : FAB_MARGIN_DP + BOTTOM_NAV_HEIGHT_DP);
-        fab.setLayoutParams(fabParams);
+        int fabBottom = bottom + ReadableWidth.dp(this, FAB_MARGIN_DP);
+        if (fabParams.bottomMargin != fabBottom) {
+            fabParams.bottomMargin = fabBottom;
+            fab.setLayoutParams(fabParams);
+        }
     }
 
     private void launchDaemon() {

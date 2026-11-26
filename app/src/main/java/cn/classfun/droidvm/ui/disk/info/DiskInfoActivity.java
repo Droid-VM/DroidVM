@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.UUID;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.ui.SectionRail;
 import cn.classfun.droidvm.lib.store.disk.DiskConfig;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.ui.SwipeableTabActivity;
@@ -124,6 +125,7 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
             public void onTabReselected(TabLayout.Tab tab) {
             }
         });
+        this.<SectionRail>findViewById(R.id.section_rail).bind(tabLayout);
     }
 
     @Override

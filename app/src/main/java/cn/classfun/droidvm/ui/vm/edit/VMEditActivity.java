@@ -35,6 +35,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.ui.SectionRail;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.VmConfigClient;
 import cn.classfun.droidvm.lib.ui.BackAskHelper;
@@ -217,6 +218,7 @@ public final class VMEditActivity extends SwipeableTabActivity {
             @Override
             public void onTabReselected(TabLayout.Tab tab) {}
         });
+        this.<SectionRail>findViewById(R.id.section_rail).bind(tabLayout);
     }
 
     private void switchToTab(@NonNull VMEditTab tabIndex) {

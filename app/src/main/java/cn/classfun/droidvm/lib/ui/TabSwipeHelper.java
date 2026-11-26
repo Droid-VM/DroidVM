@@ -177,7 +177,7 @@ public final class TabSwipeHelper {
         v.getLocationOnScreen(loc);
         if (rawX < loc[0] || rawX >= loc[0] + v.getWidth() ||
             rawY < loc[1] || rawY >= loc[1] + v.getHeight()) return false;
-        if (v.canScrollHorizontally(1) || v.canScrollHorizontally(-1)) return true;
+        if (v instanceof SectionRail || v.canScrollHorizontally(1) || v.canScrollHorizontally(-1)) return true;
         if (v instanceof ViewGroup) {
             var group = (ViewGroup) v;
             for (int i = 0; i < group.getChildCount(); i++)
