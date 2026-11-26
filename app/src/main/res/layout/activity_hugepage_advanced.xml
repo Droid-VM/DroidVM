@@ -19,7 +19,7 @@
         app:navigationIcon="?attr/homeAsUpIndicator" />
 
     <cn.classfun.droidvm.lib.ui.ReadableScrollView
-        app:readableMaxWidth="640dp"
+        app:readableMaxWidth="@dimen/wide_form_width"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -40,36 +40,49 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="13sp" />
 
-            <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
-                android:id="@+id/row_adv_system_reserve"
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:icon="@drawable/ic_info" />
+                android:layout_height="wrap_content">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                        android:id="@+id/row_adv_system_reserve"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:icon="@drawable/ic_info" />
 
-            <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
-                android:id="@+id/row_adv_cma_floor"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:icon="@drawable/ic_info" />
+                    <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                        android:id="@+id/row_adv_cma_floor"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:icon="@drawable/ic_info" />
+                </LinearLayout>
 
-            <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
-                android:id="@+id/row_adv_boot_acquire"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:icon="@drawable/ic_info" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+                    <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                        android:id="@+id/row_adv_boot_acquire"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:icon="@drawable/ic_info" />
 
-            <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
-                android:id="@+id/row_adv_boot_acquire_runs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:icon="@drawable/ic_info" />
+                    <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                        android:id="@+id/row_adv_boot_acquire_runs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:icon="@drawable/ic_info" />
 
-            <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
-                android:id="@+id/row_adv_boot_acquire_wait"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:icon="@drawable/ic_info" />
-
+                    <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                        android:id="@+id/row_adv_boot_acquire_wait"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:icon="@drawable/ic_info" />
+                </LinearLayout>
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
         </LinearLayout>
     </cn.classfun.droidvm.lib.ui.ReadableScrollView>
 </LinearLayout>

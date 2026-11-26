@@ -97,6 +97,19 @@ public final class TextRowWidget extends FrameLayout {
         }
     }
 
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        if (MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY && valueView.getVisibility() == VISIBLE) {
+            // Use space left by short labels in a tablet column. Reserve room for the
+            // title and trailing margin even in a narrow pane or with larger text.
+            int width = MeasureSpec.getSize(widthSpec) - dpToPx(32 + 16);
+            if (iconView.getVisibility() == VISIBLE) width -= dpToPx(24 + 32);
+            int cap = Math.max(0, width / 2);
+            if (valueView.getMaxWidth() != cap) valueView.setMaxWidth(cap);
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
     public void setValue(@StringRes int resId) {
         valueView.setText(resId);
         valueView.setVisibility(VISIBLE);

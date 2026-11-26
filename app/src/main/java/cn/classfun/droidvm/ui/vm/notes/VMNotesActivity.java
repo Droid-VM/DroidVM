@@ -210,6 +210,12 @@ public final class VMNotesActivity extends AppCompatActivity {
         boolean horizontal = width > height && width >= ReadableWidth.dp(this, 640);
         if (splitContainer.getOrientation() != (horizontal ? HORIZONTAL : VERTICAL))
             splitContainer.setOrientation(horizontal ? HORIZONTAL : VERTICAL);
+        // Only the end pane overlaps Save in a side-by-side editor. A permanent 80dp
+        // inset in the source pane leaves almost no text visible above a landscape IME.
+        int editorBottom = ReadableWidth.dp(this, horizontal && mode == Mode.SPLIT ? 12 : 80);
+        if (etMarkdown.getPaddingBottom() != editorBottom)
+            etMarkdown.setPaddingRelative(etMarkdown.getPaddingStart(), etMarkdown.getPaddingTop(),
+                etMarkdown.getPaddingEnd(), editorBottom);
         int available = horizontal
             ? width - splitContainer.getPaddingLeft() - splitContainer.getPaddingRight()
             : height - splitContainer.getPaddingTop() - splitContainer.getPaddingBottom();

@@ -53,8 +53,7 @@
         android:layout_marginStart="16dp"
         android:ellipsize="end"
         android:gravity="end"
-        android:maxWidth="160dp"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="15sp" />
 

@@ -7,6 +7,7 @@ import android.app.Activity;
 import android.app.Application;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -43,11 +44,14 @@ public final class ImeInsetsApplier implements Application.ActivityLifecycleCall
         final int basePadding = content.getPaddingBottom();
         ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
             final Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            View root = v instanceof ViewGroup ? ((ViewGroup) v).getChildAt(0) : null;
+            int fittedBottom = root != null && root.getFitsSystemWindows()
+                ? insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom : 0;
             v.setPadding(
                 v.getPaddingLeft(),
                 v.getPaddingTop(),
                 v.getPaddingRight(),
-                basePadding + ime.bottom
+                basePadding + Math.max(0, ime.bottom - fittedBottom)
             );
             return insets;
         });
