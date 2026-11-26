@@ -50,6 +50,7 @@ import cn.classfun.droidvm.lib.perf.GamePerfHint;
 import cn.classfun.droidvm.lib.ui.CopyableField;
 import cn.classfun.droidvm.lib.ui.ImeInsetsExempt;
 import cn.classfun.droidvm.ui.vm.display.base.DisplayExtraKeysPanel;
+import cn.classfun.droidvm.ui.vm.display.base.ConsoleRotationNotice;
 import cn.classfun.droidvm.ui.vm.display.vnc.input.VncExtraKeysPanel;
 
 public abstract class BaseVncActivity extends AppCompatActivity implements ImeInsetsExempt {
@@ -68,6 +69,8 @@ public abstract class BaseVncActivity extends AppCompatActivity implements ImeIn
      */
     public static final String EXTRA_INPUT_ENABLED = "input_enabled";
     protected static final int DEFAULT_PORT = VncSession.DEFAULT_PORT;
+    private final ConsoleRotationNotice rotationNotice =
+        new ConsoleRotationNotice(this, R.string.vnc_screen_request_ignored);
     protected final Handler mainHandler = new Handler(Looper.getMainLooper());
     /**
      * The connection to the screen, shared with the external display's window while the picture
@@ -271,6 +274,7 @@ public abstract class BaseVncActivity extends AppCompatActivity implements ImeIn
 
     @Override
     protected void onPause() {
+        rotationNotice.cancel();
         super.onPause();
         GamePerfHint.exitGameplay(this);
     }
@@ -577,23 +581,26 @@ public abstract class BaseVncActivity extends AppCompatActivity implements ImeIn
     @SuppressLint("SourceLockedOrientationActivity")
     protected void rotateScreen() {
         int current = getRequestedOrientation();
+        int next;
         switch (current) {
             case ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                next = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
                 break;
             case ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE);
+                next = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
                 break;
             case ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT);
+                next = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT;
                 break;
             case ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                next = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
                 break;
             default:
-                setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                next = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
                 break;
         }
+        setRequestedOrientation(next);
+        rotationNotice.requested(next);
     }
 
     /**

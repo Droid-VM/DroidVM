@@ -51,6 +51,8 @@ import org.json.JSONObject;
 import java.util.UUID;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.ui.vm.display.base.ConsoleRotationNotice;
+import cn.classfun.droidvm.ui.vm.display.base.ScreenMode;
 import cn.classfun.droidvm.display.INativeDisplayRootService;
 import cn.classfun.droidvm.DroidVMApp;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
@@ -164,9 +166,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     // touches are turned back here before they go to the guest.
     private int displayQuarterTurns = 0;
     // The Screen orientation: forced landscape or portrait, or following the system. How the system
-    // answered a forced one is screenOutcome. Both orientations are kept per screen of a VM.
+    // handled that request is reported separately. Both orientations are kept per VM screen.
     private ScreenMode screenMode = ScreenMode.FOLLOW_SYSTEM;
-    private ScreenMode.Outcome screenOutcome = ScreenMode.Outcome.FOLLOWING;
+    private final ConsoleRotationNotice rotationNotice =
+        new ConsoleRotationNotice(this, R.string.screen_request_ignored);
 
     // True while a finger is on the container in relative-pointer mode. This is the gate for
     // viewport follow: a cursor move from a REMOTE DESKTOP session is byte-identical to one the
@@ -1247,36 +1250,17 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         screenMode = mode;
         applyScreenOrientation();
         saveRotationState();
-        // An ignored request changes no configuration, so the answer is looked at after a while.
-        mainHandler.postDelayed(() -> checkScreenOutcome(true), 1000);
+        rotationNotice.requested(mode.request);
     }
 
     private void applyScreenOrientation() {
         setRequestedOrientation(screenMode.request);
-        checkScreenOutcome(false);
+        updateMotionPicture();
     }
 
     @Override
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        checkScreenOutcome(false);
-    }
-
-    /**
-     * How the system answered the Screen orientation (ScreenMode.Outcome); [tell] says a forced one
-     * it did not turn the display for. A display seen keeping its shape is remembered: a forced
-     * orientation that matches it later is only the device held that way, not held still.
-     */
-    private void checkScreenOutcome(boolean tell) {
-        var wm = getWindowManager();
-        var display = wm.getMaximumWindowMetrics().getBounds();
-        var window = wm.getCurrentWindowMetrics().getBounds();
-        screenOutcome = screenMode.outcome(display.width(), display.height(), window.width(),
-            window.height());
-        if (tell && screenOutcome == ScreenMode.Outcome.LETTERBOXED)
-            Toast.makeText(this, R.string.screen_letterboxed, Toast.LENGTH_LONG).show();
-        else if (tell && screenOutcome == ScreenMode.Outcome.IGNORED)
-            Toast.makeText(this, R.string.screen_request_ignored, Toast.LENGTH_LONG).show();
         updateMotionPicture();
     }
 
@@ -1493,6 +1477,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     @Override
     protected void onPause() {
+        rotationNotice.cancel();
         super.onPause();
         GamePerfHint.exitGameplay(this);
         SystemGestureGuard.exitDisplay();

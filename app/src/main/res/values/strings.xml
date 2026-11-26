@@ -1204,6 +1204,7 @@
     <string name="screen_follow_system">Follow the system (turns with the device unless the system\'s rotation lock is on)</string>
     <string name="screen_letterboxed">The system kept the screen as it is and shows the console in a window of that shape, with bars beside it</string>
     <string name="screen_request_ignored">The system ignored the orientation (large screens turn with the device only); turn the display to turn the guest instead</string>
+    <string name="vnc_screen_request_ignored">Android kept the VNC window in its current orientation.</string>
     <string name="display_rotation_unsupported">This VM\'s crosvm cannot turn the display; update it</string>
 
     <string name="vnc_op_mouse_move">Mouse Move</string>

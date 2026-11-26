@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright DroidVM contributors
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
-package cn.classfun.droidvm.ui.vm.display.nativedisplay.display;
+package cn.classfun.droidvm.ui.vm.display.base;
 
 import android.content.pm.ActivityInfo;
 
@@ -45,34 +45,31 @@ public enum ScreenMode {
         return ordinal >= 0 && ordinal < modes.length ? modes[ordinal] : FOLLOW_SYSTEM;
     }
 
-    /**
-     * How the system answered a forced orientation. Large screens may not turn the display for one
-     * app: Android 16 ignores the request of an app targeting API 36 or later on a display at least
-     * 600 dp across, and a vendor that keeps such a display still (ignoreOrientationRequest) gives an
-     * older app a window of the asked shape inside it, with bars beside it.
-     */
-    public enum Outcome {
-        /** Nothing forced: the console follows the system. */
-        FOLLOWING,
-        /** The display has the asked shape: it turned to it, or was held that way already. */
-        ROTATED,
-        /** The display kept its shape; the console's window has the asked one, with bars beside it. */
-        LETTERBOXED,
-        /** Neither has the asked shape: the request was ignored. */
-        IGNORED,
+    public static ScreenMode forRequest(int request) {
+        switch (request) {
+            case ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE:
+            case ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE:
+            case ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE:
+                return LANDSCAPE;
+            case ActivityInfo.SCREEN_ORIENTATION_PORTRAIT:
+            case ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT:
+            case ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT:
+                return PORTRAIT;
+            default:
+                return FOLLOW_SYSTEM;
+        }
     }
 
-    /**
-     * @param displayWidth the display's size as it is now turned (the maximum window metrics)
-     * @param windowWidth  the console's window (the current window metrics)
-     */
-    @NonNull
-    public Outcome outcome(int displayWidth, int displayHeight, int windowWidth, int windowHeight) {
-        if (this == FOLLOW_SYSTEM) return Outcome.FOLLOWING;
-        boolean landscape = this == LANDSCAPE;
-        if ((displayWidth > displayHeight) == landscape) return Outcome.ROTATED;
-        if ((windowWidth > windowHeight) == landscape) return Outcome.LETTERBOXED;
-        return Outcome.IGNORED;
-    }
+    enum Outcome { NO_NOTICE, LETTERBOXED, IGNORED }
 
+    Outcome outcome(int displayW, int displayH, int windowW, int windowH, boolean multiWindow) {
+        if (this == FOLLOW_SYSTEM || windowW <= 0 || windowH <= 0) return Outcome.NO_NOTICE;
+        int wanted = this == LANDSCAPE ? 1 : -1;
+        if (Integer.compare(windowW, windowH) != wanted) return Outcome.IGNORED;
+        // A split-screen or freeform window can simply have a different shape from its
+        // display. Its matching shape is not evidence that the OS has letterboxed it.
+        if (!multiWindow && displayW > 0 && displayH > 0 && Integer.compare(displayW, displayH) == -wanted)
+            return Outcome.LETTERBOXED;
+        return Outcome.NO_NOTICE;
+    }
 }
