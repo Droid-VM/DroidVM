@@ -31,9 +31,6 @@ import cn.classfun.droidvm.R;
  * request that still gets issued is answered with nothing.
  */
 final class KernelModuleWhyDialog {
-    /** Tallest the page gets before it scrolls, as a fraction of the screen. */
-    private static final float MAX_HEIGHT_FRACTION = 0.62f;
-
     private KernelModuleWhyDialog() {
     }
 
@@ -68,11 +65,6 @@ final class KernelModuleWhyDialog {
                 return true; // these pages have no links; never navigate away from the document
             }
         });
-
-        var lp = web.getLayoutParams();
-        lp.height = (int) (ctx.getResources().getDisplayMetrics().heightPixels
-            * MAX_HEIGHT_FRACTION);
-        web.setLayoutParams(lp);
 
         web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
 

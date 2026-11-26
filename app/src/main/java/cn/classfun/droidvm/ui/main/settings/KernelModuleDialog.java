@@ -95,7 +95,7 @@ public final class KernelModuleDialog extends DialogFragment {
             res.getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         var lp = window.getAttributes();
         lp.height = landscape
-            ? Math.round(res.getDisplayMetrics().heightPixels * LANDSCAPE_HEIGHT_FRACTION)
+            ? Math.round(ModuleDescriptionWebView.availableHeight(requireActivity()) * LANDSCAPE_HEIGHT_FRACTION)
             : WindowManager.LayoutParams.WRAP_CONTENT;
         window.setAttributes(lp);
     }
