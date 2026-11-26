@@ -80,6 +80,11 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
         store = new DiskStore();
         store.load(this);
         config = store.findById(diskId);
+        if (config == null) {
+            // A restored detail page can outlive its disk registration.
+            finish();
+            return;
+        }
         setupTabs();
     }
 
@@ -157,7 +162,7 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        reloadConfig();
+        if (!isFinishing()) reloadConfig();
     }
 
     public void reloadData() {
@@ -167,12 +172,14 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
     private void reloadConfig() {
         runOnPool(() -> {
             store.load(this);
-            config = store.findById(diskId);
+            var current = store.findById(diskId);
             runOnUiThread(() -> {
-                if (config == null) {
+                if (isFinishing() || isDestroyed()) return;
+                if (current == null) {
                     finish();
                     return;
                 }
+                config = current;
                 collapsingToolbar.setTitle(config.getName());
                 tabs.forEach(DiskInfoBaseTab::onConfigLoaded);
                 loadImageDetails();
@@ -220,7 +227,7 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
             final JSONArray chain = chainArray;
             final String raw = rawOutput;
             mainHandler.post(() -> {
-                if (isFinishing()) return;
+                if (isFinishing() || isDestroyed()) return;
                 imageInfo = info;
                 backingChain = chain;
                 snapshots = info != null ? info.optJSONArray("snapshots") : null;
