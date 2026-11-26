@@ -52,6 +52,7 @@ public final class DisplayPhysicalKeyboardView extends LinearLayout {
     }
 
     private static final int ROW_HEIGHT_DP = 40;
+    private static final int TABLET_ROW_HEIGHT_DP = 48;
     private static final float TEXT_SIZE_SP = 10f;
 
     private static final int KIND_NORMAL = 0;
@@ -219,10 +220,30 @@ public final class DisplayPhysicalKeyboardView extends LinearLayout {
         for (Key[] rowSpec : ROWS) addView(buildRow(context, rowSpec));
     }
 
+    private int rowHeightPx() {
+        var config = getResources().getConfiguration();
+        int dp = Math.min(config.screenWidthDp, config.screenHeightDp) >= 600
+            ? TABLET_ROW_HEIGHT_DP : ROW_HEIGHT_DP;
+        return Math.round(dp * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onConfigurationChanged(android.content.res.Configuration config) {
+        super.onConfigurationChanged(config);
+        int height = rowHeightPx();
+        for (int i = 0; i < getChildCount(); i++) {
+            View row = getChildAt(i);
+            var params = row.getLayoutParams();
+            if (params.height != height) {
+                params.height = height;
+                row.setLayoutParams(params);
+            }
+        }
+    }
+
     @NonNull
     private LinearLayout buildRow(@NonNull Context context, @NonNull Key[] rowSpec) {
-        int rowHeight = Math.round(
-            ROW_HEIGHT_DP * context.getResources().getDisplayMetrics().density);
+        int rowHeight = rowHeightPx();
         var row = new LinearLayout(context);
         row.setOrientation(HORIZONTAL);
         row.setBackgroundColor(context.getColor(R.color.extra_keys_background));
