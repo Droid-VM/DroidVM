@@ -4,5 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:fontFamily="monospace"
+    android:breakStrategy="simple"
+    android:hyphenationFrequency="none"
+    android:textDirection="ltr"
     android:paddingHorizontal="4dp"
     android:textSize="@dimen/log_line_size" />

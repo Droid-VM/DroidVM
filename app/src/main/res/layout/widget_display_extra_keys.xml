@@ -3,15 +3,16 @@
      fingers: Extra on top, then FNx, then the Main row used in system-IME mode (the laptop
      keyboard is a separate view docked below this one and supplies its own Main). -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     tools:orientation="vertical"
     tools:parentTag="android.widget.LinearLayout">
 
-    <LinearLayout
+    <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
         android:id="@+id/extra_zone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        app:minPaneWidth="336dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -112,13 +113,13 @@
                 tools:ignore="TouchTargetSizeCheck" />
         </LinearLayout>
 
-    </LinearLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
-    <LinearLayout
+    <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
         android:id="@+id/fnx_zone"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        app:minPaneWidth="336dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -218,7 +219,7 @@
                 tools:ignore="TouchTargetSizeCheck" />
         </LinearLayout>
 
-    </LinearLayout>
+    </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
     <!-- Main zone for system-IME mode: the keys a soft keyboard has no way to send, plus the
          zone toggles and a button to summon the IME again after the system dismissed it. -->
