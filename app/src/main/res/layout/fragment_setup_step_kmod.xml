@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <cn.classfun.droidvm.lib.ui.ReadableScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    app:readableMaxWidth="@dimen/wide_form_width">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -12,28 +14,49 @@
         android:paddingTop="32dp"
         android:paddingBottom="96dp">
 
-        <TextView
+        <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/kernel_module_title"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            app:minPaneWidth="300dp">
 
-        <!-- Text set in code: the string is HTML (contains the file-an-issue link). -->
-        <TextView
-            android:id="@+id/kmod_desc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:paddingHorizontal="24dp"
-            android:textSize="14sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-        <include
-            layout="@layout/partial_kernel_module_rows"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/kernel_module_title"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <!-- Text set in code: the string is HTML (contains the file-an-issue link). -->
+                <TextView
+                    android:id="@+id/kmod_desc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:paddingHorizontal="24dp"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
+
+                <include
+                    layout="@layout/partial_kernel_module_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+            </LinearLayout>
+        </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
 
     </LinearLayout>
 </cn.classfun.droidvm.lib.ui.ReadableScrollView>
