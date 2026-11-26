@@ -5,7 +5,7 @@ package cn.classfun.droidvm.lib.ui;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
-import android.graphics.Point;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -101,7 +101,8 @@ public final class MaterialMenu {
 
     public void showAtTouch(float x, float y) {
         int contentWidth = preparePopup();
-        popup.setDropDownGravity(Gravity.START);
+        // rawX and the anchor position are physical screen coordinates, including in RTL.
+        popup.setDropDownGravity(x == 0 ? Gravity.START : Gravity.LEFT);
         int[] loc = new int[2];
         anchor.getLocationOnScreen(loc);
         if (x != 0) {
@@ -109,7 +110,7 @@ public final class MaterialMenu {
             popup.setHorizontalOffset(offset);
         }
         if (y != 0) {
-            int offset = (int) y - loc[1];
+            int offset = (int) y - loc[1] - anchor.getHeight();
             popup.setVerticalOffset(offset);
         }
         showPopup();
@@ -120,25 +121,31 @@ public final class MaterialMenu {
         var hasIcons = items.stream().anyMatch(i -> i.icon != null);
         var adapter = new MenuAdapter(context, items, hasIcons);
         popup.setAdapter(adapter);
-        var size = measureContent(adapter);
+        Rect frame = new Rect();
+        anchor.getWindowVisibleDisplayFrame(frame);
+        int widthLimit = anchor.getRootView().getWidth();
+        if (frame.width() > 0 && widthLimit > 0) widthLimit = Math.min(widthLimit, frame.width());
+        if (widthLimit <= 0) widthLimit = Math.max(1, frame.width());
+        int width = Math.min(measureContentWidth(adapter), widthLimit);
         if (headerView != null) {
-            // Rendered above the list; grow the popup to fit it.
-            int spec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
-            headerView.measure(spec, spec);
-            size.x = Math.max(size.x, headerView.getMeasuredWidth());
-            size.y += headerView.getMeasuredHeight();
+            int atMost = View.MeasureSpec.makeMeasureSpec(widthLimit, View.MeasureSpec.AT_MOST);
+            int natural = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            headerView.measure(atMost, natural);
+            width = Math.max(width, headerView.getMeasuredWidth());
             popup.setPromptPosition(ListPopupWindow.POSITION_PROMPT_ABOVE);
             popup.setPromptView(headerView);
         }
-        popup.setContentWidth(size.x);
-        popup.setHeight(size.y);
         popup.setBackgroundDrawable(createMaterial3Background());
+        popup.setContentWidth(width);
+        // Let the platform measure the list in the available space above or below
+        // the anchor, including when the keyboard shortens the window.
+        popup.setHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
         popup.setOnItemClickListener((parent, view, position, id) -> {
             popup.dismiss();
             if (listener != null && position < items.size())
                 listener.onMenuItemClick(items.get(position).menuItem);
         });
-        return size.x;
+        return width;
     }
 
     private void showPopup() {
@@ -162,9 +169,8 @@ public final class MaterialMenu {
         return result;
     }
 
-    @NonNull
-    private Point measureContent(@NonNull BaseAdapter adapter) {
-        int maxWidth = 0, totalHeight = 0;
+    private int measureContentWidth(@NonNull BaseAdapter adapter) {
+        int maxWidth = 0;
         int widthSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         int heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
         var parent = anchor instanceof ViewGroup ?
@@ -173,16 +179,12 @@ public final class MaterialMenu {
             var view = adapter.getView(i, null, parent);
             view.measure(widthSpec, heightSpec);
             maxWidth = Math.max(maxWidth, view.getMeasuredWidth());
-            totalHeight += view.getMeasuredHeight();
         }
         float density = context.getResources().getDisplayMetrics().density;
         int minWidth = (int) (196 * density);
         int maxAllowed = (int) (280 * density);
         int hPad = (int) (16 * density);
-        int vPad = (int) (8 * density) * 2;
-        int width = Math.min(Math.max(maxWidth + hPad, minWidth), maxAllowed);
-        int height = totalHeight + vPad;
-        return new Point(width, height);
+        return Math.min(Math.max(maxWidth + hPad, minWidth), maxAllowed);
     }
 
     @NonNull
@@ -198,6 +200,8 @@ public final class MaterialMenu {
             int surfaceColor = ta.getColor(0, 0xFFFFFFFF);
             bg.setFillColor(ColorStateList.valueOf(surfaceColor));
         }
+        int verticalPadding = Math.round(8 * density);
+        bg.setPadding(0, verticalPadding, 0, verticalPadding);
         bg.setElevation(8 * density);
         return bg;
     }
@@ -205,9 +209,7 @@ public final class MaterialMenu {
     private void applyListViewStyle() {
         var listView = popup.getListView();
         if (listView == null) return;
-        float density = context.getResources().getDisplayMetrics().density;
-        int vertPad = (int) (8 * density);
-        listView.setPadding(0, vertPad, 0, vertPad);
+        listView.setPadding(0, 0, 0, 0);
         listView.setClipToPadding(false);
         listView.setDivider(null);
         listView.setDividerHeight(0);
