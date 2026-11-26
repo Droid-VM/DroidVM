@@ -20,7 +20,6 @@ import android.util.TypedValue;
 import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -473,7 +472,7 @@ public final class VMVncDisplayActivity extends BaseVncActivity {
                 }
                 // Re-request insets so the content padding (and thus the display area) updates in
                 // the same pass as the visibility changes.
-                ViewCompat.requestApplyInsets(findViewById(android.R.id.content));
+                ViewCompat.requestApplyInsets(findViewById(R.id.main));
             });
         chrome.setStateListener((mode, extraVisible, fnxVisible) -> prefs.edit()
             .putString(KEY_KEYBOARD_MODE, mode.name())
@@ -482,8 +481,8 @@ public final class VMVncDisplayActivity extends BaseVncActivity {
             .apply());
         chrome.applyInitial();
 
-        var content = (ViewGroup) findViewById(android.R.id.content);
-        ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+        View root = findViewById(R.id.main);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                 | WindowInsetsCompat.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
@@ -496,7 +495,7 @@ public final class VMVncDisplayActivity extends BaseVncActivity {
             v.setPadding(fullscreen ? 0 : sysBars.left, top, fullscreen ? 0 : sysBars.right, bottom);
             return insets;
         });
-        ViewCompat.requestApplyInsets(content);
+        ViewCompat.requestApplyInsets(root);
     }
 
     /**
