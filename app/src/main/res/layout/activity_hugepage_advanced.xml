@@ -12,7 +12,7 @@
     android:orientation="vertical"
     tools:context=".ui.hugepage.HugePageAdvancedActivity">
 
-    <com.google.android.material.appbar.MaterialToolbar
+    <cn.classfun.droidvm.lib.ui.WindowToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"

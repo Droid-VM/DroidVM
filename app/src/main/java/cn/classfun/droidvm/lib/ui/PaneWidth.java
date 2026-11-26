@@ -6,7 +6,9 @@ package cn.classfun.droidvm.lib.ui;
 /** Both panes must fit their controls, including at the user's chosen text size. */
 final class PaneWidth {
     static final int GUTTER_DP = 16;
-    static final int MIN_PANE_DP = 412;
+    // Two 376 dp forms and a 16 dp gap fit an 832 dp handheld after page padding.
+    // Increasing the system font still stacks them when labels need more space.
+    static final int MIN_PANE_DP = 376;
 
     private PaneWidth() {}
 

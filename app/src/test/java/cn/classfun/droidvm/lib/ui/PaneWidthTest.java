@@ -10,6 +10,13 @@ public final class PaneWidthTest {
         assertFalse(PaneWidth.fits(520, true, 1, PaneWidth.MIN_PANE_DP));
     }
 
+    @Test public void handheldFormsFitAfterInsetsButNotAtLargeText() {
+        float usable = 832 - 24 - 32;
+        assertTrue(PaneWidth.fits(usable, true, 1f, PaneWidth.MIN_PANE_DP));
+        assertFalse(PaneWidth.fits(usable, true, 1.3f, PaneWidth.MIN_PANE_DP));
+        assertFalse(PaneWidth.fits(usable, false, 1f, PaneWidth.MIN_PANE_DP));
+    }
+
     @Test public void largeTextCanReturnTheSameTabletToOneColumn() {
         assertTrue(PaneWidth.fits(1100, true, 1, PaneWidth.MIN_PANE_DP));
         assertFalse(PaneWidth.fits(1100, true, 1.5f, PaneWidth.MIN_PANE_DP));
