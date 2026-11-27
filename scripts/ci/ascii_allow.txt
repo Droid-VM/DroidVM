@@ -18,6 +18,7 @@ app/src/main/assets/descr/*.html
 
 # Localized data: repo-listing display names and language endonyms.
 app/src/main/assets/data/repo.yaml
+app/src/main/assets/data/images.yaml
 app/src/main/assets/data/languages.yaml
 
 # Documentation (prose; may name languages/tools in their own script).

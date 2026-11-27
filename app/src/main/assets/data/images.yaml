@@ -1,0 +1,23 @@
+# Offline entries from the DroidVM download index. Keep release filenames, sizes and
+# modification times in sync with the upstream files when refreshing these entries.
+images:
+  alpine:
+    name:
+      en: Alpine Linux
+      zh: Alpine Linux
+    url: https://dl-cdn.alpinelinux.org/alpine/
+    images:
+      - path: v3.23/releases/aarch64/alpine-virt-3.23.7-aarch64.iso
+        arch: aarch64
+        size: 94746624
+        mtime: 1792608956
+  debian-cd:
+    name:
+      en: Debian CDROM Image
+      zh: Debian 光盘镜像
+    url: https://cdimage.debian.org/debian-cd/
+    images:
+      - path: 13.8.0/arm64/iso-cd/debian-13.8.0-arm64-netinst.iso
+        arch: aarch64
+        size: 737456128
+        mtime: 1795261517
