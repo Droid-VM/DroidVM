@@ -17,6 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.api.Privacy;
+import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
 import cn.classfun.droidvm.ui.setup.base.BaseStepFragment;
 
@@ -44,6 +45,7 @@ public final class PrivacyStepFragment extends BaseStepFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         activity.hideFab();
+        ReadableWidth.attach(view, ReadableWidth.DEFAULT_MAX_DP);
         TextView tvContent = view.findViewById(R.id.tv_policy_content);
         MaterialButton btnDecline = view.findViewById(R.id.btn_decline);
         MaterialButton btnAccept = view.findViewById(R.id.btn_accept);
