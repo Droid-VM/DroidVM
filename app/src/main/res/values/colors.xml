@@ -4,7 +4,6 @@
     <color name="black">#FF000000</color>
 
     <color name="vnc_background">#FF333333</color>
-    <color name="vnc_status_bar_background">#FF1A1A1A</color>
     <color name="vnc_status_connected">#FF4CAF50</color>
     <color name="vnc_status_error">#FFFF5252</color>
     <color name="vnc_status_connecting">#FFFF9800</color>

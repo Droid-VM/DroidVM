@@ -161,7 +161,7 @@ public final class DisplayExtraKeysPanel extends LinearLayout {
         int color = getContext().getColor(
             active ? R.color.extra_key_text_active : R.color.extra_key_text);
         if (active) key.setBackgroundColor(getContext().getColor(R.color.extra_key_bg_active));
-        else key.setBackgroundResource(R.drawable.extra_key_bg);
+        else key.setBackgroundResource(R.drawable.display_key_bg);
         if (key instanceof Button) ((Button) key).setTextColor(color);
         else if (key instanceof ImageButton)
             ((ImageButton) key).setImageTintList(ColorStateList.valueOf(color));

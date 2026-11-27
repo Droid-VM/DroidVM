@@ -25,12 +25,12 @@
             android:id="@+id/status_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/vnc_status_bar_background"
+            android:background="@color/vnc_background"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingVertical="2dp"
-                android:minHeight="48dp">
+            android:minHeight="48dp">
 
             <View
                 android:id="@+id/status_indicator"
