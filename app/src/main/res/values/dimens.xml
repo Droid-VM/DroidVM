@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <dimen name="console_key_row_height">30dp</dimen>
     <dimen name="wide_form_width">1200dp</dimen>
     <dimen name="splash_progress_gap">32dp</dimen>
     <dimen name="splash_icon_size">128dp</dimen>

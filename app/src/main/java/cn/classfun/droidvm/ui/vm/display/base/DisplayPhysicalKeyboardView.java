@@ -51,8 +51,6 @@ public final class DisplayPhysicalKeyboardView extends LinearLayout {
         void onCloseKeyboard();
     }
 
-    private static final int ROW_HEIGHT_DP = 40;
-    private static final int TABLET_ROW_HEIGHT_DP = 48;
     private static final float TEXT_SIZE_SP = 10f;
 
     private static final int KIND_NORMAL = 0;
@@ -221,10 +219,7 @@ public final class DisplayPhysicalKeyboardView extends LinearLayout {
     }
 
     private int rowHeightPx() {
-        var config = getResources().getConfiguration();
-        int dp = Math.min(config.screenWidthDp, config.screenHeightDp) >= 600
-            ? TABLET_ROW_HEIGHT_DP : ROW_HEIGHT_DP;
-        return Math.round(dp * getResources().getDisplayMetrics().density);
+        return getResources().getDimensionPixelSize(R.dimen.console_key_row_height);
     }
 
     @Override

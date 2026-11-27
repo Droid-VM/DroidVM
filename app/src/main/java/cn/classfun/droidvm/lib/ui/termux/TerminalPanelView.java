@@ -206,7 +206,7 @@ public final class TerminalPanelView extends LinearLayout {
             button.setBackgroundColor(getContext().getColor(R.color.extra_key_bg_active));
             button.setTextColor(getContext().getColor(R.color.extra_key_text_active));
         } else {
-            button.setBackground(null);
+            button.setBackgroundResource(R.drawable.display_key_bg);
             button.setTextColor(getContext().getColor(R.color.extra_key_text));
         }
     }
