@@ -28,114 +28,118 @@
         android:title="@string/create_vm_category_screen_display"
         app:cc_expanded="true">
 
-        <LinearLayout
+        <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <!-- Size and rate are picked, not typed: every value either list offers is one the
-                 geometry validator accepts, and the two sizes that depend on the device are ones
-                 nobody could type without going to look them up. Anything else is still reachable
-                 through the last entry of either list, which opens a dialog that validates what it
-                 is given, so the only numbers that reach the config are checked ones. What is
-                 stored is unchanged: two sizes and a rate, as before. -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_screen_resolution"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="0dp"
+            android:layout_height="wrap_content">
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="2"
-                android:hint="@string/create_vm_display_resolution">
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-                <AutoCompleteTextView
-                    android:id="@+id/dd_screen_resolution"
-                    android:layout_width="match_parent"
+                <!-- Size and rate are picked, not typed: every value either list offers is one the
+                     geometry validator accepts, and the two sizes that depend on the device are ones
+                     nobody could type without going to look them up. Anything else is still reachable
+                     through the last entry of either list, which opens a dialog that validates what it
+                     is given, so the only numbers that reach the config are checked ones. What is
+                     stored is unchanged: two sizes and a rate, as before. -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_screen_resolution"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:inputType="none"
-                    tools:ignore="LabelFor,SpeakableTextPresentCheck,VisualLintTextFieldSize" />
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="2"
+                    android:hint="@string/create_vm_display_resolution">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <AutoCompleteTextView
+                        android:id="@+id/dd_screen_resolution"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="false"
+                        android:inputType="none"
+                        tools:ignore="LabelFor,SpeakableTextPresentCheck,VisualLintTextFieldSize" />
 
-            <!-- One field for both screens, hinted by ScreenBindingRow: the mode's refresh rate on
-                 virtio-gpu, the poll rate on the framebuffer. They are different numbers about
-                 different things, but a screen has exactly one of them, so there is one field. -->
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_screen_rate"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="0dp"
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- One field for both screens, hinted by ScreenBindingRow: the mode's refresh rate on
+                     virtio-gpu, the poll rate on the framebuffer. They are different numbers about
+                     different things, but a screen has exactly one of them, so there is one field. -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_screen_rate"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:hint="@string/create_vm_display_refresh_rate">
+
+                    <AutoCompleteTextView
+                        android:id="@+id/dd_screen_rate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:focusable="false"
+                        android:inputType="none"
+                        tools:ignore="LabelFor,SpeakableTextPresentCheck,VisualLintTextFieldSize" />
+
+                </com.google.android.material.textfield.TextInputLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/screen_dpi_options"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:hint="@string/create_vm_display_refresh_rate">
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="8dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-                <AutoCompleteTextView
-                    android:id="@+id/dd_screen_rate"
-                    android:layout_width="match_parent"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_screen_dpi_h"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:focusable="false"
-                    android:inputType="none"
-                    tools:ignore="LabelFor,SpeakableTextPresentCheck,VisualLintTextFieldSize" />
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:hint="@string/create_vm_display_dpi_h">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_screen_dpi_h"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="160"
+                        tools:ignore="HardcodedText,VisualLintTextFieldSize" />
 
-        </LinearLayout>
+                </com.google.android.material.textfield.TextInputLayout>
 
-        <LinearLayout
-            android:id="@+id/screen_dpi_options"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_screen_dpi_h"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:hint="@string/create_vm_display_dpi_h">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_screen_dpi_h"
-                    android:layout_width="match_parent"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/til_screen_dpi_v"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:text="160"
-                    tools:ignore="HardcodedText,VisualLintTextFieldSize" />
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:hint="@string/create_vm_display_dpi_v">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/et_screen_dpi_v"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="160"
+                        tools:ignore="HardcodedText,VisualLintTextFieldSize" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/til_screen_dpi_v"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:layout_weight="1"
-                android:hint="@string/create_vm_display_dpi_v">
+                </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_screen_dpi_v"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:text="160"
-                    tools:ignore="HardcodedText,VisualLintTextFieldSize" />
-
-            </com.google.android.material.textfield.TextInputLayout>
-
-        </LinearLayout>
+            </LinearLayout>
+        </cn.classfun.droidvm.lib.ui.AdaptiveFormRows>
 
     </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
@@ -145,33 +149,37 @@
         android:title="@string/create_vm_category_screen_export"
         app:cc_expanded="true">
 
-        <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
-            android:id="@+id/choose_screen_exporter"
+        <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:icon="@drawable/ic_export_to"
-            android:text="@string/create_vm_screen_exporter" />
+            android:layout_height="wrap_content">
+            <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
+                android:id="@+id/choose_screen_exporter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:icon="@drawable/ic_export_to"
+                android:text="@string/create_vm_screen_exporter" />
 
-        <!-- A ceiling, never a request: the transport is negotiated on the edge between this
-             screen and its exporter, so the only setting that is always honourable is one that
-             restricts downward. The subtitle has to say so, because "choose GPU copy" is a promise
-             the source may be unable to keep and the failure would be a silent downgrade.
-             The rungs themselves depend on both ends, so ScreenBindingRow rebuilds the menu when
-             the exporter above changes. -->
-        <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
-            android:id="@+id/choose_screen_transport"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:icon="@drawable/ic_connection"
-            android:text="@string/create_vm_screen_transport" />
+            <!-- A ceiling, never a request: the transport is negotiated on the edge between this
+                 screen and its exporter, so the only setting that is always honourable is one that
+                 restricts downward. The subtitle has to say so, because "choose GPU copy" is a promise
+                 the source may be unable to keep and the failure would be a silent downgrade.
+                 The rungs themselves depend on both ends, so ScreenBindingRow rebuilds the menu when
+                 the exporter above changes. -->
+            <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
+                android:id="@+id/choose_screen_transport"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:icon="@drawable/ic_connection"
+                android:text="@string/create_vm_screen_transport" />
 
-        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
-            android:id="@+id/sw_screen_input_enabled"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:checked="true"
-            android:icon="@drawable/ic_touchscreen"
-            android:text="@string/create_vm_screen_input_enabled" />
+            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                android:id="@+id/sw_screen_input_enabled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                android:icon="@drawable/ic_touchscreen"
+                android:text="@string/create_vm_screen_input_enabled" />
+        </cn.classfun.droidvm.lib.ui.AdaptiveFormRows>
 
         <LinearLayout
             android:id="@+id/screen_vnc_options"
@@ -352,41 +360,45 @@
 
                 </LinearLayout>
 
-                <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
-                    android:id="@+id/sw_screen_webrtc_h265"
+                <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:icon="@drawable/ic_monitor"
-                    android:text="@string/create_vm_webrtc_h265" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_screen_webrtc_bitrate"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginEnd="16dp"
-                    android:layout_marginBottom="8dp"
-                    android:hint="@string/create_vm_webrtc_bitrate"
-                    app:helperText="@string/create_vm_webrtc_bitrate_hint">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_screen_webrtc_bitrate"
+                    android:layout_height="wrap_content">
+                    <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                        android:id="@+id/sw_screen_webrtc_h265"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        tools:ignore="VisualLintTextFieldSize" />
-                </com.google.android.material.textfield.TextInputLayout>
+                        android:checked="true"
+                        android:icon="@drawable/ic_monitor"
+                        android:text="@string/create_vm_webrtc_h265" />
 
-                <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
-                    android:id="@+id/sw_screen_webrtc_adapt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    android:icon="@drawable/ic_speedometer"
-                    android:text="@string/create_vm_webrtc_adapt" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_screen_webrtc_bitrate"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:hint="@string/create_vm_webrtc_bitrate"
+                        app:helperText="@string/create_vm_webrtc_bitrate_hint">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_screen_webrtc_bitrate"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            tools:ignore="VisualLintTextFieldSize" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                        android:id="@+id/sw_screen_webrtc_adapt"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:icon="@drawable/ic_speedometer"
+                        android:text="@string/create_vm_webrtc_adapt" />
+                </cn.classfun.droidvm.lib.ui.AdaptiveFormRows>
 
             </LinearLayout>
 
