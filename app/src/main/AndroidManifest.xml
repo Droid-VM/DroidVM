@@ -39,6 +39,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
         tools:ignore="ForegroundServicesPolicy" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- virtio-snd keeps playing while the app is in the background, which Android 17 allows
+     only for a uid holding the foreground-audio capability. Same reason as CAMERA and
+     LOCATION above: crosvm is invisible to ActivityManager, so the app's uid is the only
+     one that can carry it. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <!-- ExternalOutputService: a VM's screen kept on an external display while the app is not in
          front, a use none of the other foreground service types describes. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -304,7 +309,7 @@
         <service
             android:name=".lib.peripheral.PeripheralForegroundService"
             android:exported="false"
-            android:foregroundServiceType="camera|location" />
+            android:foregroundServiceType="camera|location|mediaPlayback" />
 
         <!-- Holds a VM screen's picture on an external display (a Presentation on the service's
              window context), so it outlives the console activity. -->
