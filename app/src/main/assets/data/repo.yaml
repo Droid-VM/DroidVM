@@ -169,6 +169,7 @@ mirrors:
       ubuntu-ports: ubuntu-ports/
       ubuntu-cdimage: ubuntu-cdimage/
       ubuntu-releases: ubuntu-releases/
+      ubuntu-cloud-images: ubuntu-cloud-images/
       debian: debian/
       debian-cd: debian-cd/
       fedora: fedora/
@@ -196,6 +197,7 @@ mirrors:
       ubuntu-ports: ubuntu-ports/
       ubuntu-cdimage: ubuntu-cdimage/
       ubuntu-releases: ubuntu-releases/
+      ubuntu-cloud-images: ubuntu-cloud-images/
       debian: debian/
       debian-cd: debian-cd/
       fedora: fedora/
@@ -266,6 +268,7 @@ mirrors:
       ubuntu-ports: ubuntu-ports/
       ubuntu-cdimage: ubuntu-cdimage/
       ubuntu-releases: ubuntu-releases/
+      ubuntu-cloud-images: ubuntu-cloud-images/
       debian: debian/
       debian-cd: debian-cd/
       fedora: fedora/
@@ -295,6 +298,7 @@ mirrors:
       ubuntu-ports: ubuntu-ports/
       ubuntu-cdimage: ubuntu-cdimage/
       ubuntu-releases: ubuntu-releases/
+      ubuntu-cloud-images: ubuntu-cloud-images/
       debian: debian/
       debian-cd: debian-cd/
       fedora: fedora/

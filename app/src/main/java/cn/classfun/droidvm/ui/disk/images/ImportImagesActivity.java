@@ -104,7 +104,13 @@ public final class ImportImagesActivity extends AppCompatActivity {
     }
 
     private void initialize() {
-        repos = Repos.load(this);
+        // The bundled list is local and fast; the API copy needs the network, so it can't load on
+        // the main thread (NetworkOnMainThreadException would silently drop every online mirror).
+        repos = Repos.loadYAML(this);
+        runOnPool(() -> {
+            var fresh = Repos.load(this);
+            if (fresh != null) runOnUiThread(() -> onReposLoaded(fresh));
+        });
         collapsingToolbar.setTitle(getString(R.string.images_title));
         toolbar.setNavigationOnClickListener(v -> confirmExit());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -209,6 +215,17 @@ public final class ImportImagesActivity extends AppCompatActivity {
         cardSelected.setVisibility(VISIBLE);
         showMirrorSection(fi);
         showOutputSection(fi);
+    }
+
+    private void onReposLoaded(@NonNull Repos fresh) {
+        if (isFinishing() || isDestroyed()) return;
+        repos = fresh;
+        if (selectedImage == null || isDownloading) return;
+        var keep = getSelectedMirrorKey();
+        showMirrorSection(selectedImage);
+        for (int i = 0; i < mirrorKeys.length; i++)
+            if (mirrorKeys[i].equals(keep)) dropdownMirror.setText(mirrorLabels[i]);
+        updateInfoCard();
     }
 
     private void showMirrorSection(@NonNull FlatImage fi) {
