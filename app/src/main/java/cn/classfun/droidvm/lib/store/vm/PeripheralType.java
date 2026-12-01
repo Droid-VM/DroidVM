@@ -24,8 +24,14 @@ import cn.classfun.droidvm.lib.store.enums.StringEnum;
  * and the command line the same shape.</p>
  */
 public enum PeripheralType implements StringEnum {
-    /** virtio-snd, one PCM direction per device. Served by an unprivileged vhost-user helper. */
-    VIRTIO_SOUND(R.string.edit_vm_peripheral_type_virtio_sound, R.drawable.ic_speaker, true, false, ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE),
+    /**
+     * virtio-snd, one PCM direction per device. Served by an unprivileged vhost-user helper.
+     *
+     * <p>Carries {@code mediaPlayback}: the snd backend is re-exec'd under the app's uid, and
+     * Android 17 mutes playback from an app-uid process that does not hold the platform's
+     * foreground-audio capability once the app is in the background.</p>
+     */
+    VIRTIO_SOUND(R.string.edit_vm_peripheral_type_virtio_sound, R.drawable.ic_speaker, true, false, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK),
     /**
      * Intel HD Audio codec: one card, playback and capture together. Present so the model is
      * honest about what a guest could have -- Windows has an in-box driver for it, which
