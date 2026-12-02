@@ -74,6 +74,19 @@
         <item name="backgroundTint">@null</item>
     </style>
 
+    <!-- A display console's keycap: ExtraKey's row geometry with a flat, see-through face, so a
+         key reads as part of the panel instead of a raised chip. The serial console's strips keep
+         ExtraKey itself; the two surfaces are meant to look different. -->
+    <style name="DisplayKey" parent="@style/ExtraKey">
+        <item name="android:layout_margin">0dp</item>
+        <item name="android:background">@drawable/extra_key_bg</item>
+    </style>
+
+    <style name="DisplayKeyIcon" parent="@style/ExtraKeyIcon">
+        <item name="android:layout_margin">0dp</item>
+        <item name="android:background">@drawable/extra_key_bg</item>
+    </style>
+
     <style name="TouchpadButton" parent="Widget.Material3.Button.TextButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
