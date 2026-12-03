@@ -263,7 +263,7 @@ public final class DisplayPhysicalKeyboardView extends LinearLayout {
             view = img;
         } else {
             // Same visual as the extra-keys strip; denser text since these rows fit up to 14 keys.
-            var btn = new Button(context, null, 0, R.style.ExtraKey);
+            var btn = new Button(context, null, 0, R.style.DisplayKey);
             btn.setText(key.label);
             btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SIZE_SP);
             if (!key.label.equals(key.shiftLabel)) shiftableKeys.put(btn, key);
