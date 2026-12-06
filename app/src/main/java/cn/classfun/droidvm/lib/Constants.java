@@ -13,7 +13,27 @@ import cn.classfun.droidvm.BuildConfig;
 @SuppressLint("SdCardPath")
 public final class Constants {
     public static final String APEX_VIRT_PATH = "/apex/com.android.virt";
-    public static final String DATA_DIR = fmt("/data/data/%s", BuildConfig.APPLICATION_ID);
+    /**
+     * Absolute path of this app's private data directory.
+     *
+     * <p>This is NOT a hardcoded {@code /data/data/<package>}: that is only valid
+     * for the owner user (user 0). When DroidVM is installed in a work profile or
+     * any other secondary user (Island, Shelter, ...) the real directory is
+     * {@code /data/user/<userId>/<package>}, and {@code /data/data} inside the
+     * app's own mount namespace need not even contain the package.
+     *
+     * <p>Resolved by {@link DataDir#init(Context)} from {@link Context#getDataDir()}
+     * in {@code Application.attachBaseContext()}, which runs before any code in
+     * this app and therefore before this class is initialised. The fallback below
+     * only applies when there is no Application at all (plain JVM unit tests),
+     * where the owner user is the correct assumption.
+     */
+    public static final String DATA_DIR = resolvedDataDir();
+
+    private static String resolvedDataDir() {
+        var resolved = DataDir.peek();
+        return resolved != null ? resolved : fmt("/data/data/%s", BuildConfig.APPLICATION_ID);
+    }
     public static final String PATH_MICRODROID_KERNEL = pathJoin(APEX_VIRT_PATH, "/etc/fs/microdroid_kernel");
     public static final String PATH_MICRODROID_INITRD = pathJoin(APEX_VIRT_PATH, "/etc/microdroid_initrd_normal.img");
     public static final String PATH_MICRODROID_INITRD_DEBUG = pathJoin(APEX_VIRT_PATH, "/etc/microdroid_initrd_debuggable.img");

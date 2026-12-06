@@ -10,10 +10,34 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
-#define DROIDVM_DATA_PATH      "/data/data/cn.classfun.droidvm"
-#define DROIDVM_RUN_PATH       DROIDVM_DATA_PATH "/run"
-#define DROIDVM_TOKEN_FILE     DROIDVM_RUN_PATH "/droidvmd-token.txt"
-#define DROIDVM_PORT_FILE      DROIDVM_RUN_PATH "/droidvmd-port.txt"
+/*
+ * Discovery files live in the app's private data directory.
+ *
+ * "/data/data/<pkg>" is only correct for the owner user: in a work profile or
+ * any other secondary user the real directory is "/data/user/<userId>/<pkg>",
+ * and /data/data inside this process' mount namespace need not contain the
+ * package at all. The console runs from the APK shell, usually under su, so it
+ * cannot ask the framework. The app therefore passes the directory it resolved
+ * from Context.getDataDir() in DROIDVM_DATA_DIR; the literal below stays as the
+ * fallback for a manually started binary, where the owner user still holds.
+ */
+#define DROIDVM_DATA_PATH_DEFAULT "/data/data/cn.classfun.droidvm"
+
+static std::string data_path_cache;
+
+static const std::string &data_path() {
+    if (!data_path_cache.empty()) return data_path_cache;
+    const char *env = getenv("DROIDVM_DATA_DIR");
+    data_path_cache = (env && env[0]) ? std::string(env) : std::string(DROIDVM_DATA_PATH_DEFAULT);
+    // Tolerate a trailing slash so the joined paths never contain "//".
+    while (data_path_cache.size() > 1 && data_path_cache.back() == '/')
+        data_path_cache.pop_back();
+    return data_path_cache;
+}
+
+#define DROIDVM_RUN_PATH       "/run"
+#define DROIDVM_TOKEN_FILE     "/droidvmd-token.txt"
+#define DROIDVM_PORT_FILE      "/droidvmd-port.txt"
 
 void IPCClient::read_exact(void *buf, size_t n) {
     auto *p = static_cast<uint8_t *>(buf);
@@ -98,9 +122,10 @@ std::string IPCClient::generate_uuid() {
 }
 
 std::string IPCClient::read_token() {
-    FILE *f = fopen(DROIDVM_TOKEN_FILE, "r");
+    const auto path = data_path() + DROIDVM_RUN_PATH + DROIDVM_TOKEN_FILE;
+    FILE *f = fopen(path.c_str(), "r");
     if (!f) {
-        fprintf(stderr, "Failed to read token file: %s\n", DROIDVM_TOKEN_FILE);
+        fprintf(stderr, "Failed to read token file: %s\n", path.c_str());
         exit(1);
     }
     char buf[64] = {};
@@ -125,9 +150,10 @@ bool IPCClient::authenticate() {
 }
 
 int IPCClient::read_port() {
-    FILE *f = fopen(DROIDVM_PORT_FILE, "r");
+    const auto path = data_path() + DROIDVM_RUN_PATH + DROIDVM_PORT_FILE;
+    FILE *f = fopen(path.c_str(), "r");
     if (!f) {
-        fprintf(stderr, "Failed to read port file: %s\n", DROIDVM_PORT_FILE);
+        fprintf(stderr, "Failed to read port file: %s\n", path.c_str());
         exit(1);
     }
     char buf[16] = {};

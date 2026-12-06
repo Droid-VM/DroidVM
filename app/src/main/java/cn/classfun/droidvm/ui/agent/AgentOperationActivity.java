@@ -5,6 +5,7 @@ package cn.classfun.droidvm.ui.agent;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
+import static cn.classfun.droidvm.lib.Constants.DATA_DIR;
 import static cn.classfun.droidvm.lib.utils.AssetUtils.getAssetBinaryPath;
 import static cn.classfun.droidvm.lib.utils.FileUtils.findExecute;
 import static cn.classfun.droidvm.lib.utils.ProcessUtils.SIGHUP;
@@ -224,6 +225,9 @@ public final class AgentOperationActivity extends AppCompatActivity
             "TERM=xterm-256color",
             "PATH=/system/bin",
             fmt("HOME=%s", cwd),
+            // The console runs under su, whose /data/data may not contain this
+            // package at all (work profile). Tell it where the run/ files are.
+            fmt("DROIDVM_DATA_DIR=%s", DATA_DIR),
         };
         terminalSession = new TerminalSession(shell, cwd, args, env, null, sessionClient);
         terminalPanel.attachSession(terminalSession);
