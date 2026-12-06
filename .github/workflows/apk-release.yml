@@ -1,0 +1,90 @@
+name: APK release
+
+# Builds the debug APK and attaches it to a GitHub Release.
+#
+# Workflow artifacts on this account are over quota ("Artifact storage quota
+# has been hit"), so the APK is published as a release asset instead: release
+# assets on a public repository are not subject to the Actions artifact quota,
+# and the URL stays stable for `adb install` / re-download.
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      DROIDVM_PREBUILT_COMPRESSION_LEVEL: "9"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          # 34.0.0 is the aidl droidvmd needs.
+          packages: build-tools;36.0.0 build-tools;34.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: webui/.node-version
+          cache: npm
+          cache-dependency-path: webui/package-lock.json
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Collect APK
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' | head -1)"
+          test -n "$APK"
+          cp "$APK" out/droidvm-debug.apk
+          ls -l out
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="apk-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" out/droidvm-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "DroidVM debug APK (per-user data dir fix)" \
+            --notes "Built from ${GITHUB_SHA}.
+
+          Fix: resolve the app data dir per user instead of hardcoding
+          /data/data/<pkg>, so the daemon and its run/ files work when the app
+          is installed in a work profile / secondary user (Island, Shelter).
+          " \
+            --latest
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            --jq '.assets[].name'
