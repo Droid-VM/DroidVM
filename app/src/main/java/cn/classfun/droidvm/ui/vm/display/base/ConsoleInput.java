@@ -28,6 +28,7 @@ import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.display.INativeDisplayRootService;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.ui.vm.display.nativedisplay.input.DirectInputSink;
+import cn.classfun.droidvm.ui.vm.display.nativedisplay.input.EvdevEncoder;
 import cn.classfun.droidvm.ui.vm.display.nativedisplay.input.InputForwarder;
 import cn.classfun.droidvm.ui.vm.display.nativedisplay.input.TrackpadEncoder;
 
@@ -122,10 +123,13 @@ public final class ConsoleInput {
      */
     @NonNull
     public InputForwarder newForwarder() {
+        float density = context.getResources().getDisplayMetrics().density;
+        float touchHoldSlopPx = Math.max(EvdevEncoder.DEFAULT_TOUCH_HOLD_SLOP_PX,
+            EvdevEncoder.TOUCH_HOLD_SLOP_DP * (density > 0f ? density : 1f));
         var created = new InputForwarder((channel, data) -> {
             var sink = direct;
             return sink != null ? sink.write(channel, data) : sendToDaemon(channel, data);
-        }, TrackpadEncoder.sideUnits(context));
+        }, TrackpadEncoder.sideUnits(context), touchHoldSlopPx);
         created.setInputMode(mode);
         forwarder = created;
         return created;
