@@ -24,9 +24,10 @@ import androidx.annotation.NonNull;
  *       drag with no leading click, libinput-style. TABLET: press is committed as a left-button-down
  *       at the absolute position after a short defer window (so a second finger can still turn it
  *       into a right-click), then drag draws; quick tap = left click.</li>
- *   <li>Two fingers -- a quick second-finger tap (contact count 1-&gt;2-&gt;1 where finger 2's press
- *       time &lt; threshold and it barely moved) = right click, positioned at finger 1 (tablet).
- *       Two fingers panning together = scroll-wheel notches.</li>
+ *   <li>Two fingers -- a quick two-finger tap (contact count 1-&gt;2-&gt;1 where the two-finger
+ *       duration &lt; threshold and the midpoint barely moved, regardless of which finger lifts
+ *       first) = right click, positioned at finger 1 (tablet). Two fingers panning together =
+ *       scroll-wheel notches.</li>
  *   <li>Three fingers -- local display zoom/pan: emitted as view-space transform deltas, applied to
  *       the display view only, never sent to the guest.</li>
  * </ul>
@@ -71,7 +72,8 @@ public final class PointerGestureTranslator {
     }
 
     private static final long TAP_MS = 250;            // max press duration for a tap
-    private static final long RIGHT_TAP_MS = 300;      // max finger-2 press duration for right click
+    private static final long DOUBLE_TAP_MS = 400;     // max gap for tablet double-tap snap
+    private static final long RIGHT_TAP_MS = 350;      // max two-finger hold duration for right click
     // Mouse tap-and-drag window (libinput-style): after a tap the left button is held DOWN, and its
     // release is deferred this long. A finger returning within the window continues the SAME press
     // -- moving it drags (one clean press, no leading click); a second quick tap becomes a
@@ -79,7 +81,10 @@ public final class PointerGestureTranslator {
     // immediate; the tradeoff is the tap-drag re-touch must be quick.
     private static final long TAP_DRAG_MS = 100;
     private static final long TABLET_DEFER_MS = 60;    // tablet: defer left-down so 2nd finger can veto
-    private static final float TAP_SLOP = 18f;         // view px of travel before a press is a drag
+    private static final float TAP_SLOP_MIN_PX = 18f;  // min view px of travel before a press is a drag
+    private static final float TAP_SLOP_DP = 8f;       // single-finger tap slop in dp
+    private static final float TWO_TAP_SLOP_MIN_PX = 24f; // min view px before a 2-finger tap becomes scroll
+    private static final float TWO_TAP_SLOP_DP = 16f;  // two-finger tap slop in dp
     private static final float SCROLL_NOTCH_PX = 64f;  // view px of two-finger pan per wheel notch
 
     // TAP_WAIT: mouse tap done, left button held, waiting out the tap-drag window for a return
@@ -90,11 +95,13 @@ public final class PointerGestureTranslator {
 
     private final Handler handler;
     private final Listener listener;
+    private final float tapSlop;
+    private final float twoTapSlop;
     private boolean absolute; // tablet=true, mouse=false
 
     private State state = State.IDLE;
     // display rect + surface->guest scale, refreshed on every event so layout changes are picked up
-    private final RectF dispRect = new RectF(0, 0, 1, 1);
+    private float dispLeft = 0f, dispTop = 0f, dispRight = 1f, dispBottom = 1f;
     private float guestW = 1f, guestH = 1f;
     private float scaleX = 1f, scaleY = 1f;
 
@@ -104,12 +111,17 @@ public final class PointerGestureTranslator {
     // Finger 1 went down inside the display rect: TABLET coordinate ops (press/tap/drag,
     // right-click anchor, scroll anchor) are only valid then. Irrelevant in MOUSE mode.
     private boolean f1InDisplay;
+    // Last TABLET quick tap, so a quick second tap nearby snaps to the exact same position and
+    // hits the guest's double-click box cleanly.
+    private long lastTabletTapTime = -1;
+    private float lastTabletTapX, lastTabletTapY;
 
     private int finger2Id = -1;
     private float f2DownX, f2DownY;
     private long f2DownTime;
     private boolean twoMoved;
     private float scrollAccumV, scrollAccumH;
+    private float twoDownMidX, twoDownMidY;
     private float twoLastMidX, twoLastMidY;
 
     private float threeLastCx, threeLastCy, threeLastSpread;
@@ -118,8 +130,60 @@ public final class PointerGestureTranslator {
     private final Runnable tapRelease = this::commitTapRelease;
 
     public PointerGestureTranslator(@NonNull Handler handler, @NonNull Listener listener) {
+        this(handler, listener, 1f);
+    }
+
+    public PointerGestureTranslator(@NonNull Handler handler, @NonNull Listener listener,
+                                    float density) {
         this.handler = handler;
         this.listener = listener;
+        float d = density > 0f ? density : 1f;
+        this.tapSlop = Math.max(TAP_SLOP_MIN_PX, TAP_SLOP_DP * d);
+        this.twoTapSlop = Math.max(TWO_TAP_SLOP_MIN_PX, TWO_TAP_SLOP_DP * d);
+    }
+
+    /** Plain-Java snapshot of a MotionEvent so JVM tests can drive the state machine directly. */
+    static final class PointerSnapshot {
+        final int actionMasked;
+        final int actionIndex;
+        final int[] ids;
+        final float[] xs;
+        final float[] ys;
+        final long eventTime;
+
+        PointerSnapshot(int actionMasked, int actionIndex, @NonNull int[] ids,
+                        @NonNull float[] xs, @NonNull float[] ys, long eventTime) {
+            this.actionMasked = actionMasked;
+            this.actionIndex = actionIndex;
+            this.ids = ids;
+            this.xs = xs;
+            this.ys = ys;
+            this.eventTime = eventTime;
+        }
+
+        int pointerCount() {
+            return ids.length;
+        }
+
+        int findPointerIndex(int pointerId) {
+            for (int i = 0; i < ids.length; i++)
+                if (ids[i] == pointerId) return i;
+            return -1;
+        }
+
+        static PointerSnapshot from(@NonNull MotionEvent ev) {
+            int count = ev.getPointerCount();
+            var ids = new int[count];
+            var xs = new float[count];
+            var ys = new float[count];
+            for (int i = 0; i < count; i++) {
+                ids[i] = ev.getPointerId(i);
+                xs[i] = ev.getX(i);
+                ys[i] = ev.getY(i);
+            }
+            return new PointerSnapshot(ev.getActionMasked(), ev.getActionIndex(),
+                ids, xs, ys, ev.getEventTime());
+        }
     }
 
     /** Switch between TABLET (absolute) and MOUSE (relative) semantics. Resets in-flight state. */
@@ -137,6 +201,7 @@ public final class PointerGestureTranslator {
         state = State.IDLE;
         finger1Id = -1;
         finger2Id = -1;
+        lastTabletTapTime = -1;
     }
 
     /**
@@ -150,13 +215,28 @@ public final class PointerGestureTranslator {
      */
     public boolean onTouchEvent(@NonNull MotionEvent ev, @NonNull RectF displayRect,
                                 float guestWidth, float guestHeight) {
-        if (displayRect.width() <= 0f || displayRect.height() <= 0f) return false;
-        dispRect.set(displayRect);
+        if (!setViewport(displayRect.left, displayRect.top, displayRect.right, displayRect.bottom,
+            guestWidth, guestHeight)) return false;
+        return onPointerEvent(PointerSnapshot.from(ev));
+    }
+
+    boolean setViewport(float left, float top, float right, float bottom,
+                        float guestWidth, float guestHeight) {
+        float w = right - left, h = bottom - top;
+        if (w <= 0f || h <= 0f) return false;
+        dispLeft = left;
+        dispTop = top;
+        dispRight = right;
+        dispBottom = bottom;
         guestW = guestWidth;
         guestH = guestHeight;
-        scaleX = guestWidth / displayRect.width();
-        scaleY = guestHeight / displayRect.height();
-        switch (ev.getActionMasked()) {
+        scaleX = guestWidth / w;
+        scaleY = guestHeight / h;
+        return true;
+    }
+
+    boolean onPointerEvent(@NonNull PointerSnapshot ev) {
+        switch (ev.actionMasked) {
             case MotionEvent.ACTION_DOWN:
                 onFirstDown(ev);
                 return true;
@@ -182,11 +262,19 @@ public final class PointerGestureTranslator {
 
     /** Maps a gesture-surface coordinate to guest px, clamped to the guest bounds. */
     private float guestX(float x) {
-        return Math.max(0f, Math.min((x - dispRect.left) * scaleX, guestW - 1f));
+        return Math.max(0f, Math.min((x - dispLeft) * scaleX, guestW - 1f));
     }
 
     private float guestY(float y) {
-        return Math.max(0f, Math.min((y - dispRect.top) * scaleY, guestH - 1f));
+        return Math.max(0f, Math.min((y - dispTop) * scaleY, guestH - 1f));
+    }
+
+    private boolean inDisplay(float x, float y) {
+        return x >= dispLeft && x < dispRight && y >= dispTop && y < dispBottom;
+    }
+
+    private static boolean movedPast(float dx, float dy, float slop) {
+        return dx * dx + dy * dy > slop * slop;
     }
 
     /** Whether TABLET coordinate ops are valid for this gesture (always true for MOUSE). */
@@ -194,11 +282,11 @@ public final class PointerGestureTranslator {
         return !absolute || f1InDisplay;
     }
 
-    private void onFirstDown(MotionEvent ev) {
-        finger1Id = ev.getPointerId(0);
-        f1DownX = f1LastX = ev.getX(0);
-        f1DownY = f1LastY = ev.getY(0);
-        f1DownTime = ev.getEventTime();
+    private void onFirstDown(PointerSnapshot ev) {
+        finger1Id = ev.ids[0];
+        f1DownX = f1LastX = ev.xs[0];
+        f1DownY = f1LastY = ev.ys[0];
+        f1DownTime = ev.eventTime;
         // Mouse: a finger returning while the previous tap's release is still deferred continues
         // the SAME held press. Moving it becomes a drag (no leading click); a quick lift is the
         // second half of a double-click. See onLastUp/onMove for the split.
@@ -207,7 +295,17 @@ public final class PointerGestureTranslator {
             state = State.DRAG_HELD;
             return;
         }
-        f1InDisplay = dispRect.contains(f1DownX, f1DownY);
+        f1InDisplay = inDisplay(f1DownX, f1DownY);
+        if (absolute && f1InDisplay && lastTabletTapTime >= 0) {
+            long dt = f1DownTime - lastTabletTapTime;
+            if (dt >= 0 && dt <= DOUBLE_TAP_MS
+                && !movedPast(f1DownX - lastTabletTapX, f1DownY - lastTabletTapY, twoTapSlop)) {
+                f1DownX = f1LastX = lastTabletTapX;
+                f1DownY = f1LastY = lastTabletTapY;
+            } else {
+                lastTabletTapTime = -1;
+            }
+        }
         state = State.PENDING1;
         if (absolute && f1InDisplay) {
             // Tablet: commit the press after the defer window unless a second finger vetoes it.
@@ -219,6 +317,7 @@ public final class PointerGestureTranslator {
 
     private void commitTabletPress() {
         if (state != State.PENDING1 || !absolute) return;
+        lastTabletTapTime = -1;
         state = State.DRAG_LEFT;
         listener.onLeftButton(true, guestX(f1LastX), guestY(f1LastY));
     }
@@ -231,8 +330,9 @@ public final class PointerGestureTranslator {
         finger1Id = -1;
     }
 
-    private void onExtraDown(MotionEvent ev) {
-        int count = ev.getPointerCount();
+    private void onExtraDown(PointerSnapshot ev) {
+        lastTabletTapTime = -1;
+        int count = ev.pointerCount();
         if (count == 2 && (state == State.PENDING1 || state == State.DRAG_MOVE
             || state == State.DRAG_LEFT || state == State.DRAG_HELD)) {
             handler.removeCallbacks(tabletCommit);
@@ -241,16 +341,21 @@ public final class PointerGestureTranslator {
                 // switching to the two-finger gesture.
                 listener.onLeftButton(false, guestX(f1LastX), guestY(f1LastY));
             }
-            int idx = ev.getActionIndex();
-            finger2Id = ev.getPointerId(idx);
-            f2DownX = ev.getX(idx);
-            f2DownY = ev.getY(idx);
-            f2DownTime = ev.getEventTime();
+            int i1 = ev.findPointerIndex(finger1Id);
+            if (i1 >= 0) {
+                f1LastX = ev.xs[i1];
+                f1LastY = ev.ys[i1];
+            }
+            int idx = ev.actionIndex;
+            finger2Id = ev.ids[idx];
+            f2DownX = ev.xs[idx];
+            f2DownY = ev.ys[idx];
+            f2DownTime = ev.eventTime;
             twoMoved = false;
             scrollAccumV = 0;
             scrollAccumH = 0;
-            twoLastMidX = (f1LastX + f2DownX) / 2f;
-            twoLastMidY = (f1LastY + f2DownY) / 2f;
+            twoDownMidX = twoLastMidX = (f1LastX + f2DownX) / 2f;
+            twoDownMidY = twoLastMidY = (f1LastY + f2DownY) / 2f;
             state = State.TWO;
         } else if (count == 3 && (state == State.TWO || state == State.SCROLL2)) {
             state = State.THREE;
@@ -264,14 +369,15 @@ public final class PointerGestureTranslator {
         }
     }
 
-    private void onMove(MotionEvent ev) {
+    private void onMove(PointerSnapshot ev) {
         switch (state) {
             case PENDING1: {
                 int idx = ev.findPointerIndex(finger1Id);
                 if (idx < 0) return;
-                float x = ev.getX(idx), y = ev.getY(idx);
-                if (Math.abs(x - f1DownX) > TAP_SLOP || Math.abs(y - f1DownY) > TAP_SLOP) {
+                float x = ev.xs[idx], y = ev.ys[idx];
+                if (movedPast(x - f1DownX, y - f1DownY, tapSlop)) {
                     handler.removeCallbacks(tabletCommit);
+                    lastTabletTapTime = -1;
                     if (absolute) {
                         if (f1InDisplay) {
                             // Commit press at the original touch point, then drag from there.
@@ -284,7 +390,10 @@ public final class PointerGestureTranslator {
                         state = State.DRAG_MOVE;
                     }
                 }
-                if (coordOps()) emitPointerMove(x, y);
+                // Suppress sub-slop cursor jitter while a tap is still pending so single and
+                // double taps land on the exact same pixel instead of drifting off the target.
+                if ((state == State.DRAG_MOVE || state == State.DRAG_LEFT) && coordOps())
+                    emitPointerMove(x, y);
                 f1LastX = x;
                 f1LastY = y;
                 break;
@@ -293,7 +402,7 @@ public final class PointerGestureTranslator {
             case DRAG_LEFT: {
                 int idx = ev.findPointerIndex(finger1Id);
                 if (idx < 0) return;
-                float x = ev.getX(idx), y = ev.getY(idx);
+                float x = ev.xs[idx], y = ev.ys[idx];
                 emitPointerMove(x, y);
                 f1LastX = x;
                 f1LastY = y;
@@ -304,8 +413,8 @@ public final class PointerGestureTranslator {
                 // past the slop it's a drag; a lift before that (in onLastUp) is a double-click.
                 int idx = ev.findPointerIndex(finger1Id);
                 if (idx < 0) return;
-                float x = ev.getX(idx), y = ev.getY(idx);
-                if (Math.abs(x - f1DownX) > TAP_SLOP || Math.abs(y - f1DownY) > TAP_SLOP)
+                float x = ev.xs[idx], y = ev.ys[idx];
+                if (movedPast(x - f1DownX, y - f1DownY, tapSlop))
                     state = State.DRAG_LEFT;
                 if (state == State.DRAG_LEFT) emitPointerMove(x, y);
                 f1LastX = x;
@@ -317,13 +426,12 @@ public final class PointerGestureTranslator {
                 int i1 = ev.findPointerIndex(finger1Id);
                 int i2 = ev.findPointerIndex(finger2Id);
                 if (i1 < 0 || i2 < 0) return;
-                float midX = (ev.getX(i1) + ev.getX(i2)) / 2f;
-                float midY = (ev.getY(i1) + ev.getY(i2)) / 2f;
+                float midX = (ev.xs[i1] + ev.xs[i2]) / 2f;
+                float midY = (ev.ys[i1] + ev.ys[i2]) / 2f;
                 float dx = midX - twoLastMidX;
                 float dy = midY - twoLastMidY;
                 if (state == State.TWO
-                    && (Math.abs(midX - (f1DownX + f2DownX) / 2f) > TAP_SLOP
-                        || Math.abs(midY - (f1DownY + f2DownY) / 2f) > TAP_SLOP)) {
+                    && movedPast(midX - twoDownMidX, midY - twoDownMidY, twoTapSlop)) {
                     twoMoved = true;
                     if (coordOps()) {
                         state = State.SCROLL2;
@@ -348,12 +456,12 @@ public final class PointerGestureTranslator {
                 }
                 twoLastMidX = midX;
                 twoLastMidY = midY;
-                f1LastX = ev.getX(i1);
-                f1LastY = ev.getY(i1);
+                f1LastX = ev.xs[i1];
+                f1LastY = ev.ys[i1];
                 break;
             }
             case THREE: {
-                if (ev.getPointerCount() < 3) return;
+                if (ev.pointerCount() < 3) return;
                 float cx = centroidX(ev), cy = centroidY(ev);
                 float sp = spread(ev);
                 float factor = threeLastSpread > 1f ? sp / threeLastSpread : 1f;
@@ -376,34 +484,37 @@ public final class PointerGestureTranslator {
         }
     }
 
-    private void onPointerUp(MotionEvent ev) {
-        int id = ev.getPointerId(ev.getActionIndex());
-        if ((state == State.TWO || state == State.SCROLL2) && id == finger2Id) {
-            long held = ev.getEventTime() - f2DownTime;
+    private void onPointerUp(PointerSnapshot ev) {
+        int id = ev.ids[ev.actionIndex];
+        if ((state == State.TWO || state == State.SCROLL2)
+            && (id == finger2Id || id == finger1Id)) {
+            long held = ev.eventTime - f2DownTime;
             if (state == State.TWO && !twoMoved && held <= RIGHT_TAP_MS && coordOps()) {
-                // 1 -> 2 -> 1 with a quick second finger: right click at finger 1's position
-                // (finger 2 is position-free and may sit outside the display rect).
+                // Two-finger quick tap (either finger may lift first): right click at finger 1's
+                // position (finger 2 is position-free and may sit outside the display rect).
                 listener.onRightClick(guestX(f1LastX), guestY(f1LastY));
             }
-            // Whatever remains of the gesture is spent; ignore finger 1 until it lifts.
+            // Whatever remains of the gesture is spent; ignore the other finger until it lifts.
             state = State.DEAD;
             finger2Id = -1;
-        } else if ((state == State.TWO || state == State.SCROLL2) && id == finger1Id) {
-            // Finger 1 left first; treat the same as gesture end.
-            state = State.DEAD;
-        } else if (state == State.THREE && ev.getPointerCount() - 1 < 3) {
+        } else if (state == State.THREE && ev.pointerCount() - 1 < 3) {
             state = State.DEAD;
         }
     }
 
-    private void onLastUp(MotionEvent ev) {
+    private void onLastUp(PointerSnapshot ev) {
         handler.removeCallbacks(tabletCommit);
         switch (state) {
             case PENDING1: {
-                long held = ev.getEventTime() - f1DownTime;
+                long held = ev.eventTime - f1DownTime;
                 if (held <= TAP_MS) {
                     if (absolute) {
-                        if (f1InDisplay) listener.onLeftTap(guestX(f1DownX), guestY(f1DownY));
+                        if (f1InDisplay) {
+                            lastTabletTapTime = ev.eventTime;
+                            lastTabletTapX = f1DownX;
+                            lastTabletTapY = f1DownY;
+                            listener.onLeftTap(guestX(f1DownX), guestY(f1DownY));
+                        }
                     } else {
                         // Mouse tap: press now but defer the release, so a finger returning within
                         // the window continues it as a drag (no leading click) or a double-click.
@@ -445,26 +556,27 @@ public final class PointerGestureTranslator {
         state = State.IDLE;
         finger1Id = -1;
         finger2Id = -1;
+        lastTabletTapTime = -1;
     }
 
-    private static float centroidX(MotionEvent ev) {
+    private static float centroidX(PointerSnapshot ev) {
         float s = 0;
-        for (int i = 0; i < ev.getPointerCount(); i++) s += ev.getX(i);
-        return s / ev.getPointerCount();
+        for (int i = 0; i < ev.pointerCount(); i++) s += ev.xs[i];
+        return s / ev.pointerCount();
     }
 
-    private static float centroidY(MotionEvent ev) {
+    private static float centroidY(PointerSnapshot ev) {
         float s = 0;
-        for (int i = 0; i < ev.getPointerCount(); i++) s += ev.getY(i);
-        return s / ev.getPointerCount();
+        for (int i = 0; i < ev.pointerCount(); i++) s += ev.ys[i];
+        return s / ev.pointerCount();
     }
 
     /** Mean distance of the pointers from their centroid; pinch ratio = spread/lastSpread. */
-    private static float spread(MotionEvent ev) {
+    private static float spread(PointerSnapshot ev) {
         float cx = centroidX(ev), cy = centroidY(ev);
         float s = 0;
-        for (int i = 0; i < ev.getPointerCount(); i++)
-            s += Math.hypot(ev.getX(i) - cx, ev.getY(i) - cy);
-        return s / ev.getPointerCount();
+        for (int i = 0; i < ev.pointerCount(); i++)
+            s += Math.hypot(ev.xs[i] - cx, ev.ys[i] - cy);
+        return s / ev.pointerCount();
     }
 }
