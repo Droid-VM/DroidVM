@@ -4,6 +4,8 @@
 #include <cstring>
 #include <memory>
 #include <unistd.h>
+#include <sys/stat.h>
+#include <climits>
 #include <endian.h>
 #include <sys/socket.h>
 #include <sys/random.h>
@@ -23,16 +25,51 @@
  */
 #define DROIDVM_DATA_PATH_DEFAULT "/data/data/cn.classfun.droidvm"
 
-static std::string data_path_cache;
+static bool dir_usable(const std::string &dir) {
+    if (dir.empty()) return false;
+    // The directory this binary lives in is <data>/bin; a real install also has
+    // <data>/usr (the extracted prebuilts) or <data>/files next to it.
+    struct stat st {};
+    return stat((dir + "/usr").c_str(), &st) == 0 || stat((dir + "/files").c_str(), &st) == 0 ||
+           stat((dir + "/run").c_str(), &st) == 0;
+}
+
+/*
+ * <data> derived from where this executable actually lives: <data>/bin/droidvm.
+ * Works for any user without asking the app, so a caller that forgets to pass
+ * DROIDVM_DATA_DIR (a terminal session, a manual run) still finds run/.
+ */
+static std::string data_path_from_exe() {
+    char buf[PATH_MAX] = {};
+    auto n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    if (n <= 0) return {};
+    std::string exe(buf, static_cast<size_t>(n));
+    auto bin = exe.rfind('/');
+    if (bin == std::string::npos) return {};
+    if (exe.substr(bin + 1) != "droidvm") return {};
+    auto data = exe.rfind('/', bin - 1);
+    if (data == std::string::npos) return {};
+    auto dir = exe.substr(0, data);
+    return dir_usable(dir) ? dir : std::string {};
+}
+
+static std::string data_path_resolve() {
+    if (const char *env = getenv("DROIDVM_DATA_DIR"); env && env[0])
+        return env;
+    if (auto from_exe = data_path_from_exe(); !from_exe.empty())
+        return from_exe;
+    return DROIDVM_DATA_PATH_DEFAULT;
+}
 
 static const std::string &data_path() {
-    if (!data_path_cache.empty()) return data_path_cache;
-    const char *env = getenv("DROIDVM_DATA_DIR");
-    data_path_cache = (env && env[0]) ? std::string(env) : std::string(DROIDVM_DATA_PATH_DEFAULT);
-    // Tolerate a trailing slash so the joined paths never contain "//".
-    while (data_path_cache.size() > 1 && data_path_cache.back() == '/')
-        data_path_cache.pop_back();
-    return data_path_cache;
+    static std::string cache = [] {
+        auto p = data_path_resolve();
+        // Tolerate a trailing slash so the joined paths never contain "//".
+        while (p.size() > 1 && p.back() == '/')
+            p.pop_back();
+        return p;
+    }();
+    return cache;
 }
 
 #define DROIDVM_RUN_PATH       "/run"
