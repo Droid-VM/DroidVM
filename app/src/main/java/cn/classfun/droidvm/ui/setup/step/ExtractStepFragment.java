@@ -80,6 +80,10 @@ public final class ExtractStepFragment extends BaseCheckStepFragment {
             Log.e(TAG, "Failed to extract prebuilt", e);
             errorMsg = e.getMessage();
         }
+        // What a later step shows can depend on the files that have just been put in place; a
+        // step that settled earlier whether it has anything to show may want to ask again, and
+        // gets to do so here, before this one offers to move on.
+        if (success) triggerEvent("extractDone");
         final boolean ok = success;
         final String errDetail = errorMsg;
         activity.runOnUiThread(() -> onOperationDone(ok, errDetail));

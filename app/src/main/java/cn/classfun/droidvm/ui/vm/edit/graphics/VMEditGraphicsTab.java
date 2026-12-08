@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputEditText;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.lib.natives.VulkanBlitProbe;
 import cn.classfun.droidvm.lib.store.vm.VMBackend;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
@@ -820,6 +821,19 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             // value it refuses, which is also what stops such a VM from being saved back out
             // pointed at a renderer nothing here can run.
             chooseGpuMode.setVisibility(VISIBLE);
+            if (SocIdentity.isXringO1()) {
+                // XRING O1 (ro.soc.model "O1": a Mali GPU, guests run through XHEE). There the
+                // roles are the other way round. OpenGL comes first: it is the path a stock guest
+                // can use, and it needs nothing mapped into a guest that is running. Vulkan is
+                // venus with guest-allocated memory, which the daemon starts beside virgl there
+                // and which needs the guest additions, as it does on Gunyah. Native Context is
+                // KGSL's and stays refused.
+                chooseGpuMode.setItems(GpuMode.OPENGL, GpuMode.VULKAN, GpuMode.NATIVE);
+                chooseGpuMode.setDisabledItems(
+                    parent.getString(R.string.create_vm_option_not_implemented),
+                    GpuMode.NATIVE);
+                return;
+            }
             // First of the set, Native Context, is both what a new VM comes up with and where a
             // stored mode this build will not take ends up; load() restores over it.
             chooseGpuMode.setItems(GpuMode.NATIVE, GpuMode.OPENGL, GpuMode.VULKAN);

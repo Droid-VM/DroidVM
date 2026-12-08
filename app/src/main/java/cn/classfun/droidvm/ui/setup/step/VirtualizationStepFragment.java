@@ -23,17 +23,30 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
 
 import java.util.Objects;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.lib.store.vm.VMHypervisor;
+import cn.classfun.droidvm.ui.main.settings.KernelModuleMatch;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
 import cn.classfun.droidvm.ui.setup.base.BaseCheckStepFragment;
 
 public final class VirtualizationStepFragment extends BaseCheckStepFragment {
     private static final String TAG = "VirtualizationStepFragment";
+    /**
+     * Xiaomi's XRING O1: the hypervisor there is the vendor's XHEE, and what a VM uses of it is
+     * the {@code /dev/kvm} that the Xhee2KVM kernel module provides. The check is the one made
+     * everywhere else, for that same node; what differs is what the step calls itself, where
+     * it stands (after the page that loads the module, see {@link SetupActivity}), and what it
+     * says when the node is missing: that the module is not loaded, or that there is none.
+     */
+    private final boolean xhee = SocIdentity.isXringO1();
+    @StringRes
+    private final int title = xhee ? R.string.setup_virt_xhee_title : R.string.setup_virt_title;
 
     public VirtualizationStepFragment(SetupActivity activity) {
         this.activity = activity;
@@ -51,7 +64,7 @@ public final class VirtualizationStepFragment extends BaseCheckStepFragment {
 
     @Override
     protected void runCheck() {
-        showLoading(R.string.setup_virt_title, R.string.setup_virt_desc);
+        showLoading(title, xhee ? R.string.setup_virt_xhee_desc : R.string.setup_virt_desc);
         runOnPool(this::operationThread);
     }
 
@@ -66,9 +79,11 @@ public final class VirtualizationStepFragment extends BaseCheckStepFragment {
         var detail = new SpannableStringBuilder();
         for (var hyp : VMHypervisor.values()) {
             if (hyp.getDevicePath() == null) continue;
+            if (xhee && hyp != VMHypervisor.KVM) continue; // the one node XHEE is reached by
             var supported = hyp.isSupported();
             if (detail.length() > 0) detail.append('\n');
-            detail.append(hyp.getDisplayString(ctx)).append(": ");
+            detail.append(xhee ? ctx.getString(R.string.setup_virt_xhee_row)
+                : hyp.getDisplayString(ctx)).append(": ");
             appendStatusIcon(detail, ctx, supported);
             Log.i(TAG, fmt(
                 "%s: %s",
@@ -78,12 +93,17 @@ public final class VirtualizationStepFragment extends BaseCheckStepFragment {
             if (supported) success = true;
         }
         var finalSuccess = success;
+        // Why not, on the XRING O1: the module is there and not loaded, or it is not there.
+        @StringRes int missing = !xhee ? R.string.setup_virt_fail
+            : success || KernelModuleMatch.anyForThisSoc(ctx.getApplicationContext())
+            ? R.string.setup_virt_xhee_fail : R.string.setup_virt_xhee_fail_nomodule;
         requireActivity().runOnUiThread(() -> {
             if (!isAdded()) return;
             if (finalSuccess) {
-                showSuccess(R.string.setup_virt_title, R.string.setup_virt_success);
+                showSuccess(title,
+                    xhee ? R.string.setup_virt_xhee_success : R.string.setup_virt_success);
             } else {
-                showError(R.string.setup_virt_title, R.string.setup_virt_fail);
+                showError(title, missing);
             }
             showDetail(detail);
         });
