@@ -28,6 +28,7 @@ import com.google.android.material.color.MaterialColors;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -73,6 +74,11 @@ public final class KernelModuleListController {
             KernelModuleMatch.preload(ctx);
             var kmiName = KernelModuleManager.deviceKmi();
             var mods = KernelModuleManager.list(ctx);
+            // A module written for this very SoC leads the list: the XRING O1's Xhee2KVM, without
+            // which that phone has no /dev/kvm. The sort is stable, so every other module stays
+            // where it was found, and a device with no such module sees no change.
+            mods.sort(Comparator.comparing(
+                (KernelModuleManager.Module m) -> !KernelModuleMatch.namesThisSoc(m.name)));
             KernelModuleDescriptions.preload(ctx);
             // GH-Hugepage-Reserve is matched like any other module; on a device it does not
             // apply to, the card is absent rather than offering a download that cannot help.

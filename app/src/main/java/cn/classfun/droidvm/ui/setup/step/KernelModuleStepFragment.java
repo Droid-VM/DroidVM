@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleListController;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleMatch;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
@@ -57,9 +58,16 @@ public final class KernelModuleStepFragment extends BaseStepFragment {
     }
 
     private void onEvent(@NonNull String type) {
-        if (!type.equals("rootCheckDone")) return;
         var ctx = activity.getApplicationContext();
-        runOnPool(() -> applicable = KernelModuleMatch.anyApplicable(ctx));
+        if (type.equals("rootCheckDone")) {
+            runOnPool(() -> applicable = KernelModuleMatch.anyApplicable(ctx));
+        } else if (type.equals("extractDone") && SocIdentity.isXringO1()) {
+            // XRING O1: this page is about one module there, Xhee2KVM, and on a first run its
+            // file arrives with the payload -- after the answer above was already "nothing
+            // here". Asked again now that the payload is in place, on the extract step's own
+            // worker thread, so that the answer is in before that step offers to move on.
+            applicable = KernelModuleMatch.anyForThisSoc(ctx);
+        }
     }
 
     @Override

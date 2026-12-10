@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.ui.main.MainActivity;
 import cn.classfun.droidvm.ui.setup.base.BaseStepFragment;
 import cn.classfun.droidvm.ui.setup.step.DoneStepFragment;
@@ -76,20 +77,26 @@ public final class SetupActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_setup);
         fab = findViewById(R.id.fab_action);
-        ALL_STEPS = new BaseStepFragment[]{
-            new StartStepFragment(this),
-            new RootStepFragment(this),
-            new SocStepFragment(this),
-            new VirtualizationStepFragment(this),
-            new StorageStepFragment(this),
-            new PrivacyStepFragment(this),
-            new ExtractStepFragment(this),
-            // After extract: the module list reads the .ko files extract just put in place.
-            new KernelModuleStepFragment(this),
-            // Before Done, so the user leaves the wizard with a network to attach a VM to.
-            new NetworkStepFragment(this),
-            new DoneStepFragment(this),
-        };
+        // XRING O1: what the virtualization step looks for there, /dev/kvm, exists only once the
+        // Xhee2KVM kernel module is loaded, and that module's file arrives with the payload. So on
+        // that SoC the check comes after the page that loads the module, not before anything has
+        // been extracted. Every other device keeps the order it had.
+        boolean moduleFirst = SocIdentity.isXringO1();
+        var all = new ArrayList<BaseStepFragment>();
+        all.add(new StartStepFragment(this));
+        all.add(new RootStepFragment(this));
+        all.add(new SocStepFragment(this));
+        if (!moduleFirst) all.add(new VirtualizationStepFragment(this));
+        all.add(new StorageStepFragment(this));
+        all.add(new PrivacyStepFragment(this));
+        all.add(new ExtractStepFragment(this));
+        // After extract: the module list reads the .ko files extract just put in place.
+        all.add(new KernelModuleStepFragment(this));
+        if (moduleFirst) all.add(new VirtualizationStepFragment(this));
+        // Before Done, so the user leaves the wizard with a network to attach a VM to.
+        all.add(new NetworkStepFragment(this));
+        all.add(new DoneStepFragment(this));
+        ALL_STEPS = all.toArray(new BaseStepFragment[0]);
         var targetStep = getIntent().getStringExtra(EXTRA_TARGET_STEP);
         if (targetStep != null) {
             var lst = new ArrayList<BaseStepFragment>();

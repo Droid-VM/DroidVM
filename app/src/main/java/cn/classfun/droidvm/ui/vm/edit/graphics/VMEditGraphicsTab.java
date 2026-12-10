@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputEditText;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.lib.natives.VulkanBlitProbe;
 import cn.classfun.droidvm.lib.store.vm.VMBackend;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
@@ -203,15 +204,27 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             updateVramAllocVisibility();
         });
         chooseGpuBackend.configure(GpuBackend.class, GpuBackend.GPU_VIRGLRENDERER);
+        // gfxstream is built for Adreno: its host renderer wants a Qualcomm Vulkan ICD, and
+        // the daemon has no O1 path for it. Listed and refused, the same way the modes and
+        // providers this build cannot run are, so the menu still says what exists.
+        if (SocIdentity.isXringO1())
+            chooseGpuBackend.setDisabledItems(
+                parent.getString(R.string.create_vm_option_not_implemented),
+                GpuBackend.GPU_GFXSTREAM);
         // GPU-blit provider for the native display's scanout composite -- a peer set of Vulkan
         // drivers plus an Off (CPU copy) escape. TURNIP/SYSTEM/OFF are wired (SYSTEM points the
         // bridge at the SoC's vendor Vulkan and degrades to the CPU copy if it lacks the extensions);
         // only PANVK is not built yet, so it is listed and refused -- same as the render provider's
         // PanVK and virglrenderer's GL mode. configure() lands on turnip, which is where a config
         // that still names PanVK ends up too.
-        chooseDisplayBlitProvider.configure(GpuBlitProvider.class, GpuBlitProvider.TURNIP);
-        chooseDisplayBlitProvider.setDisabledItems(
-            parent.getString(R.string.create_vm_option_not_implemented), GpuBlitProvider.PANVK);
+        chooseDisplayBlitProvider.configure(GpuBlitProvider.class, defaultBlitProvider());
+        if (SocIdentity.isXringO1())
+            chooseDisplayBlitProvider.setDisabledItems(
+                parent.getString(R.string.create_vm_option_not_implemented),
+                GpuBlitProvider.PANVK, GpuBlitProvider.TURNIP);
+        else
+            chooseDisplayBlitProvider.setDisabledItems(
+                parent.getString(R.string.create_vm_option_not_implemented), GpuBlitProvider.PANVK);
         chooseDisplayBlitProvider.setOnValueChangedListener((o, n) -> {
             // The system driver is a peer, gated by the same rule as the others: it is usable
             // only if it exposes the blit's extensions. Probe the real driver and, if it is
@@ -453,7 +466,7 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         if (gpuProvider != GpuProvider.NONE && chooseGpuProvider.getVisibility() == VISIBLE)
             reset |= !chooseGpuProvider.setSelectedItem(gpuProvider);
         reset |= !chooseDisplayBlitProvider.setSelectedItem(
-            optEnum(item, "display_blit_provider", GpuBlitProvider.TURNIP));
+            optEnum(item, "display_blit_provider", defaultBlitProvider()));
         // Once, however many rows moved: this VM was stored asking for something the build no
         // longer offers, and what is on screen is not what was saved. Saying nothing would leave
         // the user to notice on their own that their renderer had changed under them -- and only
@@ -820,6 +833,19 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             // value it refuses, which is also what stops such a VM from being saved back out
             // pointed at a renderer nothing here can run.
             chooseGpuMode.setVisibility(VISIBLE);
+            if (SocIdentity.isXringO1()) {
+                // XRING O1 (ro.soc.model "O1": a Mali GPU, guests run through XHEE). There the
+                // roles are the other way round. OpenGL comes first: it is the path a stock guest
+                // can use, and it needs nothing mapped into a guest that is running. Vulkan is
+                // venus with guest-allocated memory, which the daemon starts beside virgl there
+                // and which needs the guest additions, as it does on Gunyah. Native Context is
+                // KGSL's and stays refused.
+                chooseGpuMode.setItems(GpuMode.OPENGL, GpuMode.VULKAN, GpuMode.NATIVE);
+                chooseGpuMode.setDisabledItems(
+                    parent.getString(R.string.create_vm_option_not_implemented),
+                    GpuMode.NATIVE);
+                return;
+            }
             // First of the set, Native Context, is both what a new VM comes up with and where a
             // stored mode this build will not take ends up; load() restores over it.
             chooseGpuMode.setItems(GpuMode.NATIVE, GpuMode.OPENGL, GpuMode.VULKAN);
@@ -831,6 +857,14 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             // all gated on the backend being gfxstream or virglrenderer).
             chooseGpuMode.setVisibility(GONE);
         }
+    }
+
+    // The display blit's default host Vulkan driver. Turnip is Mesa's Adreno driver, so on a
+    // Mali part the daemon refuses to point the blit at it (crosvm_command.cpp reads a stored
+    // TURNIP as SYSTEM on O1); the editor has to agree, or a VM created with the defaults would
+    // say turnip and run on something else.
+    private static GpuBlitProvider defaultBlitProvider() {
+        return SocIdentity.isXringO1() ? GpuBlitProvider.SYSTEM : GpuBlitProvider.TURNIP;
     }
 
     // Which host driver serves the proxied calls. Native has none -- the DRM backend is
@@ -852,12 +886,27 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             // Both dlopen whatever ANDROID_EMU_VK_LOADER_PATH names (or the system loader when it
             // is unset), so the choice is identical: bundled turnip, PanVK, or the SoC's stock HAL.
             // PanVK is the one named but not built, so it is listed and refused; setItems lands on
-            // turnip, and a stored PanVK falls back to it rather than being restored unusable.
-            chooseGpuProvider.setItems(
-                GpuProvider.VK_TURNIP, GpuProvider.VK_PANVK, GpuProvider.VK_SYSTEM);
-            chooseGpuProvider.setDisabledItems(
-                parent.getString(R.string.create_vm_option_not_implemented),
-                GpuProvider.VK_PANVK);
+            // the first entry, and a stored value this build refuses falls back to it rather than
+            // being restored unusable.
+            if (SocIdentity.isXringO1()) {
+                // O1 is Mali. The bundled turnip is Mesa's Adreno driver and cannot open the
+                // device, which is why the daemon does not export ANDROID_EMU_VK_LOADER_PATH
+                // there at all; offering it as the default would have venus come up on the
+                // system ICD anyway while the editor claimed otherwise. The SoC's own HAL is
+                // the only one of the three that is real here, so it leads and the other two
+                // are listed and refused.
+                chooseGpuProvider.setItems(
+                    GpuProvider.VK_SYSTEM, GpuProvider.VK_TURNIP, GpuProvider.VK_PANVK);
+                chooseGpuProvider.setDisabledItems(
+                    parent.getString(R.string.create_vm_option_not_implemented),
+                    GpuProvider.VK_TURNIP, GpuProvider.VK_PANVK);
+            } else {
+                chooseGpuProvider.setItems(
+                    GpuProvider.VK_TURNIP, GpuProvider.VK_PANVK, GpuProvider.VK_SYSTEM);
+                chooseGpuProvider.setDisabledItems(
+                    parent.getString(R.string.create_vm_option_not_implemented),
+                    GpuProvider.VK_PANVK);
+            }
         } else if (mode == GpuMode.OPENGL) {
             chooseGpuProvider.setItems(GpuProvider.EGL, GpuProvider.GLES);
             if (isVulkanProvider(chooseGpuProvider.getSelectedItem())

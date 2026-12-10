@@ -64,6 +64,17 @@ public final class SocIdentity {
         return model;
     }
 
+    /**
+     * Is this Xiaomi's XRING O1 (dijun, violin, jinghu)? The hypervisor on that SoC is the
+     * vendor's own XHEE, and what a VM gets of it is the {@code /dev/kvm} the Xhee2KVM kernel
+     * module provides, so a few places word or order themselves differently there.
+     *
+     * <p>From the framework's copy of {@code ro.soc.model}: no shell, safe on any thread.
+     */
+    public static boolean isXringO1() {
+        return "O1".equalsIgnoreCase(Build.SOC_MODEL);
+    }
+
     @NonNull
     private static String detectVendor() {
         var fromBuild = fromName(Build.SOC_MANUFACTURER);
