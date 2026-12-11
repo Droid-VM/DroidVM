@@ -1206,6 +1206,8 @@
     <string name="screen_request_ignored">The system ignored the orientation (large screens turn with the device only); turn the display to turn the guest instead</string>
     <string name="vnc_screen_request_ignored">Android kept the VNC window in its current orientation.</string>
     <string name="display_rotation_unsupported">This VM\'s crosvm cannot turn the display; update it</string>
+    <string name="guest_rotated_input_on">Guest-rotated input: On</string>
+    <string name="guest_rotated_input_off">Guest-rotated input: Off</string>
 
     <string name="vnc_op_mouse_move">Mouse Move</string>
     <string name="vnc_op_left_click">Left Click</string>
