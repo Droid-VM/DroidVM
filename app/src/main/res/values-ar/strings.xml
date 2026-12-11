@@ -1945,4 +1945,6 @@
     <string name="hugepage_operation_force_clear_message">يزيل هذا علامة \"غير محسوم\" المحلية فقط. لا يعيد المحاولة ولا يتراجع عن العملية الأصلية ولا يؤكدها؛ وتحتفظ الوحدة بالحالة التي هي عليها. استخدمه عندما يتعذر الاستعلام عن الطلب الأصلي. حالة الوحدة المرصودة:</string>
     <string name="hugepage_operation_force_cleared">تم مسح علامة الانتظار. تحقق من حالة الوحدة قبل تغيير إعدادات الصفحات الضخمة.</string>
     <string name="hugepage_operation_reconciled">تمت تسوية الطلب السابق بناءً على حالة الوحدة: %1$s</string>
+    <string name="native_pointer_grab">التقاط الفأرة أو لوحة اللمس</string>
+    <string name="native_pointer_natural_scroll">التمرير الطبيعي للوحة اللمس</string>
 </resources>

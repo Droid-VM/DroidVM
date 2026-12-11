@@ -341,6 +341,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled);
 
         bindViews();
+        input.setPointerCapture(findViewById(R.id.main));
         toolbar.setTitle(vmName.isEmpty() ? getString(R.string.native_display_title) : vmName);
         toolbar.setNavigationOnClickListener(v -> finish());
         setupViews();
@@ -884,6 +885,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private boolean onSurfaceGenericMotion(View v, MotionEvent event) {
         // A stylus' barrel buttons are the pen's, not a mouse's right and middle buttons.
         int genericAction = event.getActionMasked();
+        if (genericAction == MotionEvent.ACTION_BUTTON_PRESS)
+            input.requestPointerCaptureAfterClick(event);
         if ((genericAction == MotionEvent.ACTION_BUTTON_PRESS
             || genericAction == MotionEvent.ACTION_BUTTON_RELEASE)
             && EvdevEncoder.penPointer(event) >= 0) {
@@ -948,6 +951,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     @Override
     public boolean dispatchKeyEvent(@NonNull KeyEvent event) {
+        if (input != null && input.swallowsPointerCaptureKey(event)) return true;
         int keyCode = event.getKeyCode();
         if (input.swallowsBack(event)) return true;
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
@@ -1411,6 +1415,12 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (input != null) input.setPointerCaptureFocused(hasFocus);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         requestRefreshRate(guestRefreshRate);
@@ -1421,6 +1431,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // from eating multi-finger input meant for the guest (see SystemGestureGuard).
         SystemGestureGuard.enterDisplay();
         keyboardGrab.setResumed(true);
+        input.setPointerCaptureResumed(true);
         resumed = true;
         updateMotionPicture();
         if (motionSensor != null) motionSensor.start();
@@ -1482,6 +1493,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         GamePerfHint.exitGameplay(this);
         SystemGestureGuard.exitDisplay();
         keyboardGrab.setResumed(false);
+        input.setPointerCaptureResumed(false);
         resumed = false;
         // crosvm goes back to the phone's own sensors about a second later.
         if (motionSensor != null) motionSensor.stop();

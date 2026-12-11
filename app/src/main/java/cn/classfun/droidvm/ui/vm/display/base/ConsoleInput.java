@@ -60,6 +60,8 @@ public final class ConsoleInput {
     private PointerGestureTranslator translator;
     @Nullable
     private volatile DirectInputSink direct;
+    @Nullable
+    private StandardPointerCapture pointerCapture;
     private long lastMouseButtonMs;
 
     /**
@@ -122,13 +124,60 @@ public final class ConsoleInput {
      */
     @NonNull
     public InputForwarder newForwarder() {
-        var created = new InputForwarder((channel, data) -> {
-            var sink = direct;
-            return sink != null ? sink.write(channel, data) : sendToDaemon(channel, data);
-        }, TrackpadEncoder.sideUnits(context));
+        var created = new InputForwarder(this::write, TrackpadEncoder.sideUnits(context));
         created.setInputMode(mode);
         forwarder = created;
         return created;
+    }
+
+    /** Attaches standard Android pointer capture to [view], writing through this console's path. */
+    public void setPointerCapture(@NonNull CapturedPointerLayout view) {
+        if (pointerCapture != null) pointerCapture.close();
+        pointerCapture = new StandardPointerCapture(view);
+        pointerCapture.setSink(this::write);
+    }
+
+    public boolean isPointerCaptureEnabled() {
+        return pointerCapture != null && pointerCapture.isEnabled();
+    }
+
+    public void setPointerCaptureEnabled(boolean enabled) {
+        if (pointerCapture != null) pointerCapture.setEnabled(enabled);
+    }
+
+    public boolean isPointerNaturalScroll() {
+        return pointerCapture != null && pointerCapture.isNaturalScroll();
+    }
+
+    public void setPointerNaturalScroll(boolean natural) {
+        if (pointerCapture != null) pointerCapture.setNaturalScroll(natural);
+    }
+
+    public void setPointerCaptureResumed(boolean resumed) {
+        if (pointerCapture != null) pointerCapture.setResumed(resumed);
+    }
+
+    public void setPointerCaptureFocused(boolean focused) {
+        if (pointerCapture != null) pointerCapture.setFocused(focused);
+    }
+
+    public void requestPointerCaptureAfterClick(@NonNull MotionEvent event) {
+        if (pointerCapture != null) pointerCapture.requestAfterClick(event);
+    }
+
+    /** Volume Down exits active pointer capture; consumed so it does not change media volume. */
+    public boolean swallowsPointerCaptureKey(@NonNull KeyEvent event) {
+        if (pointerCapture != null && pointerCapture.isEnabled()
+            && event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN) pointerCapture.setEnabled(false);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean write(int channel, @NonNull byte[] data) {
+        var sink = direct;
+        return sink != null ? sink.write(channel, data) : sendToDaemon(channel, data);
     }
 
     /** The daemon's binder is here: writes go to its socket, falling back per write. */
@@ -151,7 +200,20 @@ public final class ConsoleInput {
             forwarder.close();
             forwarder = null;
         }
-        detach();
+        // Keep the direct sink open until the capture worker has sent its final button releases.
+        // Waiting on the UI thread would block lifecycle callbacks on a slow transport.
+        var retiring = direct;
+        if (pointerCapture != null) {
+            var capture = pointerCapture;
+            pointerCapture = null;
+            capture.close(() -> {
+                if (direct == retiring) direct = null;
+                if (retiring != null) retiring.close();
+            });
+        } else {
+            direct = null;
+            if (retiring != null) retiring.close();
+        }
     }
 
     /** A mouse button from the console's own buttons: EvdevEncoder.BTN_LEFT or BTN_RIGHT. */
