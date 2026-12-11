@@ -87,12 +87,24 @@ public final class ConsoleMenu {
         var screen = host.outputScreen();
         ExternalOutputControl.titleMenuItem(popup.getMenu(), R.id.menu_external_output,
             screen.key());
+        var grabItem = popup.getMenu().findItem(R.id.menu_pointer_grab);
+        if (grabItem != null) grabItem.setChecked(input.isPointerCaptureEnabled());
+        var naturalItem = popup.getMenu().findItem(R.id.menu_pointer_natural_scroll);
+        if (naturalItem != null) naturalItem.setChecked(input.isPointerNaturalScroll());
         popup.setOnMenuItemClickListener(this::onItem);
         popup.show();
     }
 
     private boolean onItem(@NonNull MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.menu_pointer_grab) {
+            input.setPointerCaptureEnabled(!input.isPointerCaptureEnabled());
+            return true;
+        }
+        if (id == R.id.menu_pointer_natural_scroll) {
+            input.setPointerNaturalScroll(!input.isPointerNaturalScroll());
+            return true;
+        }
         if (id == R.id.menu_fullscreen) {
             host.toggleFullscreen();
             return true;
