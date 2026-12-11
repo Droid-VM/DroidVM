@@ -170,7 +170,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     // True when the guest OS itself rotated its display (e.g. macOS 90 deg / Windows Portrait)
     // to match displayQuarterTurns: the guest already maps pointer/touch coordinates into the
     // rotated frame, so DroidVM must keep visual coordinates instead of unturning input back.
-    private boolean guestRotatedInput = true;
+    private boolean guestRotatedInput = false;
     // The Screen orientation: forced landscape or portrait, or following the system. How the system
     // handled that request is reported separately. Both orientations are kept per VM screen.
     private ScreenMode screenMode = ScreenMode.FOLLOW_SYSTEM;
@@ -1325,7 +1325,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private void restoreRotationState() {
         var prefs = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE);
         displayQuarterTurns = prefs.getInt(KEY_DISPLAY_TURNS + vmKey, 0) & 3;
-        guestRotatedInput = prefs.getBoolean(KEY_GUEST_ROTATED_INPUT + vmKey, true);
+        guestRotatedInput = prefs.getBoolean(KEY_GUEST_ROTATED_INPUT + vmKey, false);
         screenMode = ScreenMode.fromOrdinal(prefs.getInt(KEY_SCREEN_MODE + vmKey, 0));
         applyScreenOrientation();
     }
