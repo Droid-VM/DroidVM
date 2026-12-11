@@ -171,8 +171,17 @@ public final class PoolPreflight {
      * one blob at a time, and a VM that cannot grow still boots. That is also why the guest pool
      * contributes its pre-allocation and not its window.
      */
+    /**
+     * Dynamic boot headroom (64 MiB = 32 x 2 MiB hugepages) budgeted for Gunyah-shared
+     * boot regions allocated outside {@code --mem} (such as the 64 MiB PCI BAR4 linear
+     * boot framebuffer), regardless of guest OS, so {@code Pool Size = 0 GiB} dynamic CMA
+     * mode always reserves enough pages on VM start and releases them on stop.
+     */
+    public static final long BOOT_SHARED_HEADROOM_MB = 64;
+
     public static long neededPages(@NonNull DataItem item) {
         long mb = Math.max(item.optLong("memory_mb", 512), 64);
+        mb += BOOT_SHARED_HEADROOM_MB;
         // Exactly what the backend will pre-allocate: nothing for a host-visible-RAM VM, and
         // for gfxstream only with udmabuf. One rule, shared with the command builder.
         mb += GuestPoolSizing.bootGuestPreallocMb(item);

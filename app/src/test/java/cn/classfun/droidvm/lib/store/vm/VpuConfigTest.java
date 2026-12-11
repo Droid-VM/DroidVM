@@ -48,13 +48,13 @@ public final class VpuConfigTest {
         var on = vm("protected_without_firmware", true);
         var off = vm("protected_without_firmware", false);
         assertEquals(192, VpuConfig.bootMediaGuestMb(on));
-        assertEquals(4096 + 192,
+        assertEquals(4096 + PoolPreflight.BOOT_SHARED_HEADROOM_MB + 192,
             PoolPreflight.neededPages(on) * PoolPreflight.PAGE_MB);
         // In the unit the reserve is actually kept in: the guest pool is 96 of the 2 MiB pages
-        // on top of the VM's 2048 -- 32 more than the 64 pages 128 MiB used to cost.
-        assertEquals(2048 + 96, PoolPreflight.neededPages(on));
-        assertEquals(4096, PoolPreflight.neededPages(off) * PoolPreflight.PAGE_MB);
-        assertEquals(4096, PoolPreflight.neededPages(vm("pseudo_unprotected", true))
+        // on top of the VM's 2048 plus 32 pages of boot shared headroom.
+        assertEquals(2048 + (PoolPreflight.BOOT_SHARED_HEADROOM_MB / PoolPreflight.PAGE_MB) + 96, PoolPreflight.neededPages(on));
+        assertEquals(4096 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, PoolPreflight.neededPages(off) * PoolPreflight.PAGE_MB);
+        assertEquals(4096 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, PoolPreflight.neededPages(vm("pseudo_unprotected", true))
             * PoolPreflight.PAGE_MB);
     }
 
