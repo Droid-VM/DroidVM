@@ -24,6 +24,8 @@ import android.view.KeyCharacterMap;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.View;
@@ -165,6 +167,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     // knows nothing of it: crosvm's buffers keep the guest's size and SurfaceFlinger turns them, and
     // touches are turned back here before they go to the guest.
     private int displayQuarterTurns = 0;
+    // True when the guest OS itself rotated its display (e.g. macOS 90 deg / Windows Portrait)
+    // to match displayQuarterTurns: the guest already maps pointer/touch coordinates into the
+    // rotated frame, so DroidVM must keep visual coordinates instead of unturning input back.
+    private boolean guestRotatedInput = true;
     // The Screen orientation: forced landscape or portrait, or following the system. How the system
     // handled that request is reported separately. Both orientations are kept per VM screen.
     private ScreenMode screenMode = ScreenMode.FOLLOW_SYSTEM;
@@ -209,6 +215,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private ConsoleMenu menu;
     private static final String INPUT_PREFS = "droidvm_prefs";
     private static final String KEY_DISPLAY_TURNS = "display_quarter_turns_";
+    private static final String KEY_GUEST_ROTATED_INPUT = "guest_rotated_input_";
     private static final String KEY_SCREEN_MODE = "screen_mode_";
     // Chrome memory, shared with the VNC path: extra-keys on/off per typing surface + whether
     // the physical keyboard is up.
@@ -631,7 +638,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     // A touch in the surface view's space (w x h) to the guest's digitizer.
     private void forwardSurfaceTouch(@NonNull MotionEvent event, int w, int h) {
-        if (displayQuarterTurns == 0) {
+        if (!shouldUnturnInput()) {
             var tf = TouchScaleCalculator.compute(w, h);
             inputForwarder.sendTouchEvent(event, tf.scaleX, tf.scaleY);
             return;
@@ -662,8 +669,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             toSurface.preTranslate(-surfaceView.getLeft(), -surfaceView.getTop());
             local.transform(toSurface);
         }
-        int panelW = pictureSideways() ? h : w, panelH = pictureSideways() ? w : h;
-        if (displayQuarterTurns != 0) {
+        boolean unturnInput = shouldUnturnInput();
+        int panelW = (unturnInput && pictureSideways()) ? h : w;
+        int panelH = (unturnInput && pictureSideways()) ? w : h;
+        if (unturnInput) {
             var unturn = unturnAbout(w / 2f, h / 2f);
             unturn.postTranslate((panelW - w) / 2f, (panelH - h) / 2f);
             local.transform(unturn);
@@ -680,6 +689,11 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         if (device == null) return 0f;
         var range = device.getMotionRange(MotionEvent.AXIS_DISTANCE, event.getSource());
         return range == null ? 0f : range.getMax();
+    }
+
+    // Whether pointer/touch coordinates must be turned back to the unturned guest framebuffer.
+    private boolean shouldUnturnInput() {
+        return displayQuarterTurns != 0 && !guestRotatedInput;
     }
 
     // The guest's picture as shown: a quarter (or three-quarter) turn makes it as wide as the guest
@@ -729,11 +743,13 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         if (inputForwarder == null || gestureTranslator == null) return false;
         if (input.isMouseButtonTouch(event)) return true;
         // TABLET absolute coords go to the normalized-range evdev absolute-mouse device; MOUSE
-        // REL deltas are guest px, so they scale against the guest resolution instead.
+        // REL deltas are guest px, so they scale against the guest resolution instead (or the
+        // turned resolution when the guest itself rotated its desktop to match displayQuarterTurns).
+        boolean unturnInput = shouldUnturnInput();
         float unitW = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : guestWidth;
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestWidth : shownWidth());
         float unitH = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : guestHeight;
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestHeight : shownHeight());
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pointerDriveActive = true;
@@ -746,7 +762,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
                 break;
         }
         var rect = displayRectInContainer();
-        if (displayQuarterTurns == 0) {
+        if (!unturnInput) {
             return gestureTranslator.onTouchEvent(event, rect, unitW, unitH);
         }
         // Undo the picture's turn about its centre: absolute positions land in the unturned
@@ -922,6 +938,11 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER) {
             int w = v.getWidth(), h = v.getHeight();
+            if (!shouldUnturnInput()) {
+                var tf = TouchScaleCalculator.compute(w, h);
+                inputForwarder.sendHover(event.getX(), event.getY(), tf.scaleX, tf.scaleY);
+                return true;
+            }
             int panelW = pictureSideways() ? h : w, panelH = pictureSideways() ? w : h;
             float[] at = {event.getX(), event.getY()};
             var unturn = unturnAbout(w / 2f, h / 2f);
@@ -1157,6 +1178,29 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         public VmOutputRouter.Screen outputScreen() {
             return VMNativeDisplayActivity.this.outputScreen();
         }
+
+        @Override
+        public void prepareMenu(@NonNull Menu menu) {
+            var item = menu.findItem(R.id.menu_guest_rotated_input);
+            if (item == null) return;
+            item.setVisible(displayQuarterTurns != 0);
+            item.setTitle(guestRotatedInput
+                ? R.string.guest_rotated_input_on : R.string.guest_rotated_input_off);
+        }
+
+        @Override
+        public boolean onItem(@NonNull MenuItem item) {
+            if (item.getItemId() == R.id.menu_guest_rotated_input) {
+                guestRotatedInput = !guestRotatedInput;
+                saveRotationState();
+                Toast.makeText(VMNativeDisplayActivity.this,
+                    guestRotatedInput
+                        ? R.string.guest_rotated_input_on : R.string.guest_rotated_input_off,
+                    Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            return false;
+        }
     };
 
     @NonNull
@@ -1234,7 +1278,9 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         int turns = (displayQuarterTurns + quarterTurns) & 3;
         if (turns == displayQuarterTurns) return;
         if (displaySource == null || !displaySource.setQuarterTurns(turns)) {
-            Toast.makeText(this, R.string.display_rotation_unsupported, Toast.LENGTH_LONG).show();
+            if (displaySource == null) {
+                Toast.makeText(this, R.string.display_rotation_unsupported, Toast.LENGTH_LONG).show();
+            }
             return;
         }
         displayQuarterTurns = turns;
@@ -1279,6 +1325,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private void restoreRotationState() {
         var prefs = getSharedPreferences(INPUT_PREFS, MODE_PRIVATE);
         displayQuarterTurns = prefs.getInt(KEY_DISPLAY_TURNS + vmKey, 0) & 3;
+        guestRotatedInput = prefs.getBoolean(KEY_GUEST_ROTATED_INPUT + vmKey, true);
         screenMode = ScreenMode.fromOrdinal(prefs.getInt(KEY_SCREEN_MODE + vmKey, 0));
         applyScreenOrientation();
     }
@@ -1286,6 +1333,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private void saveRotationState() {
         getSharedPreferences(INPUT_PREFS, MODE_PRIVATE).edit()
             .putInt(KEY_DISPLAY_TURNS + vmKey, displayQuarterTurns)
+            .putBoolean(KEY_GUEST_ROTATED_INPUT + vmKey, guestRotatedInput)
             .putInt(KEY_SCREEN_MODE + vmKey, screenMode.ordinal())
             .apply();
     }

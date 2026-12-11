@@ -1212,6 +1212,8 @@
     <string name="screen_request_ignored">تجاهل النظام الاتجاه (الشاشات الكبيرة تدور مع الجهاز فقط)؛ قم بتدوير العرض لتدوير الضيف بدلاً من ذلك</string>
     <string name="vnc_screen_request_ignored">أبقى Android نافذة VNC في اتجاهها الحالي.</string>
     <string name="display_rotation_unsupported">لا يستطيع crosvm الخاص بهذا الجهاز الافتراضي تدوير العرض؛ قم بتحديثه</string>
+    <string name="guest_rotated_input_on">إدخال متوافق مع تدوير الضيف: مفعّل</string>
+    <string name="guest_rotated_input_off">إدخال متوافق مع تدوير الضيف: متوقف</string>
 
     <string name="vnc_op_mouse_move">تحريك الفأرة</string>
     <string name="vnc_op_left_click">نقر بالزر الأيسر</string>

@@ -56,8 +56,7 @@ public final class NativeSurfaceSource implements DisplaySource {
 
     @Override
     public boolean setQuarterTurns(int turns) {
-        provider.setQuarterTurns(turns);
-        return true;
+        return provider.setQuarterTurns(turns);
     }
 
     @Override
