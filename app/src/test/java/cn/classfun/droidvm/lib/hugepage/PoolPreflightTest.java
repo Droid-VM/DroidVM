@@ -97,33 +97,66 @@ public final class PoolPreflightTest {
     public void pseudoUnprotectedGetsNoGuestPool() {
         var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
         assertEquals(0, GuestPoolSizing.bootGuestPoolMb(item));
-        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+        assertEquals(5120, neededMb(item));
     }
 
     @Test
     public void unprotectedGetsNoGuestPoolEither() {
-        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(vm("protected_normal", "gpu_virglrenderer", "native", true)));
+        assertEquals(5120, neededMb(vm("protected_normal", "gpu_virglrenderer", "native", true)));
     }
 
     @Test
     public void protectedVmPaysForTheGuestPool() {
         var item = vm("protected_without_firmware", "gpu_virglrenderer", "native", true);
         assertEquals(1024, GuestPoolSizing.bootGuestPoolMb(item));
-        assertEquals(6144 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
-        assertEquals(6144 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(vm("protected_protected", "gpu_virglrenderer", "vulkan", true)));
+        assertEquals(6144, neededMb(item));
+        assertEquals(6144, neededMb(vm("protected_protected", "gpu_virglrenderer", "vulkan", true)));
     }
 
     @Test
     public void gfxstreamNeedsUdmabufForAPool() {
         var item = vm("protected_without_firmware", "gpu_gfxstream", "vulkan", true);
-        assertEquals("udmabuf defaults on", 6144 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+        assertEquals("udmabuf defaults on", 6144, neededMb(item));
         item.set("gpu_udmabuf", false);
-        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+        assertEquals(5120, neededMb(item));
     }
 
     @Test
     public void noGpuDeviceMeansNoPool() {
-        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(vm("protected_without_firmware", "gpu_virglrenderer", "native", false)));
+        assertEquals(5120, neededMb(vm("protected_without_firmware", "gpu_virglrenderer", "native", false)));
+    }
+
+    @Test
+    public void gpuWithoutSimplefbBudgetsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        assertTrue(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+    }
+
+    @Test
+    public void simplefbSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(true);
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
+    }
+
+    @Test
+    public void headlessWithoutSimplefbSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", false);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
+    }
+
+    @Test
+    public void qemuOnGunyahSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        item.set("backend", "qemu");
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
     }
 
     @Test
@@ -131,7 +164,7 @@ public final class PoolPreflightTest {
         var item = vm("protected_without_firmware", "gpu_virglrenderer", "native", true);
         item.set("gpu_guest_prealloc_mb", 512L);
         assertEquals(512, GuestPoolSizing.bootGuestPreallocMb(item));
-        assertEquals(5632 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+        assertEquals(5632, neededMb(item));
     }
 
     /**

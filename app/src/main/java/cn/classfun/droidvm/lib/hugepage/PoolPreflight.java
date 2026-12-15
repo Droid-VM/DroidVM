@@ -156,32 +156,47 @@ public final class PoolPreflight {
     }
 
     /**
+     * Dynamic boot headroom (64 MiB = 32 x 2 MiB hugepages) budgeted for the Gunyah-shared
+     * PCI BAR4 linear boot framebuffer allocated outside {@code --mem} by {@code crosvm}
+     * when a virtio-gpu device is enabled without {@code simplefb}.
+     */
+    public static final long BOOT_SHARED_HEADROOM_MB = 64;
+
+    /**
+     * Whether {@code crosvm} will allocate the 64 MiB Gunyah-shared PCI BAR4 boot framebuffer
+     * outside {@code --mem}: crosvm backend with a virtio-gpu device and no {@code simplefb}
+     * (never for headless VMs, {@code simplefb}, or QEMU-on-Gunyah). Matches the daemon's
+     * {@code boot_guest_prealloc_mb()}.
+     */
+    public static boolean allocatesPciBootFb(@NonNull DataItem item) {
+        if (optEnum(item, "backend", VMBackend.DEFAULT) != VMBackend.CROSVM) return false;
+        if (!cn.classfun.droidvm.lib.store.vm.VMScreenConfig.hasGpuDevice(item)) return false;
+        var simplefb = cn.classfun.droidvm.lib.store.vm.VMScreenConfig.find(
+            item, cn.classfun.droidvm.lib.store.vm.VMScreenConfig.ID_SIMPLEFB);
+        return simplefb == null || !simplefb.isEnabled();
+    }
+
+    /**
      * The 2 MB pages this VM's <em>boot-time</em> regions will take out of the reserve.
      *
-     * <p>The memory size plus the guest-owned pools, and nothing else. Everything else the backend
-     * passes is already inside {@code --mem}: crosvm carves the swiotlb and the framebuffer out of
+     * <p>The memory size plus the guest-owned pools (and {@link #BOOT_SHARED_HEADROOM_MB} when
+     * {@link #allocatesPciBootFb} holds), and nothing else. Everything else the backend passes is
+     * already inside {@code --mem}: crosvm carves the swiotlb and the simplefb framebuffer out of
      * it, and as of the per-pool {@code consume_system_mem} tag so are the three renderer host
      * pools and the virtio-media host pool -- whichever of them a route uses, the VM still costs
-     * what its memory field says. Only the guest pools are added on top, because they are memory
-     * the user asked for beside the RAM rather than out of it - and only when the backend will
-     * actually pass one, which {@link GuestPoolSizing} and {@link VpuConfig} decide for both
-     * sides (the daemon's {@code boot_guest_prealloc_mb} is the same sum).
+     * what its memory field says. Only the guest pools and the PCI BAR4 boot framebuffer are added
+     * on top, because they are memory allocated beside the RAM rather than out of it - and only
+     * when the backend will actually pass them, which {@link #allocatesPciBootFb},
+     * {@link GuestPoolSizing}, and {@link VpuConfig} decide for both sides (the daemon's
+     * {@code boot_guest_prealloc_mb} is the same sum).
      *
      * <p>Growth grants (the runtime SHARE path) are deliberately not counted -- they happen later,
      * one blob at a time, and a VM that cannot grow still boots. That is also why the guest pool
      * contributes its pre-allocation and not its window.
      */
-    /**
-     * Dynamic boot headroom (64 MiB = 32 x 2 MiB hugepages) budgeted for Gunyah-shared
-     * boot regions allocated outside {@code --mem} (such as the 64 MiB PCI BAR4 linear
-     * boot framebuffer), regardless of guest OS, so {@code Pool Size = 0 GiB} dynamic CMA
-     * mode always reserves enough pages on VM start and releases them on stop.
-     */
-    public static final long BOOT_SHARED_HEADROOM_MB = 64;
-
     public static long neededPages(@NonNull DataItem item) {
         long mb = Math.max(item.optLong("memory_mb", 512), 64);
-        mb += BOOT_SHARED_HEADROOM_MB;
+        if (allocatesPciBootFb(item)) mb += BOOT_SHARED_HEADROOM_MB;
         // Exactly what the backend will pre-allocate: nothing for a host-visible-RAM VM, and
         // for gfxstream only with udmabuf. One rule, shared with the command builder.
         mb += GuestPoolSizing.bootGuestPreallocMb(item);
