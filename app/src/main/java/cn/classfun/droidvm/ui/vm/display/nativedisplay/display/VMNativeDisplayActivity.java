@@ -348,6 +348,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled);
 
         bindViews();
+        input.setPointerCapture(findViewById(R.id.main),
+            () -> shouldUnturnInput() ? displayQuarterTurns : 0);
         toolbar.setTitle(vmName.isEmpty() ? getString(R.string.native_display_title) : vmName);
         toolbar.setNavigationOnClickListener(v -> finish());
         setupViews();
@@ -922,6 +924,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
                     inputForwarder.sendPointerButton(btn,
                         event.getActionMasked() == MotionEvent.ACTION_BUTTON_PRESS);
                 }
+                if (genericAction == MotionEvent.ACTION_BUTTON_RELEASE)
+                    input.requestPointerCaptureAfterClick(event);
                 return true;
             }
             default:
@@ -970,6 +974,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     @Override
     public boolean dispatchKeyEvent(@NonNull KeyEvent event) {
+        if (input != null && input.swallowsPointerCaptureKey(event)) return true;
         int keyCode = event.getKeyCode();
         if (input.swallowsBack(event)) return true;
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
@@ -1182,21 +1187,51 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
         @Override
         public void prepareMenu(@NonNull Menu menu) {
-            var item = menu.findItem(R.id.menu_guest_rotated_input);
-            if (item == null) return;
-            item.setVisible(displayQuarterTurns != 0);
-            item.setTitle(guestRotatedInput
-                ? R.string.guest_rotated_input_on : R.string.guest_rotated_input_off);
+            var rotatedItem = menu.findItem(R.id.menu_guest_rotated_input);
+            if (rotatedItem != null) {
+                rotatedItem.setVisible(displayQuarterTurns != 0);
+                rotatedItem.setTitle(guestRotatedInput
+                    ? R.string.guest_rotated_input_on : R.string.guest_rotated_input_off);
+            }
+            var grabItem = menu.findItem(R.id.menu_pointer_grab);
+            if (grabItem != null) {
+                grabItem.setTitle(input.isPointerCaptureEnabled()
+                    ? R.string.native_pointer_grab_on : R.string.native_pointer_grab_off);
+            }
+            var naturalItem = menu.findItem(R.id.menu_pointer_natural_scroll);
+            if (naturalItem != null) {
+                naturalItem.setTitle(input.isPointerNaturalScroll()
+                    ? R.string.native_pointer_natural_scroll_on
+                    : R.string.native_pointer_natural_scroll_off);
+            }
         }
 
         @Override
         public boolean onItem(@NonNull MenuItem item) {
-            if (item.getItemId() == R.id.menu_guest_rotated_input) {
+            int id = item.getItemId();
+            if (id == R.id.menu_guest_rotated_input) {
                 guestRotatedInput = !guestRotatedInput;
                 saveRotationState();
                 Toast.makeText(VMNativeDisplayActivity.this,
                     guestRotatedInput
                         ? R.string.guest_rotated_input_on : R.string.guest_rotated_input_off,
+                    Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            if (id == R.id.menu_pointer_grab) {
+                boolean next = !input.isPointerCaptureEnabled();
+                input.setPointerCaptureEnabled(next);
+                if (next)
+                    Toast.makeText(VMNativeDisplayActivity.this, R.string.native_pointer_grab_hint,
+                        Toast.LENGTH_SHORT).show();
+                return true;
+            }
+            if (id == R.id.menu_pointer_natural_scroll) {
+                boolean next = !input.isPointerNaturalScroll();
+                input.setPointerNaturalScroll(next);
+                Toast.makeText(VMNativeDisplayActivity.this,
+                    next ? R.string.native_pointer_natural_scroll_on
+                        : R.string.native_pointer_natural_scroll_off,
                     Toast.LENGTH_SHORT).show();
                 return true;
             }
@@ -1460,6 +1495,12 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     }
 
     @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (input != null) input.setPointerCaptureFocused(hasFocus);
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         requestRefreshRate(guestRefreshRate);
@@ -1470,6 +1511,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // from eating multi-finger input meant for the guest (see SystemGestureGuard).
         SystemGestureGuard.enterDisplay();
         keyboardGrab.setResumed(true);
+        input.setPointerCaptureResumed(true);
         resumed = true;
         updateMotionPicture();
         if (motionSensor != null) motionSensor.start();
@@ -1531,6 +1573,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         GamePerfHint.exitGameplay(this);
         SystemGestureGuard.exitDisplay();
         keyboardGrab.setResumed(false);
+        input.setPointerCaptureResumed(false);
         resumed = false;
         // crosvm goes back to the phone's own sensors about a second later.
         if (motionSensor != null) motionSensor.stop();

@@ -21,4 +21,13 @@
         android:icon="@drawable/ic_usb"
         android:title="@string/usb_pass_menu" />
 
+    <item
+        android:id="@+id/menu_pointer_grab"
+        android:icon="@drawable/ic_touchpad"
+        android:title="@string/native_pointer_grab_off" />
+
+    <item
+        android:id="@+id/menu_pointer_natural_scroll"
+        android:title="@string/native_pointer_natural_scroll_on" />
+
 </menu>
