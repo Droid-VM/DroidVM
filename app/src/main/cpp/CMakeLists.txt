@@ -101,6 +101,14 @@ target_link_options(compat_a14 PRIVATE
         "-Wl,--defsym,_ZTVNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTVNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
         "-Wl,--defsym,_ZTTNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
 )
+# Some Android 15 OEM ROMs (e.g. ColorOS 15) ship a /system/lib64/libc++.so
+# predating LLVM 18's __cxa_init_primary_exception. Pull both the exception
+# runtime and personality routine from NDK libc++abi.a so crosvm links and
+# unwinds consistently on those devices (matching compat_a14).
+target_link_options(compat_a15 PRIVATE
+        "-Wl,--undefined=__cxa_init_primary_exception"
+        "-Wl,--undefined=__gxx_personality_v0"
+)
 
 set(LIBVNCSERVER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libvncserver)
 set(LIBVNCSERVER_INSTALL OFF CACHE BOOL "" FORCE)
