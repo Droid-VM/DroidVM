@@ -1,0 +1,9 @@
+{
+  "kvm": [
+    {
+      "name": "Xiaomi XRING O1 (dijun, violin, jinghu): XHEE, /dev/kvm from the Xhee2KVM kernel module",
+      "socs": ["O1"],
+      "capabilities": {"kvm": true}
+    }
+  ]
+}

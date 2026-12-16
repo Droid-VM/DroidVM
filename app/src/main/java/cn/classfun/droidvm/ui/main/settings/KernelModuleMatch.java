@@ -148,6 +148,29 @@ public final class KernelModuleMatch {
     }
 
     /**
+     * Was this module written for exactly this SoC: does its rule narrow by model, not just by
+     * vendor or kernel? Where there is such a module it is the one the device cannot do without
+     * (on the XRING O1, Xhee2KVM is what provides {@code /dev/kvm} at all), so the list leads
+     * with it. Only meaningful for a module {@link #allows} has let through.
+     */
+    static boolean namesThisSoc(@NonNull String moduleName) {
+        var rule = ruleFor(moduleName);
+        return rule != null && (rule.has("soc_model") || rule.has("soc_model_prefix"));
+    }
+
+    /**
+     * Is a module written for exactly this SoC among the ones present? The setup wizard asks
+     * this on the XRING O1, where its kernel-module page is about that one module and has
+     * nothing worth a step without its file. Does I/O: call off the main thread.
+     */
+    public static boolean anyForThisSoc(@NonNull Context ctx) {
+        preload(ctx);
+        for (var mod : KernelModuleManager.list(ctx))
+            if (namesThisSoc(mod.name)) return true;
+        return false;
+    }
+
+    /**
      * Human title for this module from the files' {@code names} sections, resolved like the
      * rules (longest prefix, device file first), or null when neither file names it -- the
      * caller then falls back to something derived from the module name itself.

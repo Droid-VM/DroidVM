@@ -43,6 +43,11 @@
     <string name="setup_virt_desc">正在檢查虛擬化支援&#8230;</string>
     <string name="setup_virt_success">\u2705 已找到虛擬化支援。</string>
     <string name="setup_virt_fail">\u274C 未找到虛擬化支援。</string>
+    <string name="setup_virt_xhee_title">Xring O1 XHEE 檢測</string>
+    <string name="setup_virt_xhee_desc">正在檢測 Xring O1 XHEE&#8230;</string>
+    <string name="setup_virt_xhee_success">\u2705 已檢測到 Xring O1 XHEE。</string>
+    <string name="setup_virt_xhee_fail">\u274C 未檢測到 Xring O1 XHEE 的 KVM 介面（/dev/kvm）：Xhee2KVM 內核模組尚未載入。請返回「內核模組」步驟載入它。</string>
+    <string name="setup_virt_xhee_fail_nomodule">\u274C 未檢測到 Xring O1 XHEE 的 KVM 介面（/dev/kvm），且此版本的 DroidVM 沒有適用於本機內核的 Xhee2KVM 內核模組。</string>
 
     <string name="setup_storage_title">檔案存取權限</string>
     <string name="setup_storage_desc">正在檢查檔案存取權限&#8230;</string>

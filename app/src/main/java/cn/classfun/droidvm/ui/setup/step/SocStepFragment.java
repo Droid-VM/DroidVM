@@ -19,6 +19,7 @@ import androidx.annotation.Nullable;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.data.QcomChipName;
+import cn.classfun.droidvm.lib.data.KvmSupports;
 import cn.classfun.droidvm.lib.data.QcomGunyahSupports;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
 import cn.classfun.droidvm.ui.setup.base.BaseCheckStepFragment;
@@ -52,7 +53,8 @@ public final class SocStepFragment extends BaseCheckStepFragment {
         Log.i(TAG, fmt("SoC model: %s", socModel));
         var gunyah = new QcomGunyahSupports(activity);
         var chipName = new QcomChipName(activity);
-        var supported = gunyah.isGunyahSupported(socModel);
+        var supported = gunyah.isGunyahSupported(socModel)
+            || new KvmSupports(activity).isKvmSupported(socModel);
         var friendlyName = chipName.lookupChipName(socModel);
         activity.runOnUiThread(() -> {
             if (!isAdded()) return;

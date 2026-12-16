@@ -17,6 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleListController;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleMatch;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
@@ -57,9 +58,26 @@ public final class KernelModuleStepFragment extends BaseStepFragment {
     }
 
     private void onEvent(@NonNull String type) {
-        if (!type.equals("rootCheckDone")) return;
         var ctx = activity.getApplicationContext();
-        runOnPool(() -> applicable = KernelModuleMatch.anyApplicable(ctx));
+        if (type.equals("rootCheckDone")) {
+            runOnPool(() -> applicable = KernelModuleMatch.anyApplicable(ctx));
+        } else if (type.equals("extractDone") && SocIdentity.isXringO1()) {
+            // XRING O1: this page is about one module there, Xhee2KVM, and on a first run its
+            // file arrives with the payload -- after the answer above was already "nothing
+            // here". So it is asked again now that the payload is in place.
+            //
+            // extractDone is triggered on the UI thread (both of ExtractStepFragment's paths
+            // reach triggerEvent there), and anyForThisSoc does file I/O and shells out as
+            // root, so the question goes to the pool. The answer therefore lands after this
+            // returns, and the page is assumed to apply meanwhile: on an O1 that has just
+            // extracted the payload the .ko is there and the answer is yes, and where it is
+            // somehow not, the pool's answer corrects this a moment later. Guessing this way
+            // round keeps the failure on the harmless side -- a page whose list turns out
+            // empty, rather than a skipped page the device actually needed, which is what a
+            // stale "nothing here" from the root check would give.
+            applicable = true;
+            runOnPool(() -> applicable = KernelModuleMatch.anyForThisSoc(ctx));
+        }
     }
 
     @Override

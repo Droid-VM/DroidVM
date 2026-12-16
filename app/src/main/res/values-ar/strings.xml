@@ -44,6 +44,11 @@
     <string name="setup_virt_desc">جارٍ التحقق من دعم المحاكاة الافتراضية&#8230;</string>
     <string name="setup_virt_success">\u2705 تم العثور على دعم المحاكاة الافتراضية.</string>
     <string name="setup_virt_fail">\u274C لم يتم العثور على دعم المحاكاة الافتراضية.</string>
+    <string name="setup_virt_xhee_title">التحقق من Xring O1 XHEE</string>
+    <string name="setup_virt_xhee_desc">جارٍ التحقق من Xring O1 XHEE&#8230;</string>
+    <string name="setup_virt_xhee_success">\u2705 تم العثور على Xring O1 XHEE.</string>
+    <string name="setup_virt_xhee_fail">\u274C لم يتم العثور على واجهة KVM الخاصة بـ Xring O1 XHEE (/dev/kvm): وحدة الكيرنل Xhee2KVM غير محمّلة. ارجع إلى خطوة وحدات الكيرنل وحمّلها.</string>
+    <string name="setup_virt_xhee_fail_nomodule">\u274C لم يتم العثور على واجهة KVM الخاصة بـ Xring O1 XHEE (/dev/kvm)، ولا يتضمن هذا الإصدار من DroidVM وحدة كيرنل Xhee2KVM مناسبة للكيرنل الذي يعمل به هذا الهاتف.</string>
 
     <string name="setup_storage_title">الوصول إلى الملفات</string>
     <string name="setup_storage_desc">جارٍ التحقق من إذن الوصول إلى الملفات&#8230;</string>

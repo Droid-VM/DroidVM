@@ -44,6 +44,13 @@
     <string name="setup_virt_desc">Checking virtualization support&#8230;</string>
     <string name="setup_virt_success">\u2705 Virtualization support found.</string>
     <string name="setup_virt_fail">\u274C Virtualization support not found.</string>
+    <!-- The same step on an XRING O1 phone, where the hypervisor is Xiaomi's XHEE and the check is for the /dev/kvm its module provides. -->
+    <string name="setup_virt_xhee_title">Check Xring O1 XHEE</string>
+    <string name="setup_virt_xhee_desc">Checking Xring O1 XHEE&#8230;</string>
+    <string name="setup_virt_xhee_success">\u2705 Xring O1 XHEE found.</string>
+    <string name="setup_virt_xhee_fail">\u274C The KVM interface of Xring O1 XHEE (/dev/kvm) was not found: the Xhee2KVM kernel module is not loaded. Go back to the Kernel Modules step and load it.</string>
+    <string name="setup_virt_xhee_fail_nomodule">\u274C The KVM interface of Xring O1 XHEE (/dev/kvm) was not found, and this build of DroidVM has no Xhee2KVM kernel module for the kernel this phone runs.</string>
+    <string name="setup_virt_xhee_row" translatable="false">Xring O1 XHEE (KVM)</string>
 
     <string name="setup_storage_title">File Access</string>
     <string name="setup_storage_desc">Checking file access permission&#8230;</string>
