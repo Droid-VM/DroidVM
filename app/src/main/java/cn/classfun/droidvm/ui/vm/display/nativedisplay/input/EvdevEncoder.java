@@ -104,10 +104,32 @@ public final class EvdevEncoder {
     public static final int PEN_DISTANCE_MAX = 255;
     public static final int PEN_TILT_MAX = 90;
 
+    /** Default touchdown anchor deadzone (view px) when callers do not pass display density. */
+    public static final float DEFAULT_TOUCH_HOLD_SLOP_PX = 24f;
+    /** Touchdown anchor deadzone (dp) to keep press-and-hold jitter from turning into a drag. */
+    public static final float TOUCH_HOLD_SLOP_DP = 12f;
+    private static final long TOUCH_TAP_MAX_MS = 300;
+    private static final long DOUBLE_TAP_WINDOW_MS = 400;
+    private static final float DOUBLE_TAP_SLOP_RATIO = 1.5f;
+
     /** Live Android pointer id -> evdev MT slot. Touched only on the worker thread. */
     private final Map<Integer, Integer> pointerSlots = new HashMap<>();
     /** Last guest-space position sent per live pointer id, for the keepalive re-send. */
     private final Map<Integer, int[]> pointerPos = new HashMap<>();
+    /**
+     * Touchdown anchor (view pixels) per live contact while it has not yet moved past
+     * {@link #touchHoldSlopPx}. Absorbs high-rate fingertip roll/jitter during a stationary hold
+     * so guest press-and-hold (right-click) does not trip into a left-button drag; cleared as
+     * soon as the finger intentionally moves so dragging stays 1:1 with zero lag.
+     */
+    private final Map<Integer, float[]> pointerAnchor = new HashMap<>();
+    /** Touchdown timestamp (ms) per live anchored contact, to detect clean quick taps. */
+    private final Map<Integer, Long> pointerDownTime = new HashMap<>();
+    // Last clean single-finger tap, so a quick second tap nearby snaps to the exact same guest
+    // coordinate (desktop guests have a tiny double-click box when no physical panel size exists).
+    private long lastTapTimeMs = -1;
+    private float lastTapViewX, lastTapViewY;
+    private int lastTapAbsX, lastTapAbsY;
     /**
      * Pointers that went down off the panel (the letterbox around the picture) and have not
      * reached it yet, with their last position. Such a finger touches the guest only once it
@@ -115,6 +137,7 @@ public final class EvdevEncoder {
      * off the bezel would. A tap or a drag that never reaches the panel sends nothing.
      */
     private final Map<Integer, float[]> outsidePos = new HashMap<>();
+    private final float touchHoldSlopPx;
 
     // The pen as last sent: the tool in range (0 when none, else BTN_TOOL_PEN or BTN_TOOL_RUBBER),
     // whether it touches, and its barrel buttons.
@@ -123,6 +146,11 @@ public final class EvdevEncoder {
     private boolean penPrimary, penSecondary;
 
     public EvdevEncoder() {
+        this(DEFAULT_TOUCH_HOLD_SLOP_PX);
+    }
+
+    public EvdevEncoder(float touchHoldSlopPx) {
+        this.touchHoldSlopPx = Math.max(0f, touchHoldSlopPx);
     }
 
     private static final class Event {
@@ -295,89 +323,167 @@ public final class EvdevEncoder {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_MOVE: {
                 int count = event.getPointerCount();
-                var downs = new ArrayList<Event>();
-                var events = new ArrayList<Event>(count * 4 + 1);
+                var ids = new int[count];
+                var xs = new float[count];
+                var ys = new float[count];
                 for (int i = 0; i < count; i++) {
-                    int id = event.getPointerId(i);
-                    float fx = event.getX(i) * scaleX, fy = event.getY(i) * scaleY;
-                    Integer slot = pointerSlots.get(id);
-                    if (slot == null) {
-                        float[] from = outsidePos.get(id);
-                        if (from == null) continue; // no DOWN seen for this pointer; ignore
-                        if (!onPanel(fx, fy)) {
-                            from[0] = fx;
-                            from[1] = fy;
-                            continue;
-                        }
-                        outsidePos.remove(id);
-                        int[] edge = edgeCrossing(from[0], from[1], fx, fy);
-                        touchDown(downs, id, edge[0], edge[1]);
-                        continue; // its next move carries it on from the edge
-                    }
-                    // A contact that leaves the panel stays on it, held at the edge it crossed.
-                    int x = clampAbs(fx);
-                    int y = clampAbs(fy);
-                    pointerPos.put(id, new int[]{x, y});
-                    events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
-                    events.add(new Event(EV_ABS, ABS_MT_POSITION_X, x));
-                    events.add(new Event(EV_ABS, ABS_MT_POSITION_Y, y));
-                    if (i == 0) { // mirror the primary pointer onto the single-touch axes
-                        events.add(new Event(EV_ABS, ABS_X, x));
-                        events.add(new Event(EV_ABS, ABS_Y, y));
-                    }
+                    ids[i] = event.getPointerId(i);
+                    xs[i] = event.getX(i);
+                    ys[i] = event.getY(i);
                 }
-                if (!events.isEmpty()) events.add(new Event(EV_SYN, SYN_REPORT, 0));
-                downs.addAll(events);
-                return downs.isEmpty() ? null : encode(downs);
+                return encodeTouchMove(ids, xs, ys, scaleX, scaleY);
             }
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN: {
                 int idx = event.getActionIndex();
-                int id = event.getPointerId(idx);
-                float fx = event.getX(idx) * scaleX, fy = event.getY(idx) * scaleY;
-                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) outsidePos.clear();
-                if (!onPanel(fx, fy)) {
-                    outsidePos.put(id, new float[]{fx, fy});
-                    return null;
-                }
-                var events = new ArrayList<Event>(9);
-                touchDown(events, id, (int) fx, (int) fy);
-                return encode(events);
+                return encodeTouchDown(event.getPointerId(idx), event.getX(idx), event.getY(idx),
+                    scaleX, scaleY, event.getEventTime(),
+                    event.getActionMasked() == MotionEvent.ACTION_DOWN);
             }
             case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_POINTER_UP: {
-                int id = event.getPointerId(event.getActionIndex());
-                if (outsidePos.remove(id) != null) return null; // never reached the panel
-                Integer slot = pointerSlots.remove(id);
-                if (slot == null) return null;
-                pointerPos.remove(id);
-                var events = new ArrayList<Event>(4);
-                events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
-                events.add(new Event(EV_ABS, ABS_MT_TRACKING_ID, -1));
-                // Only release BTN_TOUCH once the last finger is up; a POINTER_UP with fingers
-                // still down must keep BTN_TOUCH asserted.
-                if (pointerSlots.isEmpty())
-                    events.add(new Event(EV_KEY, BTN_TOUCH, 0));
-                events.add(new Event(EV_SYN, SYN_REPORT, 0));
-                return encode(events);
-            }
-            case MotionEvent.ACTION_CANCEL: {
-                outsidePos.clear();
-                if (pointerSlots.isEmpty()) return null;
-                var events = new ArrayList<Event>(pointerSlots.size() * 2 + 2);
-                for (int slot : pointerSlots.values()) {
-                    events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
-                    events.add(new Event(EV_ABS, ABS_MT_TRACKING_ID, -1));
-                }
-                pointerSlots.clear();
-                pointerPos.clear();
-                events.add(new Event(EV_KEY, BTN_TOUCH, 0));
-                events.add(new Event(EV_SYN, SYN_REPORT, 0));
-                return encode(events);
-            }
+            case MotionEvent.ACTION_POINTER_UP:
+                return encodeTouchUp(event.getPointerId(event.getActionIndex()),
+                    event.getEventTime());
+            case MotionEvent.ACTION_CANCEL:
+                return encodeTouchCancel();
             default:
                 return null;
         }
+    }
+
+    @Nullable
+    byte[] encodeTouchDown(int id, float viewX, float viewY, float scaleX, float scaleY,
+                           long eventTime, boolean clearOutside) {
+        float fx = viewX * scaleX, fy = viewY * scaleY;
+        if (clearOutside) {
+            outsidePos.clear();
+        } else {
+            lastTapTimeMs = -1;
+        }
+        if (!onPanel(fx, fy)) {
+            outsidePos.put(id, new float[]{fx, fy});
+            lastTapTimeMs = -1;
+            return null;
+        }
+        int absX = (int) fx, absY = (int) fy;
+        if (clearOutside && touchHoldSlopPx > 0f && lastTapTimeMs >= 0) {
+            long dt = eventTime - lastTapTimeMs;
+            float doubleTapSlop = touchHoldSlopPx * DOUBLE_TAP_SLOP_RATIO;
+            float dx = viewX - lastTapViewX, dy = viewY - lastTapViewY;
+            if (dt >= 0 && dt <= DOUBLE_TAP_WINDOW_MS
+                && dx * dx + dy * dy <= doubleTapSlop * doubleTapSlop) {
+                absX = lastTapAbsX;
+                absY = lastTapAbsY;
+            } else {
+                lastTapTimeMs = -1;
+            }
+        }
+        var events = new ArrayList<Event>(9);
+        touchDown(events, id, absX, absY);
+        if (touchHoldSlopPx > 0f) {
+            pointerAnchor.put(id, new float[]{viewX, viewY});
+            pointerDownTime.put(id, eventTime);
+        }
+        return encode(events);
+    }
+
+    @Nullable
+    byte[] encodeTouchMove(@NonNull int[] ids, @NonNull float[] viewXs, @NonNull float[] viewYs,
+                           float scaleX, float scaleY) {
+        int count = ids.length;
+        var downs = new ArrayList<Event>();
+        var events = new ArrayList<Event>(count * 4 + 1);
+        for (int i = 0; i < count; i++) {
+            int id = ids[i];
+            float vx = viewXs[i], vy = viewYs[i];
+            float fx = vx * scaleX, fy = vy * scaleY;
+            Integer slot = pointerSlots.get(id);
+            if (slot == null) {
+                float[] from = outsidePos.get(id);
+                if (from == null) continue; // no DOWN seen for this pointer; ignore
+                if (!onPanel(fx, fy)) {
+                    from[0] = fx;
+                    from[1] = fy;
+                    continue;
+                }
+                outsidePos.remove(id);
+                int[] edge = edgeCrossing(from[0], from[1], fx, fy);
+                // Finger slid in from the bezel; it is already moving, so do not anchor it.
+                touchDown(downs, id, edge[0], edge[1]);
+                continue; // its next move carries it on from the edge
+            }
+            float[] anchor = pointerAnchor.get(id);
+            if (anchor != null) {
+                float dx = vx - anchor[0], dy = vy - anchor[1];
+                if (dx * dx + dy * dy <= touchHoldSlopPx * touchHoldSlopPx) continue;
+                pointerAnchor.remove(id);
+            }
+            // A contact that leaves the panel stays on it, held at the edge it crossed.
+            int x = clampAbs(fx);
+            int y = clampAbs(fy);
+            pointerPos.put(id, new int[]{x, y});
+            events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
+            events.add(new Event(EV_ABS, ABS_MT_POSITION_X, x));
+            events.add(new Event(EV_ABS, ABS_MT_POSITION_Y, y));
+            if (i == 0) { // mirror the primary pointer onto the single-touch axes
+                events.add(new Event(EV_ABS, ABS_X, x));
+                events.add(new Event(EV_ABS, ABS_Y, y));
+            }
+        }
+        if (!events.isEmpty()) events.add(new Event(EV_SYN, SYN_REPORT, 0));
+        downs.addAll(events);
+        return downs.isEmpty() ? null : encode(downs);
+    }
+
+    @Nullable
+    byte[] encodeTouchUp(int id, long eventTime) {
+        float[] anchor = pointerAnchor.remove(id);
+        Long downTime = pointerDownTime.remove(id);
+        if (outsidePos.remove(id) != null) {
+            lastTapTimeMs = -1;
+            return null; // never reached the panel
+        }
+        Integer slot = pointerSlots.remove(id);
+        if (slot == null) return null;
+        int[] pos = pointerPos.remove(id);
+        if (pointerSlots.isEmpty() && anchor != null && downTime != null && pos != null
+            && eventTime >= downTime && (eventTime - downTime) <= TOUCH_TAP_MAX_MS) {
+            lastTapTimeMs = eventTime;
+            lastTapViewX = anchor[0];
+            lastTapViewY = anchor[1];
+            lastTapAbsX = pos[0];
+            lastTapAbsY = pos[1];
+        } else {
+            lastTapTimeMs = -1;
+        }
+        var events = new ArrayList<Event>(4);
+        events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
+        events.add(new Event(EV_ABS, ABS_MT_TRACKING_ID, -1));
+        // Only release BTN_TOUCH once the last finger is up; a POINTER_UP with fingers
+        // still down must keep BTN_TOUCH asserted.
+        if (pointerSlots.isEmpty())
+            events.add(new Event(EV_KEY, BTN_TOUCH, 0));
+        events.add(new Event(EV_SYN, SYN_REPORT, 0));
+        return encode(events);
+    }
+
+    @Nullable
+    byte[] encodeTouchCancel() {
+        outsidePos.clear();
+        pointerAnchor.clear();
+        pointerDownTime.clear();
+        lastTapTimeMs = -1;
+        if (pointerSlots.isEmpty()) return null;
+        var events = new ArrayList<Event>(pointerSlots.size() * 2 + 2);
+        for (int slot : pointerSlots.values()) {
+            events.add(new Event(EV_ABS, ABS_MT_SLOT, slot));
+            events.add(new Event(EV_ABS, ABS_MT_TRACKING_ID, -1));
+        }
+        pointerSlots.clear();
+        pointerPos.clear();
+        events.add(new Event(EV_KEY, BTN_TOUCH, 0));
+        events.add(new Event(EV_SYN, SYN_REPORT, 0));
+        return encode(events);
     }
 
     /**

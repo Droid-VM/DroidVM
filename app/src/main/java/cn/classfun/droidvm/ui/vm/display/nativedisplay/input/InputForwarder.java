@@ -50,7 +50,7 @@ public final class InputForwarder {
 
     private final InputSink sink;
     // Stateful touch encoder (pointer-id -> slot, contact count); single-threaded on the worker.
-    private final EvdevEncoder encoder = new EvdevEncoder();
+    private final EvdevEncoder encoder;
     // The trackpad's fingers, likewise.
     private final TrackpadEncoder trackpad;
 
@@ -129,7 +129,16 @@ public final class InputForwarder {
 
     /** @param trackpadSide the VM trackpad's range on both axes ({@link TrackpadEncoder#sideUnits}) */
     public InputForwarder(@NonNull InputSink sink, int trackpadSide) {
+        this(sink, trackpadSide, EvdevEncoder.DEFAULT_TOUCH_HOLD_SLOP_PX);
+    }
+
+    /**
+     * @param trackpadSide    the VM trackpad's range on both axes ({@link TrackpadEncoder#sideUnits})
+     * @param touchHoldSlopPx touchdown anchor radius in view pixels for multi-touch press-and-hold
+     */
+    public InputForwarder(@NonNull InputSink sink, int trackpadSide, float touchHoldSlopPx) {
         this.sink = sink;
+        this.encoder = new EvdevEncoder(touchHoldSlopPx);
         this.trackpad = new TrackpadEncoder(trackpadSide);
     }
 

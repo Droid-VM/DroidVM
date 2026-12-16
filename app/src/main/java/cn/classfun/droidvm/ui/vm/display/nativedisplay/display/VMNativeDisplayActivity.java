@@ -550,7 +550,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             findViewById(R.id.pointer_buttons), java.util.List.of(extraKeysPanel, phyKeyboard),
             input::sendPointerButton);
         input.setWorkspace(workspace);
-        gestureTranslator = new PointerGestureTranslator(mainHandler, gestureListener);
+        gestureTranslator = new PointerGestureTranslator(mainHandler, gestureListener,
+            getResources().getDisplayMetrics().density);
         input.setTranslator(gestureTranslator);
         menu = new ConsoleMenu(this, fabMenu, R.menu.menu_native_display_menu, input, workspace,
             menuHost);

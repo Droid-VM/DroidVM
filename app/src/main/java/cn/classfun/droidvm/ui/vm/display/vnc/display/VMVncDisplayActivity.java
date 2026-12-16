@@ -305,7 +305,8 @@ public final class VMVncDisplayActivity extends BaseVncActivity {
         // the binder dies); the direct sink falls back on any per-write failure, so input never
         // drops during the upgrade.
         inputForwarder = input.newForwarder();
-        gestureTranslator = new PointerGestureTranslator(mainHandler, gestureListener);
+        gestureTranslator = new PointerGestureTranslator(mainHandler, gestureListener,
+            getResources().getDisplayMetrics().density);
         input.setTranslator(gestureTranslator);
         // Hardware mouse/stylus: hover is TABLET-only (RFB absolute move); wheel and right/middle
         // buttons route per mode (tablet -> RFB mask, mouse -> crosvm mouse device).
