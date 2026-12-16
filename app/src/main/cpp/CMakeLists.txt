@@ -102,12 +102,14 @@ target_link_options(compat_a14 PRIVATE
         "-Wl,--defsym,_ZTTNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
 )
 # Some Android 15 OEM ROMs (e.g. ColorOS 15) ship a /system/lib64/libc++.so
-# predating LLVM 18's __cxa_init_primary_exception. Pull both the exception
-# runtime and personality routine from NDK libc++abi.a so crosvm links and
-# unwinds consistently on those devices (matching compat_a14).
+# predating LLVM 18's __cxa_init_primary_exception and its paired
+# std::exception_ptr::__from_native_exception_pointer helper. Pull the cohesive
+# exception runtime, personality routine, and exception_ptr object from NDK
+# c++_static/libc++abi.a so crosvm links and unwinds consistently (matching compat_a14).
 target_link_options(compat_a15 PRIVATE
         "-Wl,--undefined=__cxa_init_primary_exception"
         "-Wl,--undefined=__gxx_personality_v0"
+        "-Wl,--undefined=_ZNSt13exception_ptr31__from_native_exception_pointerEPv"
 )
 
 set(LIBVNCSERVER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/libvncserver)
