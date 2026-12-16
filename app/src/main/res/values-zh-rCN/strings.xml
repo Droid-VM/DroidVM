@@ -1168,6 +1168,8 @@
     <string name="screen_request_ignored">系统忽略了方向请求（大屏幕只随设备旋转）；要转 guest 请改用画面旋转</string>
     <string name="vnc_screen_request_ignored">Android 保持了 VNC 窗口当前的方向。</string>
     <string name="display_rotation_unsupported">此 VM 的 crosvm 不支持旋转画面，请更新</string>
+    <string name="guest_rotated_input_on">Guest 已旋转输入：开</string>
+    <string name="guest_rotated_input_off">Guest 已旋转输入：关</string>
 
     <string name="vnc_op_mouse_move">鼠标移动</string>
     <string name="vnc_op_left_click">左键单击</string>

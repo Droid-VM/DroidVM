@@ -328,16 +328,17 @@ final class DisplayProvider {
      * size differs from it. Main thread. A crosvm without the call gets 0 back, and the listener set
      * with {@link #setOnQuarterTurnsRejected} hears of it.
      */
-    public void setQuarterTurns(int turns) {
+    public boolean setQuarterTurns(int turns) {
         int normalized = turns & 3;
-        if (normalized == quarterTurns) return;
+        if (normalized == quarterTurns) return true;
         if (!transformSupported) {
             if (onQuarterTurnsRejected != null) onQuarterTurnsRejected.accept(normalized);
-            return;
+            return false;
         }
         quarterTurns = normalized;
         applyFixedSize(mainView.getHolder());
         if (displayService != null) sendTransform(displayService);
+        return quarterTurns == normalized;
     }
 
     public int getQuarterTurns() {

@@ -12,6 +12,11 @@
         android:title="@string/external_output_show" />
 
     <item
+        android:id="@+id/menu_guest_rotated_input"
+        android:icon="@drawable/ic_display_rotate_right"
+        android:title="@string/guest_rotated_input_on" />
+
+    <item
         android:id="@+id/menu_usb_passthrough"
         android:icon="@drawable/ic_usb"
         android:title="@string/usb_pass_menu" />

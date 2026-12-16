@@ -4,6 +4,7 @@
 package cn.classfun.droidvm.ui.vm.display.base;
 
 import android.app.Activity;
+import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -38,6 +39,10 @@ public final class ConsoleMenu {
         /** This console's screen, as the external display is given it. */
         @NonNull
         VmOutputRouter.Screen outputScreen();
+
+        /** Optional hook to update console-specific menu items before the popup opens. */
+        default void prepareMenu(@NonNull Menu menu) {
+        }
 
         /** An item of the console's own; false when it is not one. */
         default boolean onItem(@NonNull MenuItem item) {
@@ -87,6 +92,7 @@ public final class ConsoleMenu {
         var screen = host.outputScreen();
         ExternalOutputControl.titleMenuItem(popup.getMenu(), R.id.menu_external_output,
             screen.key());
+        host.prepareMenu(popup.getMenu());
         popup.setOnMenuItemClickListener(this::onItem);
         popup.show();
     }
