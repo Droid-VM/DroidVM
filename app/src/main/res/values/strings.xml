@@ -1948,4 +1948,9 @@
     <string name="hugepage_operation_force_clear_message">This drops only the local \"unresolved\" marker. It does not retry, undo or confirm the original operation; the module keeps the state it already has. Use it when the original request can no longer be queried. Observed module state:</string>
     <string name="hugepage_operation_force_cleared">Pending marker cleared. Check the module state before changing huge-page settings.</string>
     <string name="hugepage_operation_reconciled">Previous request settled from the module state: %1$s</string>
+    <string name="native_pointer_grab_on">Capture mouse / touchpad: On</string>
+    <string name="native_pointer_grab_off">Capture mouse / touchpad: Off</string>
+    <string name="native_pointer_grab_hint">Pointer captured. Press Volume Down to release.</string>
+    <string name="native_pointer_natural_scroll_on">Natural touchpad scrolling: On</string>
+    <string name="native_pointer_natural_scroll_off">Natural touchpad scrolling: Off</string>
 </resources>
