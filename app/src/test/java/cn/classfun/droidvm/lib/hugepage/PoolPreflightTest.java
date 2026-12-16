@@ -127,6 +127,39 @@ public final class PoolPreflightTest {
     }
 
     @Test
+    public void gpuWithoutSimplefbBudgetsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        assertTrue(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120 + PoolPreflight.BOOT_SHARED_HEADROOM_MB, neededMb(item));
+    }
+
+    @Test
+    public void simplefbSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(true);
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
+    }
+
+    @Test
+    public void headlessWithoutSimplefbSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", false);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
+    }
+
+    @Test
+    public void qemuOnGunyahSkipsBootSharedHeadroom() {
+        var item = vm("pseudo_unprotected", "gpu_virglrenderer", "native", true);
+        VMScreenConfig.of(item, VMScreenConfig.ID_SIMPLEFB).setEnabled(false);
+        item.set("backend", "qemu");
+        assertFalse(PoolPreflight.allocatesPciBootFb(item));
+        assertEquals(5120, neededMb(item));
+    }
+
+    @Test
     public void onlyThePreallocatedPartIsBudgeted() {
         var item = vm("protected_without_firmware", "gpu_virglrenderer", "native", true);
         item.set("gpu_guest_prealloc_mb", 512L);
