@@ -29,6 +29,8 @@ import androidx.core.content.ContextCompat;
 import java.util.Objects;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.KvmSupports;
+import cn.classfun.droidvm.lib.data.QcomChipName;
 import cn.classfun.droidvm.lib.data.SocIdentity;
 import cn.classfun.droidvm.lib.store.vm.VMHypervisor;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleMatch;
@@ -77,10 +79,12 @@ public final class VirtualizationStepFragment extends BaseCheckStepFragment {
         // TextView. Built off the UI thread -- ImageSpan only holds a Drawable, it
         // touches no view -- then handed to showDetail() on the UI thread.
         var detail = new SpannableStringBuilder();
+        var kvmOverride = new KvmSupports(ctx).getKvmOverride(QcomChipName.getCurrentSoC());
         for (var hyp : VMHypervisor.values()) {
             if (hyp.getDevicePath() == null) continue;
             if (xhee && hyp != VMHypervisor.KVM) continue; // the one node XHEE is reached by
-            var supported = hyp.isSupported();
+            var supported = hyp == VMHypervisor.KVM && Boolean.FALSE.equals(kvmOverride)
+                ? false : hyp.isSupported();
             if (detail.length() > 0) detail.append('\n');
             detail.append(xhee ? ctx.getString(R.string.setup_virt_xhee_row)
                 : hyp.getDisplayString(ctx)).append(": ");
