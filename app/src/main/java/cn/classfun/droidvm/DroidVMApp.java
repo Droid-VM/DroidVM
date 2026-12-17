@@ -15,6 +15,7 @@ import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.store.network.NetworkStore;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
 import cn.classfun.droidvm.lib.ui.ImeInsetsApplier;
+import cn.classfun.droidvm.lib.ui.UiRefreshRateApplier;
 import cn.classfun.droidvm.lib.utils.ThreadUtils;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleManager;
 
@@ -31,6 +32,7 @@ public final class DroidVMApp extends Application {
         cn.classfun.droidvm.lib.daemon.DiskDefaultsClient.initialize(this);
         DynamicColors.applyToActivitiesIfAvailable(this);
         registerActivityLifecycleCallbacks(new ImeInsetsApplier());
+        registerActivityLifecycleCallbacks(new UiRefreshRateApplier());
         vmEventHandler = new VMEventHandler(this);
         registerActivityLifecycleCallbacks(vmEventHandler);
         DaemonConnection.getInstance().addListener(vmEventHandler);
