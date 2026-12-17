@@ -92,14 +92,26 @@ target_compile_options(compat_a17 PRIVATE -Wall -Wextra -O0 -Wno-nullability-com
 target_link_options(compat_a13 PRIVATE
         "-Wl,--undefined=_ZTVNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
         "-Wl,--undefined=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
+        "-Wl,--undefined=_ZNSt6__ndk113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj"
+        "-Wl,--undefined=_ZNSt6__ndk117bad_function_callD1Ev"
+        "-Wl,--undefined=_ZTINSt6__ndk117bad_function_callE"
+        "-Wl,--undefined=_ZTVNSt6__ndk117bad_function_callE"
         "-Wl,--defsym,_ZTVNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTVNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
         "-Wl,--defsym,_ZTTNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
+        "-Wl,--defsym,_ZTINSt3__117bad_function_callE=_ZTINSt6__ndk117bad_function_callE"
+        "-Wl,--defsym,_ZTVNSt3__117bad_function_callE=_ZTVNSt6__ndk117bad_function_callE"
 )
 target_link_options(compat_a14 PRIVATE
         "-Wl,--undefined=_ZTVNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
         "-Wl,--undefined=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
+        "-Wl,--undefined=_ZNSt6__ndk113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj"
+        "-Wl,--undefined=_ZNSt6__ndk117bad_function_callD1Ev"
+        "-Wl,--undefined=_ZTINSt6__ndk117bad_function_callE"
+        "-Wl,--undefined=_ZTVNSt6__ndk117bad_function_callE"
         "-Wl,--defsym,_ZTVNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTVNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
         "-Wl,--defsym,_ZTTNSt3__114basic_ofstreamIcNS_11char_traitsIcEEEE=_ZTTNSt6__ndk114basic_ofstreamIcNS_11char_traitsIcEEEE"
+        "-Wl,--defsym,_ZTINSt3__117bad_function_callE=_ZTINSt6__ndk117bad_function_callE"
+        "-Wl,--defsym,_ZTVNSt3__117bad_function_callE=_ZTVNSt6__ndk117bad_function_callE"
 )
 # Some Android 15 OEM ROMs (e.g. ColorOS 15) ship a /system/lib64/libc++.so
 # predating LLVM 18's __cxa_init_primary_exception and its paired
