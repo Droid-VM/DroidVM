@@ -1,0 +1,9 @@
+{
+  "geniezone": [
+    {
+      "name": "MediaTek Dimensity 9400 (MT6991): GenieZone, /dev/gzvm",
+      "socs": ["MT6991"],
+      "capabilities": {"geniezone": true}
+    }
+  ]
+}
