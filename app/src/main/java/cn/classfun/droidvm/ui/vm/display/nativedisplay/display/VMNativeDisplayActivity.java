@@ -167,9 +167,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     // knows nothing of it: crosvm's buffers keep the guest's size and SurfaceFlinger turns them, and
     // touches are turned back here before they go to the guest.
     private int displayQuarterTurns = 0;
-    // True when the guest OS itself rotated its display (e.g. macOS 90 deg / Windows Portrait)
-    // to match displayQuarterTurns: the guest already maps pointer/touch coordinates into the
-    // rotated frame, so DroidVM must keep visual coordinates instead of unturning input back.
+    // True when the guest OS itself rotated its display (e.g. Windows Portrait DMDO_90/270 or
+    // macOS 90 deg) to match displayQuarterTurns: pointer devices (MOUSE, TABLET, hover, and
+    // StandardPointerCapture) stay in shown upright coordinates, while panel-bound HID digitizers
+    // (TOUCH and PEN) continue unturning by -displayQuarterTurns because the guest rotates them.
     private boolean guestRotatedInput = false;
     // The Screen orientation: forced landscape or portrait, or following the system. How the system
     // handled that request is reported separately. Both orientations are kept per VM screen.
@@ -306,7 +307,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             @Override
             public void onZoomPan(float scaleFactor, float dxView, float dyView,
                                   float focusX, float focusY) {
-                if (viewport != null) viewport.onZoomPan(scaleFactor, dxView, dyView);
+                if (viewport == null) return;
+                float[] hostDelta = DisplayRotationInput.unturnedDeltaToHostView(
+                    dxView, dyView, pointerUnturnTurns());
+                viewport.onZoomPan(scaleFactor, hostDelta[0], hostDelta[1]);
             }
         };
 
@@ -348,8 +352,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled);
 
         bindViews();
-        input.setPointerCapture(findViewById(R.id.main),
-            () -> shouldUnturnInput() ? displayQuarterTurns : 0);
+        input.setPointerCapture(findViewById(R.id.main), this::pointerUnturnTurns);
         toolbar.setTitle(vmName.isEmpty() ? getString(R.string.native_display_title) : vmName);
         toolbar.setNavigationOnClickListener(v -> finish());
         setupViews();
@@ -641,13 +644,14 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     // A touch in the surface view's space (w x h) to the guest's digitizer.
     private void forwardSurfaceTouch(@NonNull MotionEvent event, int w, int h) {
-        if (!shouldUnturnInput()) {
+        if (DisplayRotationInput.digitizerUnturnTurns(displayQuarterTurns) == 0) {
             var tf = TouchScaleCalculator.compute(w, h);
             inputForwarder.sendTouchEvent(event, tf.scaleX, tf.scaleY);
             return;
         }
-        // The view shows the picture turned; the guest's digitizer is the unturned panel. Turn the
-        // touch back about the view's centre into a rect of the panel's shape, then scale as usual.
+        // Panel-bound HID digitizers live in the unturned panel frame (even when the guest rotated
+        // its own desktop, since the guest applies display orientation to digitizers itself). Turn
+        // the touch back about the view's centre into a rect of the panel's shape, then scale.
         int panelW = pictureSideways() ? h : w, panelH = pictureSideways() ? w : h;
         var unturn = unturnAbout(w / 2f, h / 2f);
         unturn.postTranslate((panelW - w) / 2f, (panelH - h) / 2f);
@@ -672,10 +676,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             toSurface.preTranslate(-surfaceView.getLeft(), -surfaceView.getTop());
             local.transform(toSurface);
         }
-        boolean unturnInput = shouldUnturnInput();
-        int panelW = (unturnInput && pictureSideways()) ? h : w;
-        int panelH = (unturnInput && pictureSideways()) ? w : h;
-        if (unturnInput) {
+        boolean unturnDigitizer = DisplayRotationInput.digitizerUnturnTurns(displayQuarterTurns) != 0;
+        int panelW = (unturnDigitizer && pictureSideways()) ? h : w;
+        int panelH = (unturnDigitizer && pictureSideways()) ? w : h;
+        if (unturnDigitizer) {
             var unturn = unturnAbout(w / 2f, h / 2f);
             unturn.postTranslate((panelW - w) / 2f, (panelH - h) / 2f);
             local.transform(unturn);
@@ -694,9 +698,9 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         return range == null ? 0f : range.getMax();
     }
 
-    // Whether pointer/touch coordinates must be turned back to the unturned guest framebuffer.
-    private boolean shouldUnturnInput() {
-        return displayQuarterTurns != 0 && !guestRotatedInput;
+    // Quarter turns to unturn pointer input (MOUSE, TABLET, hover, StandardPointerCapture).
+    private int pointerUnturnTurns() {
+        return DisplayRotationInput.pointerUnturnTurns(displayQuarterTurns, guestRotatedInput);
     }
 
     // The guest's picture as shown: a quarter (or three-quarter) turn makes it as wide as the guest
@@ -748,11 +752,11 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // TABLET absolute coords go to the normalized-range evdev absolute-mouse device; MOUSE
         // REL deltas are guest px, so they scale against the guest resolution instead (or the
         // turned resolution when the guest itself rotated its desktop to match displayQuarterTurns).
-        boolean unturnInput = shouldUnturnInput();
+        boolean unturnPointer = pointerUnturnTurns() != 0;
         float unitW = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestWidth : shownWidth());
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnPointer ? guestWidth : shownWidth());
         float unitH = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestHeight : shownHeight());
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnPointer ? guestHeight : shownHeight());
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pointerDriveActive = true;
@@ -765,7 +769,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
                 break;
         }
         var rect = displayRectInContainer();
-        if (!unturnInput) {
+        if (!unturnPointer) {
             return gestureTranslator.onTouchEvent(event, rect, unitW, unitH);
         }
         // Undo the picture's turn about its centre: absolute positions land in the unturned
@@ -943,7 +947,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER) {
             int w = v.getWidth(), h = v.getHeight();
-            if (!shouldUnturnInput()) {
+            if (pointerUnturnTurns() == 0) {
                 var tf = TouchScaleCalculator.compute(w, h);
                 inputForwarder.sendHover(event.getX(), event.getY(), tf.scaleX, tf.scaleY);
                 return true;
@@ -1211,6 +1215,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
             int id = item.getItemId();
             if (id == R.id.menu_guest_rotated_input) {
                 guestRotatedInput = !guestRotatedInput;
+                resetPointerGestureState();
                 saveRotationState();
                 Toast.makeText(VMNativeDisplayActivity.this,
                     guestRotatedInput
@@ -1353,9 +1358,16 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     // The picture's new shape: the viewport fits it, and the cursor overlay follows.
     private void applyDisplayTurns() {
+        resetPointerGestureState();
         if (viewport != null) viewport.setContentSize(shownWidth(), shownHeight());
         positionCursorOverlay();
         updateMotionPicture();
+    }
+
+    private void resetPointerGestureState() {
+        mouseRemX = 0f;
+        mouseRemY = 0f;
+        if (gestureTranslator != null) gestureTranslator.reset();
     }
 
     private void restoreRotationState() {
