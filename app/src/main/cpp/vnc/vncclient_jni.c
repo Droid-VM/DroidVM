@@ -231,6 +231,7 @@ static rfbBool vnc_resize(rfbClient *cl) {
             jclass cls = (*env)->GetObjectClass(env, ctx->callback);
             jmethodID mid = (*env)->GetMethodID(env, cls, "onFramebufferResized", "(II)V");
             if (mid) (*env)->CallVoidMethod(env, ctx->callback, mid, w, h);
+            (*env)->DeleteLocalRef(env, cls);
             if (attached) (*ctx->jvm)->DetachCurrentThread(ctx->jvm);
         }
     }
@@ -257,6 +258,7 @@ static void vnc_update(rfbClient *cl, int x, int y, int w, int h) {
         jclass cls = (*env)->GetObjectClass(env, ctx->callback);
         jmethodID mid = (*env)->GetMethodID(env, cls, "onFramebufferUpdated", "(IIII)V");
         if (mid) (*env)->CallVoidMethod(env, ctx->callback, mid, x, y, w, h);
+        (*env)->DeleteLocalRef(env, cls);
         if (attached) (*ctx->jvm)->DetachCurrentThread(ctx->jvm);
     }
 }
