@@ -5,10 +5,13 @@
 #include <utility>
 #include <charconv>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <sys/epoll.h>
 
 static std::ofstream ofs;
+[[maybe_unused]] static auto ref_filebuf_open =
+    static_cast<std::filebuf* (std::filebuf::*)(const char*, std::ios_base::openmode)>(&std::filebuf::open);
 
 __attribute__((weak))
 void __libcpp_verbose_abort(char const* format, ...) __asm("_ZNSt3__122__libcpp_verbose_abortEPKcz");

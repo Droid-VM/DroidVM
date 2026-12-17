@@ -26,6 +26,18 @@ _ZNSt3__113basic_filebufIcNS_11char_traitsIcEEEC1Ev:
 _ZNSt3__113basic_filebufIcNS_11char_traitsIcEEE5closeEv:
     b _ZNSt6__ndk113basic_filebufIcNS_11char_traitsIcEEE5closeEv
 
+// std::__1::basic_filebuf<char, std::__1::char_traits<char> >::open(char const*, unsigned int)
+.globl _ZNSt3__113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj
+.type _ZNSt3__113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj, %function
+_ZNSt3__113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj:
+    b _ZNSt6__ndk113basic_filebufIcNS_11char_traitsIcEEE4openEPKcj
+
+// std::__1::bad_function_call::~bad_function_call()
+.globl _ZNSt3__117bad_function_callD1Ev
+.type _ZNSt3__117bad_function_callD1Ev, %function
+_ZNSt3__117bad_function_callD1Ev:
+    b _ZNSt6__ndk117bad_function_callD1Ev
+
 // std::__1::__fs::filesystem::path::__filename() const
 // a14's platform libc++ predates the out-of-line path parsers; libgfxstream_backend.so
 // (built against the a16 soong libc++) is the one importer in the payload. path is
