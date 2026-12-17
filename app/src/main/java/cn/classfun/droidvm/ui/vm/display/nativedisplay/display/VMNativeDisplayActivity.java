@@ -68,6 +68,7 @@ import cn.classfun.droidvm.lib.store.vm.VMScreenConfig;
 import cn.classfun.droidvm.lib.store.vm.VMStore;
 import cn.classfun.droidvm.lib.ui.DragTouchListener;
 import cn.classfun.droidvm.lib.ui.ImeInsetsExempt;
+import cn.classfun.droidvm.lib.ui.UiRefreshRateExempt;
 import cn.classfun.droidvm.ui.vm.display.base.ConsoleInput;
 import cn.classfun.droidvm.ui.vm.display.base.ConsoleMenu;
 import cn.classfun.droidvm.ui.vm.display.base.ConsoleWorkspace;
@@ -106,8 +107,10 @@ import cn.classfun.droidvm.ui.vm.display.nativedisplay.input.TouchScaleCalculato
  */
 // ImeInsetsExempt: the display area handles the IME inset itself (root insets listener below);
 // without the exemption the app-wide ImeInsetsApplier would pad the content view a second time.
+// UiRefreshRateExempt: onResume() requests the guest screen's configured refresh rate rather than
+// forcing the panel's peak rate for a 60 Hz guest.
 public final class VMNativeDisplayActivity extends AppCompatActivity
-    implements ImeInsetsExempt, ForegroundCallback {
+    implements ImeInsetsExempt, UiRefreshRateExempt, ForegroundCallback {
     private static final String TAG = "VMNativeDisplay";
     public static final String EXTRA_VM_NAME = "vm_name";
     public static final String EXTRA_VM_ID = "vm_id";
