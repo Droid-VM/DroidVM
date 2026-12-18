@@ -31,6 +31,8 @@ import java.util.UUID;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.base.DataItem;
 import cn.classfun.droidvm.lib.store.disk.DiskBus;
+import cn.classfun.droidvm.lib.store.disk.DiskDirectIo;
+import cn.classfun.droidvm.lib.store.disk.DiskIoOptions;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.store.enums.Enums;
 import cn.classfun.droidvm.lib.ui.MenuDialogBuilder;
@@ -262,6 +264,53 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
         } finally {
             updatingViews = false;
         }
+        // a .qcow2 path takes direct I/O away
+        bindIoControls(holder, disk);
+    }
+
+    /**
+     * The I/O row from the disk's options (DiskIoOptions): virtio disks only, as the parameters are
+     * crosvm --block ones; direct I/O refused for a qcow2 image. Programmatic, so no listener acts.
+     */
+    private void bindIoControls(@NonNull VMDiskEditViewHolder holder, @NonNull DataItem disk) {
+        var bus = Enums.optEnum(disk, "bus", DiskBus.VIRTIO);
+        holder.rowIo.setVisibility(bus == DiskBus.VIRTIO ? View.VISIBLE : View.GONE);
+        var options = disk.optString("options", "");
+        boolean was = updatingViews;
+        updatingViews = true;
+        try {
+            holder.switchUring.setChecked(DiskIoOptions.uring(options));
+            holder.switchWorkers.setChecked(DiskIoOptions.multipleWorkers(options));
+            holder.btnDirectIo.setItems(DiskDirectIo.class);
+            holder.btnDirectIo.setDefaultItem(DiskDirectIo.OFF);
+            if (!DiskIoOptions.directIoAllowed(disk.optString("path", "")))
+                holder.btnDirectIo.setDisabledItems(
+                    holder.itemView.getContext().getString(R.string.edit_vm_disk_direct_qcow2),
+                    DiskDirectIo.READS, DiskDirectIo.ALL);
+            holder.btnDirectIo.setSelectedItem(DiskIoOptions.directIo(options));
+        } finally {
+            updatingViews = was;
+        }
+    }
+
+    /** A control changed the options: store them and show them in the text field. */
+    private void setIoOptions(@NonNull VMDiskEditViewHolder holder, @NonNull String options) {
+        int pos = holder.getBindingAdapterPosition();
+        if (pos == RecyclerView.NO_POSITION) return;
+        items.get(pos).set("options", options);
+        boolean was = updatingViews;
+        updatingViews = true;
+        try {
+            holder.etOptions.setText(options);
+        } finally {
+            updatingViews = was;
+        }
+    }
+
+    @NonNull
+    private String rowOptions(@NonNull VMDiskEditViewHolder holder) {
+        int pos = holder.getBindingAdapterPosition();
+        return pos == RecyclerView.NO_POSITION ? "" : items.get(pos).optString("options", "");
     }
 
     @NonNull
@@ -330,11 +379,26 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
             @Override
             public void afterTextChanged(Editable s) {
                 int pos = holder.getBindingAdapterPosition();
-                if (pos != RecyclerView.NO_POSITION)
-                    items.get(pos).set("options", s.toString().trim());
+                if (pos == RecyclerView.NO_POSITION) return;
+                var item = items.get(pos);
+                item.set("options", s.toString().trim());
+                // typed by the user: the I/O controls follow the text
+                if (!updatingViews) bindIoControls(holder, item);
             }
         };
         holder.etOptions.addTextChangedListener(holder.optionsWatcher);
+        bindIoControls(holder, disk);
+        holder.switchUring.setOnCheckedChangeListener((btn, checked) -> {
+            if (!updatingViews) setIoOptions(holder, DiskIoOptions.withUring(rowOptions(holder), checked));
+        });
+        holder.switchWorkers.setOnCheckedChangeListener((btn, checked) -> {
+            if (!updatingViews)
+                setIoOptions(holder, DiskIoOptions.withMultipleWorkers(rowOptions(holder), checked));
+        });
+        holder.btnDirectIo.setOnValueChangedListener((oldVal, newVal) -> {
+            if (!updatingViews)
+                setIoOptions(holder, DiskIoOptions.withDirectIo(rowOptions(holder), (DiskDirectIo) newVal));
+        });
         holder.switchReadonly.setOnCheckedChangeListener((btn, checked) -> {
             if (updatingViews) return;
             int pos = holder.getBindingAdapterPosition();

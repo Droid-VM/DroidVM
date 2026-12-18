@@ -22,6 +22,10 @@ public final class VMDiskEditViewHolder extends RecyclerView.ViewHolder {
     final TextInputEditText etOptions;
     final PickerButtonWidget btnBus;
     final MaterialSwitch switchReadonly;
+    final View rowIo;
+    final PickerButtonWidget btnDirectIo;
+    final MaterialSwitch switchUring;
+    final MaterialSwitch switchWorkers;
     final ImageButton btnBrowse;
     final ImageButton btnDelete;
     final MaterialButton btnBranches;
@@ -34,6 +38,10 @@ public final class VMDiskEditViewHolder extends RecyclerView.ViewHolder {
         etOptions = itemView.findViewById(R.id.et_disk_options);
         btnBus = itemView.findViewById(R.id.btn_bus);
         switchReadonly = itemView.findViewById(R.id.switch_readonly);
+        rowIo = itemView.findViewById(R.id.row_disk_io);
+        btnDirectIo = itemView.findViewById(R.id.btn_direct_io);
+        switchUring = itemView.findViewById(R.id.switch_uring);
+        switchWorkers = itemView.findViewById(R.id.switch_workers);
         btnBrowse = itemView.findViewById(R.id.btn_browse);
         btnDelete = itemView.findViewById(R.id.btn_delete);
         btnBranches = itemView.findViewById(R.id.btn_branches);

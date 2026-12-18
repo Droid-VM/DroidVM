@@ -391,6 +391,12 @@
     <string name="create_vm_category_shared_dirs">نظام الملفات (Filesystem)</string>
     <string name="edit_vm_shared_dir_add">إضافة مجلد مشترك</string>
     <string name="edit_vm_shared_dir_empty">لم تتم إضافة أي مجلدات مشتركة.</string>
+    <string name="edit_vm_disk_direct">إدخال/إخراج مباشر</string>
+    <string name="edit_vm_disk_direct_off">معطّل (ذاكرة التخزين المؤقت للمضيف)</string>
+    <string name="edit_vm_disk_direct_reads">القراءة فقط (موصى به)</string>
+    <string name="edit_vm_disk_direct_all">القراءة والكتابة</string>
+    <string name="edit_vm_disk_direct_qcow2">غير متاح لصور qcow2</string>
+    <string name="edit_vm_disk_workers">عمّال متعددو الطوابير</string>
     <string name="edit_vm_shared_dir_path_hint">مسار المجلد على المضيف (Host)</string>
     <string name="edit_vm_shared_dir_tag_hint">الوسم (Tag)</string>
     <string name="edit_vm_shared_dir_type">النوع</string>

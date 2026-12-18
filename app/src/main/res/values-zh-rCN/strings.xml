@@ -386,6 +386,12 @@
     <string name="create_vm_category_shared_dirs">文件系统</string>
     <string name="edit_vm_shared_dir_add">添加共享目录</string>
     <string name="edit_vm_shared_dir_empty">尚未添加共享目录。</string>
+    <string name="edit_vm_disk_direct">直接 I/O</string>
+    <string name="edit_vm_disk_direct_off">关（经宿主页缓存）</string>
+    <string name="edit_vm_disk_direct_reads">仅读取（推荐）</string>
+    <string name="edit_vm_disk_direct_all">读写</string>
+    <string name="edit_vm_disk_direct_qcow2">不支持 qcow2 镜像</string>
+    <string name="edit_vm_disk_workers">多队列线程</string>
     <string name="edit_vm_shared_dir_path_hint">宿主机目录路径</string>
     <string name="edit_vm_shared_dir_tag_hint">标签</string>
     <string name="edit_vm_shared_dir_type">类型</string>

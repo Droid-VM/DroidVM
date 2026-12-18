@@ -392,6 +392,13 @@
     <string name="edit_vm_shared_dir_empty">No shared directories added.</string>
     <string name="edit_vm_shared_dir_path_hint">Host directory path</string>
     <string name="edit_vm_shared_dir_tag_hint">Tag</string>
+    <string name="edit_vm_disk_direct">Direct I/O</string>
+    <string name="edit_vm_disk_direct_off">Off (host page cache)</string>
+    <string name="edit_vm_disk_direct_reads">Reads only (recommended)</string>
+    <string name="edit_vm_disk_direct_all">Reads and writes</string>
+    <string name="edit_vm_disk_direct_qcow2">not for qcow2 images</string>
+    <string name="edit_vm_disk_uring" translatable="false">io_uring</string>
+    <string name="edit_vm_disk_workers">Multi-queue workers</string>
     <string name="edit_vm_shared_dir_type">Type</string>
     <string name="edit_vm_shared_dir_cache">Cache</string>
     <string name="edit_vm_shared_dir_writeback">Writeback</string>
