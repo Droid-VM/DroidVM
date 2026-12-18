@@ -11,11 +11,10 @@ import cn.classfun.droidvm.lib.store.enums.StringEnum;
 /**
  * Who consumes one screen's frames -- the export side of a {@link VMScreenConfig} binding.
  * <p>
- * A screen drives at most one exporter. That is a decision, not a limitation waiting to be
- * lifted: the alternative to the old silent race (two sinks configured, VNC wins, the app's
- * Surface never gets a binder) was either mirroring or an error, and this picks the error.
- * crosvm enforces the same rule on its side and refuses to start a VM with two exporters on
- * one screen, so the editor must never write one.
+ * A screen has one exporter, its primary output. A network viewer beside the native display is
+ * not a second exporter but the screen's {@code mirror} ({@link VMScreenConfig#getMirror}), so
+ * every reader of this value keeps finding the output that paces the guest. crosvm refuses two
+ * presenters or two network viewers on one screen, so the editor never writes either.
  * <p>
  * The names are persisted, so they are the stable part; they say nothing about which screen
  * the binding is on, because that is the key the binding is stored under.

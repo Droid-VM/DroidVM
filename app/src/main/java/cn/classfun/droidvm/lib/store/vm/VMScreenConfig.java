@@ -69,6 +69,14 @@ public final class VMScreenConfig {
     private static final String KEY_INPUT_ENABLED = "input_enabled";
     /** Ceiling on the transport negotiated between this screen and its exporter. */
     private static final String KEY_TRANSPORT_CAP = "transport_cap";
+    /**
+     * The network exporter beside a native display on the same screen; see {@link #getMirror}.
+     * A separate key rather than a second exporter so every reader that only knows
+     * {@code exporter} keeps reading the screen's primary output correctly.
+     */
+    private static final String KEY_MIRROR = "mirror";
+    /** Ceiling on the mirror's own edge; the exporter's stays under {@link #KEY_TRANSPORT_CAP}. */
+    private static final String KEY_MIRROR_TRANSPORT_CAP = "mirror_transport_cap";
 
     // Geometry. Every screen has a size; only the virtio-gpu screen has a mode to put a refresh
     // rate and a DPI in, and only simplefb has a poll rate, because that is the difference between
@@ -186,6 +194,86 @@ public final class VMScreenConfig {
 
     public void setExporter(@NonNull DisplayExporter exporter) {
         item.set("exporter", exporter);
+    }
+
+    /**
+     * The network exporter crosvm feeds beside the native display of this screen: the same frames,
+     * over VNC or WebRTC, while the native display alone paces the guest.
+     *
+     * <p>Only the virtio-gpu screen mirrors, and only beside {@link DisplayExporter#NATIVE}: the
+     * simplefb bridge does not, and the KMS takeover replaces crosvm's whole display chain. Anywhere
+     * else a stored value is read as NONE, which is also what the daemon does with it.</p>
+     */
+    @NonNull
+    public DisplayExporter getMirror() {
+        if (!canMirror(id, getExporter())) return DisplayExporter.NONE;
+        var mirror = Enums.optEnum(item, KEY_MIRROR, DisplayExporter.NONE);
+        return mirror == DisplayExporter.VNC || mirror == DisplayExporter.WEBRTC
+            ? mirror : DisplayExporter.NONE;
+    }
+
+    /** Whether [screenId] can carry a network mirror beside [local]. */
+    public static boolean canMirror(@NonNull String screenId, @NonNull DisplayExporter local) {
+        return ID_GPU0.equals(screenId) && local == DisplayExporter.NATIVE;
+    }
+
+    /** The local output -- the app's native display or the phone panel -- or NONE. */
+    @NonNull
+    public DisplayExporter getLocalOutput() {
+        var exporter = getExporter();
+        return exporter == DisplayExporter.NATIVE || exporter == DisplayExporter.KMS
+            ? exporter : DisplayExporter.NONE;
+    }
+
+    /** The network output -- VNC or WebRTC, as the exporter or as the mirror -- or NONE. */
+    @NonNull
+    public DisplayExporter getNetworkOutput() {
+        var exporter = getExporter();
+        return exporter == DisplayExporter.VNC || exporter == DisplayExporter.WEBRTC
+            ? exporter : getMirror();
+    }
+
+    /**
+     * Stores a local and a network output as {@code exporter} + {@code mirror}, each edge's
+     * ceiling under the key that edge lives under afterwards.
+     *
+     * <p>The local output is the exporter whenever there is one, so a reader that knows nothing
+     * of mirrors still finds the display that paces the guest. A network output that cannot
+     * mirror beside the local one (anything but the native display on gpu-0) is dropped.</p>
+     */
+    public void setOutputs(@NonNull DisplayExporter local, @NonNull DisplayExporter network,
+                           @Nullable DisplayTransportCap localCap,
+                           @Nullable DisplayTransportCap networkCap) {
+        var keepNetwork = local == DisplayExporter.NONE || canMirror(id, local);
+        if (local != DisplayExporter.NONE) {
+            setExporter(local);
+            item.set(KEY_MIRROR, keepNetwork ? network : DisplayExporter.NONE);
+        } else {
+            setExporter(network);
+            item.set(KEY_MIRROR, DisplayExporter.NONE);
+        }
+        if (localCap != null && local != DisplayExporter.NONE)
+            setEdgeTransportCap(local, localCap);
+        if (networkCap != null && network != DisplayExporter.NONE && keepNetwork)
+            setEdgeTransportCap(network, networkCap);
+    }
+
+    /** The key the ceiling of the edge to [edge] is stored under. */
+    @NonNull
+    private String capKey(@NonNull DisplayExporter edge) {
+        return edge != getExporter() ? KEY_MIRROR_TRANSPORT_CAP : KEY_TRANSPORT_CAP;
+    }
+
+    /** {@link #getTransportCap} for any of this screen's edges, the mirror's included. */
+    @NonNull
+    public DisplayTransportCap getEdgeTransportCap(@NonNull DisplayExporter edge) {
+        var stored = DisplayTransportCap.fromToken(item.optString(capKey(edge), ""));
+        if (stored != null && DisplayTransportCap.isOfferedFor(id, edge, stored)) return stored;
+        return DisplayTransportCap.defaultFor(id, edge);
+    }
+
+    public void setEdgeTransportCap(@NonNull DisplayExporter edge, @NonNull DisplayTransportCap cap) {
+        item.set(capKey(edge), cap.getToken());
     }
 
     /**

@@ -221,15 +221,19 @@ public final class ConsoleButton {
         var named = bound.size() > 1;
         var hasDisplay = !bound.isEmpty();
         for (var screen : bound) {
-            if (screen.getExporter() == DisplayExporter.NATIVE) {
+            // A screen can show natively and over the network at once (its mirror), so the local
+            // row and the network row are independent rather than one row per screen.
+            if (screen.getLocalOutput() == DisplayExporter.NATIVE) {
                 rows.add(new Row(displayTitle(R.string.vm_info_console_native_select, screen, named),
                     "native", screen.id, R.drawable.ic_monitor, false));
-            } else if (screen.getExporter() == DisplayExporter.VNC) {
+            }
+            var network = screen.getNetworkOutput();
+            if (network == DisplayExporter.VNC) {
                 // No separate "external display" row here any more: projecting is an action inside
                 // the VNC console (its menu), not a console to pick from the chooser.
                 rows.add(new Row(displayTitle(R.string.vm_info_console_vnc_select, screen, named),
                     "vnc", screen.id, R.drawable.ic_remote_desktop, false));
-            } else if (screen.getExporter() == DisplayExporter.WEBRTC) {
+            } else if (network == DisplayExporter.WEBRTC) {
                 rows.add(new Row(displayTitle(R.string.vm_info_console_webrtc_select, screen, named),
                     "webrtc", screen.id, R.drawable.ic_share, false));
             }
