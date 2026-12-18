@@ -44,6 +44,13 @@
         <attr name="android:title" format="string|reference" />
         <attr name="cc_expanded" format="boolean" />
         <attr name="cc_collapsible" format="boolean" />
+        <!-- Inside a card: "group" puts the content on a rounded tinted panel under a short
+             title (no title: the panel alone); "nested" is a small grey label inside a panel. -->
+        <attr name="cc_style" format="enum">
+            <enum name="page" value="0" />
+            <enum name="group" value="1" />
+            <enum name="nested" value="2" />
+        </attr>
     </declare-styleable>
 
     <declare-styleable name="CardItemListView">

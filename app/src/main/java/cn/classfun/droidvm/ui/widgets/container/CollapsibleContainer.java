@@ -18,6 +18,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
+import com.google.android.material.color.MaterialColors;
+
 import cn.classfun.droidvm.R;
 
 @SuppressWarnings({"unused", "FieldCanBeLocal"})
@@ -80,7 +82,46 @@ public final class CollapsibleContainer extends LinearLayout {
             expanded = a.getBoolean(R.styleable.CollapsibleContainer_cc_expanded, true);
             collapsible = a.getBoolean(R.styleable.CollapsibleContainer_cc_collapsible, true);
             chevron.setVisibility(collapsible ? VISIBLE : GONE);
+            int style = a.getInt(R.styleable.CollapsibleContainer_cc_style, 0);
+            if (style != 0) applyStyle(style);
         }
+    }
+
+    private static final int STYLE_GROUP = 1;
+    private static final int STYLE_NESTED = 2;
+
+    /**
+     * Sub-sections inside a card. The page-level header indents its title past the row icons and
+     * leaves a wide gap above it, which inside a card reads as empty space and gives no boundary.
+     * A group instead sets its rows on a rounded panel one tone lighter than the card, under a
+     * short title; the panel edge is the boundary, so no divider lines. A group without a title
+     * is the panel alone, for a single row whose own label already says what it is. A nested
+     * section is a small grey label for a part of a group's panel.
+     */
+    private void applyStyle(int style) {
+        float density = getResources().getDisplayMetrics().density;
+        int side = Math.round(16 * density);
+        if (style == STYLE_NESTED) {
+            header.setPadding(side, Math.round(10 * density), side, 0);
+            titleView.setTextSize(12);
+            titleView.setTextColor(MaterialColors.getColor(titleView,
+                com.google.android.material.R.attr.colorOnSurfaceVariant));
+            return;
+        }
+        boolean titled = titleView.getText().length() > 0;
+        header.setPadding(side, Math.round(14 * density), side, Math.round(6 * density));
+        if (!titled) {
+            header.setVisibility(GONE);
+            collapsible = false;
+            expanded = true;
+        }
+        contentContainer.setBackgroundResource(R.drawable.bg_collapsible_group);
+        var lp = (LayoutParams) contentContainer.getLayoutParams();
+        int inset = Math.round(10 * density);
+        lp.setMarginStart(inset);
+        lp.setMarginEnd(inset);
+        if (!titled) lp.topMargin = inset;
+        contentContainer.setLayoutParams(lp);
     }
 
     @Override
