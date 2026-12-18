@@ -44,6 +44,7 @@
                     android:orientation="vertical">
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/card_crash_warning"
+                        android:visibility="gone"
                         style="?attr/materialCardViewFilledStyle"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -87,6 +88,7 @@
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/card_not_installed"
+                        android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_margin="12dp"
