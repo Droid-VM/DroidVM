@@ -66,7 +66,8 @@ import cn.classfun.droidvm.ui.markdown.MarkdownRender;
 import cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer;
 import cn.classfun.droidvm.ui.widgets.row.TextRowWidget;
 
-public final class VMInfoActivity extends AppCompatActivity implements ForegroundCallback {
+public final class VMInfoActivity extends AppCompatActivity
+    implements ForegroundCallback, DaemonConnection.EventListener {
     private static final String TAG = "VMInfoActivity";
     private final UIContext ui = UIContext.fromActivity(this);
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -112,6 +113,16 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
     private LinearLayout containerPortForwards;
     private TextView tvPfEmpty;
     public VMState currentState = VMState.STOPPED;
+    /**
+     * Whether currentState came from the daemon. Until it has (and again while the daemon is
+     * unreachable), the page says it is loading and offers no actions: STOPPED is only the
+     * field's default, and showing it as fact is how a running VM came to read "Stopped".
+     */
+    private boolean stateKnown = false;
+    /** Retry of a vm_list that failed; reposted, never stacked. */
+    private final Runnable retrySync = this::syncState;
+    private boolean resumed = false;
+    private static final long SYNC_RETRY_MS = 1000;
     public UUID vmId;
     public VMConfig config;
     public VMStore store;
@@ -147,6 +158,8 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
         tvPfEmpty = findViewById(R.id.tv_pf_empty);
         toolbar = findViewById(R.id.toolbar);
         initialize();
+        // Loading until the first answer: no action offered on a state nobody has read yet.
+        updateStateUI();
     }
 
     private void initialize() {
@@ -174,8 +187,16 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
         reloadConfig();
         syncState();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        resumed = false;
+        mainHandler.removeCallbacks(retrySync);
     }
 
     @Override
@@ -184,6 +205,7 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
         var app = (DroidVMApp) getApplication();
         var handler = app.getVMEventHandler();
         if (handler != null) handler.addForegroundCallback(TAG, this);
+        DaemonConnection.getInstance().addListener(this);
     }
 
     @Override
@@ -192,6 +214,31 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
         var app = (DroidVMApp) getApplication();
         var handler = app.getVMEventHandler();
         if (handler != null) handler.removeForegroundCallback(TAG);
+        DaemonConnection.getInstance().removeListener(this);
+    }
+
+    @Override
+    public void onDaemonEvent(JSONObject data) {
+        // VM state events reach this page through VMEventHandler's foreground callback.
+    }
+
+    /** A new connection may follow a daemon restart: what the page showed may be stale. */
+    @Override
+    public void onDaemonConnected() {
+        mainHandler.post(() -> {
+            if (isFinishing()) return;
+            reloadConfig();
+            syncState();
+        });
+    }
+
+    @Override
+    public void onDaemonDisconnected() {
+        mainHandler.post(() -> {
+            if (isFinishing()) return;
+            stateKnown = false;
+            updateStateUI();
+        });
     }
 
     @Override
@@ -200,6 +247,7 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
         if (vmId.equals(id)) mainHandler.post(() -> {
             boolean changed = currentState != state;
             currentState = state;
+            stateKnown = true;
             updateStateUI();
             // A start from this page can rewrite the config on its way (the boot menu's
             // "remember this choice", a one-time fix the user chose to keep); without a reload
@@ -215,6 +263,7 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
         mainHandler.post(() -> {
             if (isFinishing()) return;
             currentState = VMState.STOPPED;
+            stateKnown = true;
             updateStateUI();
             if (exitCode == 0) {
                 Toast.makeText(
@@ -311,6 +360,7 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
                     var s = VMState.valueOf(vm.optString("state", "stopped").toUpperCase());
                     mainHandler.post(() -> {
                         currentState = s;
+                        stateKnown = true;
                         updateStateUI();
                     });
                     return;
@@ -318,18 +368,42 @@ public final class VMInfoActivity extends AppCompatActivity implements Foregroun
             }
             mainHandler.post(() -> {
                 currentState = VMState.STOPPED;
+                stateKnown = true;
                 updateStateUI();
             });
         };
+        mainHandler.removeCallbacks(retrySync);
         DaemonConnection.getInstance().buildRequest("vm_list")
             .onResponse(res)
             .onUnsuccessful(r -> {
+                Log.w(TAG, fmt("Failed to sync state: %s", r.optString("message")));
+                scheduleSyncRetry();
             })
-            .onError(e -> Log.w(TAG, "Failed to sync state", e))
+            .onError(e -> {
+                Log.w(TAG, "Failed to sync state", e);
+                scheduleSyncRetry();
+            })
             .invoke();
     }
 
+    /** A failed read leaves the page loading, not guessing; ask again while it is shown. */
+    private void scheduleSyncRetry() {
+        mainHandler.post(() -> {
+            if (!resumed || isFinishing()) return;
+            mainHandler.removeCallbacks(retrySync);
+            mainHandler.postDelayed(retrySync, SYNC_RETRY_MS);
+        });
+    }
+
     private void updateStateUI() {
+        if (!stateKnown) {
+            tvState.setText(R.string.vm_info_state_loading);
+            tvStateDetail.setText("");
+            for (var button : new View[]{btnStartStop, btnRestart, btnSuspendResume, btnEdit,
+                btnDelete, btnPowerBtn, btnSleepBtn})
+                button.setEnabled(false);
+            return;
+        }
         if (currentState != oldState) {
             if (currentState == VMState.RUNNING &&
                 wantOpenConsole.compareAndSet(true, false))

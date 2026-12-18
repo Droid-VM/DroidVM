@@ -150,6 +150,7 @@
     <string name="vm_info_restart_confirm">Restart this virtual machine?</string>
     <string name="vm_info_delete_success">Virtual machine deleted.</string>
     <string name="vm_info_state_active">Process active</string>
+    <string name="vm_info_state_loading">Loading\u2026</string>
     <string name="vm_info_console_not_found">No any console found</string>
     <string name="vm_info_console_text_select">Text Console %1$s</string>
     <!-- Backend process stdio, not a guest console: "CrosVM stdio" / "QEMU stdio". -->

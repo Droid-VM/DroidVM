@@ -148,6 +148,7 @@
     <string name="vm_info_restart_confirm">確定要重啟此虛擬機器嗎？</string>
     <string name="vm_info_delete_success">虛擬機器已刪除。</string>
     <string name="vm_info_state_active">程序執行中</string>
+    <string name="vm_info_state_loading">載入中\u2026</string>
     <string name="vm_info_console_not_found">找不到任何控制台</string>
     <string name="vm_info_console_text_select">文字控制台 %1$s</string>
     <string name="vm_info_console_vnc_select">VNC 控制台</string>

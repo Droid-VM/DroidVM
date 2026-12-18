@@ -151,6 +151,7 @@
     <string name="vm_info_restart_confirm">إعادة تشغيل هذا الجهاز الافتراضي؟</string>
     <string name="vm_info_delete_success">تم حذف الجهاز الافتراضي.</string>
     <string name="vm_info_state_active">العملية نشطة</string>
+    <string name="vm_info_state_loading">جارٍ التحميل\u2026</string>
     <string name="vm_info_console_not_found">لم يتم العثور على أي طرفية</string>
     <string name="vm_info_console_text_select">طرفية نصية %1$s</string>
     <!-- Backend process stdio, not a guest console: "CrosVM stdio" / "QEMU stdio". -->

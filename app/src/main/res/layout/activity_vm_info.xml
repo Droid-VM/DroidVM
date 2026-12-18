@@ -82,7 +82,7 @@
                                     android:id="@+id/tv_state"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/vm_state_stopped"
+                                    android:text="@string/vm_info_state_loading"
                                     android:textSize="18sp"
                                     android:textStyle="bold" />
 
