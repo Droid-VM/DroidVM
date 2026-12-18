@@ -47,7 +47,6 @@ import cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget;
 import cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget;
 import cn.classfun.droidvm.ui.widgets.row.TextRowWidget;
 import cn.classfun.droidvm.ui.widgets.tools.CpuCorePickerDialog;
-import cn.classfun.droidvm.ui.widgets.tools.PickerButtonWidget;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -86,6 +85,12 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
     private ChooseRowWidget chooseGpuMode;
     private ChooseRowWidget chooseGpuProvider;
     private ChooseRowWidget chooseDisplayBlitProvider;
+    /** The two screen cards: a live summary under each header, and the body below it. */
+    private TextView tvScreenGpu0Summary;
+    private TextView tvScreenFbSummary;
+    private View screenGpu0Inner;
+    private View screenFbInner;
+    private View sectionOutputAdvanced;
     /** One block per screen, in VMScreenConfig.IDS order. */
     private ScreenBindingRow screenGpu0;
     private ScreenBindingRow screenFb;
@@ -96,10 +101,8 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
     private SwitchRowWidget swCameraKeepScreenOn;
     private SwitchRowWidget swVpuCodecEnabled;
     private View vpuCodecBackendOptions;
-    private PickerButtonWidget chooseVpuDecoderBackend;
-    private TextView tvVpuDecoderBackendNote;
-    private PickerButtonWidget chooseVpuEncoderBackend;
-    private TextView tvVpuEncoderBackendNote;
+    private ChooseRowWidget chooseVpuDecoderBackend;
+    private ChooseRowWidget chooseVpuEncoderBackend;
     private View mediaGuestPoolOptions;
     private TextInputEditText etMediaHostPoolMb;
     private TextInputEditText etMediaGuestPoolMb;
@@ -146,6 +149,11 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         etGpuGuestMaxGrants = view.findViewById(R.id.et_gpu_guest_max_grants);
         etGpuPoolBlobMaxKb = view.findViewById(R.id.et_gpu_pool_blob_max_kb);
         chooseDisplayBlitProvider = view.findViewById(R.id.choose_display_blit_provider);
+        tvScreenGpu0Summary = view.findViewById(R.id.tv_screen_gpu0_summary);
+        tvScreenFbSummary = view.findViewById(R.id.tv_screen_fb_summary);
+        screenGpu0Inner = view.findViewById(R.id.screen_gpu0_inner);
+        screenFbInner = view.findViewById(R.id.screen_fb_inner);
+        sectionOutputAdvanced = view.findViewById(R.id.section_output_advanced);
         // A new VM comes up with the simplefb screen on and no virtio-gpu device at all until the
         // user asks for one. The exporter a new screen gets is VMScreenConfig.NEW_VM_DEFAULT_EXPORTER,
         // shared with the config VMConfig.createWithCustomizeDefaults hands us: that config is
@@ -153,12 +161,14 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         // gpu-0 row's default is inert while its screen is off (save() writes NONE for a screen
         // that is off) and is there for the moment the user turns the device on.
         screenGpu0 = new ScreenBindingRow(VMScreenConfig.ID_GPU0,
-            view.findViewById(R.id.screen_gpu0_block),
+            view.findViewById(R.id.screen_gpu0_inner),
             view.findViewById(R.id.sw_screen_gpu0_enabled),
+            view.findViewById(R.id.sw_screen_gpu0_input),
             false, VMScreenConfig.NEW_VM_DEFAULT_EXPORTER);
         screenFb = new ScreenBindingRow(VMScreenConfig.ID_SIMPLEFB,
-            view.findViewById(R.id.screen_fb_block),
+            view.findViewById(R.id.screen_fb_inner),
             view.findViewById(R.id.sw_screen_fb_enabled),
+            view.findViewById(R.id.sw_screen_fb_input),
             true, VMScreenConfig.NEW_VM_DEFAULT_EXPORTER);
         swGpuCgroup = view.findViewById(R.id.sw_gpu_cgroup);
         swVpuEnabled = view.findViewById(R.id.sw_vpu_enabled);
@@ -168,10 +178,8 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         swVpuCodecEnabled = view.findViewById(R.id.sw_vpu_codec_enabled);
         vpuCodecBackendOptions = view.findViewById(R.id.vpu_codec_backend_options);
         chooseVpuDecoderBackend = view.findViewById(R.id.btn_vpu_decoder_backend);
-        tvVpuDecoderBackendNote = view.findViewById(R.id.tv_vpu_decoder_backend_note);
         chooseVpuDecoderBackend.configure(VpuDecoderBackend.class, VpuDecoderBackend.MEDIACODEC);
         chooseVpuEncoderBackend = view.findViewById(R.id.btn_vpu_encoder_backend);
-        tvVpuEncoderBackendNote = view.findViewById(R.id.tv_vpu_encoder_backend_note);
         chooseVpuEncoderBackend.configure(VpuEncoderBackend.class, VpuEncoderBackend.MEDIACODEC);
         mediaGuestPoolOptions = view.findViewById(R.id.media_guest_pool_options);
         etMediaHostPoolMb = view.findViewById(R.id.et_media_host_pool_mb);
@@ -274,8 +282,6 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         rowGpuCgroupCpus.setOnClickListener(v -> showGpuCpusPicker());
         swVpuEnabled.setOnCheckedChangeListener(() -> updateVpuVisibility());
         swVpuCodecEnabled.setOnCheckedChangeListener(() -> updateVpuVisibility());
-        chooseVpuDecoderBackend.setOnValueChangedListener(() -> updateVpuBackendNotes());
-        chooseVpuEncoderBackend.setOnValueChangedListener(() -> updateVpuBackendNotes());
         // RT is only offered on top of a cpuset with cores in it. The switch is inside the
         // cpuset block, so it is already hidden when the block is off; this catches the one
         // reachable gap -- the block on, but every core cleared in the picker.
@@ -468,7 +474,6 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         swCameraKeepScreenOn.setChecked(VpuConfig.isCameraKeepScreenOn(item));
         chooseVpuDecoderBackend.setSelectedItem(VpuConfig.getDecoderBackend(item));
         chooseVpuEncoderBackend.setSelectedItem(VpuConfig.getEncoderBackend(item));
-        updateVpuBackendNotes();
         etMediaHostPoolMb.setText(String.valueOf(VpuConfig.getHostPoolMb(item)));
         etMediaGuestPoolMb.setText(String.valueOf(VpuConfig.getGuestPoolMb(item)));
         updateVpuVisibility();
@@ -698,23 +703,9 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
      */
     public boolean enableVpuForMediaDevice() {
         if (swVpuEnabled.isChecked()) return false;
-        // Fires the checked-change listener, which is what refreshes the pool fields and note.
+        // Fires the checked-change listener, which is what refreshes the pool fields.
         swVpuEnabled.setChecked(true);
         return true;
-    }
-
-    /** What each chosen codec backend is and asks of the guest, under its picker. */
-    private void updateVpuBackendNotes() {
-        VpuDecoderBackend decoder = chooseVpuDecoderBackend.getSelectedItem();
-        tvVpuDecoderBackendNote.setText(
-            decoder == VpuDecoderBackend.MSM_VIDC ? R.string.edit_vm_vpu_decoder_backend_note_msm_vidc
-                : decoder == VpuDecoderBackend.AUTO ? R.string.edit_vm_vpu_decoder_backend_note_auto
-                : R.string.edit_vm_vpu_decoder_backend_note_mediacodec);
-        VpuEncoderBackend encoder = chooseVpuEncoderBackend.getSelectedItem();
-        tvVpuEncoderBackendNote.setText(
-            encoder == VpuEncoderBackend.MSM_VIDC ? R.string.edit_vm_vpu_encoder_backend_note_msm_vidc
-                : encoder == VpuEncoderBackend.AUTO ? R.string.edit_vm_vpu_encoder_backend_note_auto
-                : R.string.edit_vm_vpu_encoder_backend_note_mediacodec);
     }
 
     @Override
@@ -909,16 +900,21 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         boolean gpuDevice = screenGpu0.isScreenEnabled();
         screenGpu0.updateVisibility();
         screenFb.updateVisibility();
-        // Device off = the whole block folds to its enable switch: renderer, display and export
-        // sections all hide (the screen row hides its own two; the renderer section is ours).
+        // Screen off = its card folds to the header: picture, outputs, input and (for the GPU
+        // screen) the renderer all hide with the card body.
         rendererSection.setVisibility(gpuDevice ? VISIBLE : GONE);
+        screenGpu0Inner.setVisibility(gpuDevice ? VISIBLE : GONE);
+        screenFbInner.setVisibility(screenFb.isScreenEnabled() ? VISIBLE : GONE);
         // The GPU blit is no longer the native sink's step alone: the VNC sink dlopens the same
         // driver for a headless blit of its own, so the row follows any binding that could climb
         // to the GPU rung -- which for VNC means one whose ceiling has not been dropped to the CPU
         // copy. With none of those, the row would name a driver nothing loads. It stays the same
         // question the daemon's env predicate asks, asked of the live rows.
         boolean anyBlitBinding = screenGpu0.isGpuBlitBinding() || screenFb.isGpuBlitBinding();
-        chooseDisplayBlitProvider.setVisibility(anyBlitBinding ? VISIBLE : GONE);
+        sectionOutputAdvanced.setVisibility(anyBlitBinding ? VISIBLE : GONE);
+        // Every change that can move a summary runs through here, so this is where they follow.
+        tvScreenGpu0Summary.setText(screenGpu0.summary(parent));
+        tvScreenFbSummary.setText(screenFb.summary(parent));
     }
 
     /**
@@ -950,22 +946,20 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         var crosvm = parent.get("backend", VMBackend.DEFAULT) == VMBackend.CROSVM;
         // Same rule the daemon enforces (crosvm_kms_screen): KMS is gpu-0 only, crosvm only,
         // and the only exporter on the VM, because crosvm replaces its whole backend list.
-        var kms = screenGpu0.isScreenEnabled() && screenGpu0.getExporter() == DisplayExporter.KMS;
+        var kms = screenGpu0.isScreenEnabled() && screenGpu0.getLocal() == DisplayExporter.KMS;
         var fbExports = screenFb.isScreenEnabled() && screenFb.getExporter() != DisplayExporter.NONE;
-        if (screenFb.isScreenEnabled() && screenFb.getExporter() == DisplayExporter.KMS)
-            return showValidateFailed(R.string.create_vm_error_kms_display_rules);
         if (kms && (!crosvm || fbExports))
             return showValidateFailed(R.string.create_vm_error_kms_display_rules);
         for (var row : new ScreenBindingRow[]{screenGpu0, screenFb}) {
             if (!row.isScreenEnabled()) continue;
-            if (row.getExporter() == DisplayExporter.NATIVE && !crosvm)
+            if (row.getLocal() == DisplayExporter.NATIVE && !crosvm)
                 return showValidateFailed(R.string.create_vm_error_native_display_only_crosvm);
-            if (row.getExporter() == DisplayExporter.WEBRTC && !crosvm)
+            var network = row.getNetwork();
+            if (network == DisplayExporter.WEBRTC && !crosvm)
                 return showValidateFailed(R.string.create_vm_error_webrtc_only_crosvm);
-            if (row.getExporter() != DisplayExporter.VNC
-                && row.getExporter() != DisplayExporter.WEBRTC) continue;
+            if (network == DisplayExporter.NONE) continue;
             if (!row.validateVncHost()) return false;
-            if (row.getExporter() == DisplayExporter.WEBRTC && !row.validateWebrtc()) return false;
+            if (network == DisplayExporter.WEBRTC && !row.validateWebrtc()) return false;
             if (!checkInputField(row.portField(), true, 1024, 65535)) return false;
         }
         return validateNoPortCollision();
@@ -979,8 +973,7 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         var fields = new ArrayList<TextInputEditText>();
         var ports = new ArrayList<Integer>();
         for (var row : new ScreenBindingRow[]{screenGpu0, screenFb}) {
-            if (!row.isScreenEnabled() || (row.getExporter() != DisplayExporter.VNC
-                && row.getExporter() != DisplayExporter.WEBRTC)) continue;
+            if (!row.isScreenEnabled() || row.getNetwork() == DisplayExporter.NONE) continue;
             fields.add(row.portField());
             ports.add(row.typedVncPort());
         }

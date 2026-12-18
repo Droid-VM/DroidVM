@@ -224,7 +224,6 @@
     <string name="create_vm_extra_option_hint">额外选项（每行一个）</string>
     <string name="create_vm_environment_variables_hint">环境变量（KEY=VALUE，每行一个）</string>
 
-    <string name="create_vm_category_gpu_cgroup">GPU Worker Cpuset</string>
     <string name="create_vm_cpu_affinity_title">vCPU 亲和性</string>
     <string name="create_vm_cpu_affinity">绑定 vCPU 到宿主核心</string>
     <string name="create_vm_cpu_affinity_vcpu_fmt">vCPU %d</string>
@@ -299,12 +298,8 @@
     <string name="create_vm_category_vram">显存设置</string>
     <string name="create_vm_category_screen_gpu0">Virtio-GPU</string>
     <string name="create_vm_category_screen_simplefb">SimpleFB</string>
-    <string name="create_vm_category_renderer">渲染器</string>
-    <string name="create_vm_category_screen_display">显示设置</string>
-    <string name="create_vm_category_screen_export">导出设置</string>
     <string name="create_vm_screen_gpu0">Virtio-GPU 屏幕</string>
     <string name="create_vm_screen_simplefb">SimpleFB 屏幕</string>
-    <string name="create_vm_screen_enabled">启用显示设备</string>
     <string name="create_vm_display_width">显示宽度</string>
     <string name="create_vm_display_height">显示高度</string>
     <string name="create_vm_display_refresh_rate">刷新率 (Hz)</string>
@@ -316,7 +311,6 @@
     <string name="create_vm_display_custom_size_title">自定义分辨率</string>
     <string name="create_vm_display_dpi_h">水平DPI</string>
     <string name="create_vm_display_dpi_v">垂直DPI</string>
-    <string name="create_vm_screen_exporter">导出端</string>
     <string name="create_vm_screen_exporter_none">Sink（丢弃）</string>
     <string name="create_vm_screen_exporter_native">原生显示</string>
     <string name="create_vm_screen_exporter_vnc">VNC</string>
@@ -329,6 +323,25 @@
     <string name="create_vm_option_not_implemented">未实现</string>
     <string name="create_vm_option_unavailable_reset">保存的选项在这个版本无法使用，该项目已改回默认值。</string>
     <string name="create_vm_screen_input_enabled">输入设备</string>
+    <string name="create_vm_screen_gpu0_desc">需要客户机驱动；运行时可改分辨率与刷新率，提供 3D 加速。</string>
+    <string name="create_vm_screen_simplefb_desc">固件与启动画面，或没有 GPU 驱动的系统使用；分辨率固定，由设备树指定。</string>
+    <string name="create_vm_category_screen_picture">画面</string>
+    <string name="create_vm_category_screen_local">本地输出</string>
+    <string name="create_vm_category_screen_network">网络输出</string>
+    <string name="create_vm_screen_local_output">显示于</string>
+    <string name="create_vm_screen_network_output">协议</string>
+    <string name="create_vm_output_none">无</string>
+    <string name="create_vm_output_refused_kms">无法与手机屏幕直驱同时使用</string>
+    <string name="create_vm_output_refused_network">已设置网络输出时无法使用</string>
+    <string name="create_vm_output_refused_simplefb">SimpleFB 暂不支持同时本地与网络输出</string>
+    <string name="create_vm_category_renderer_3d">3D 加速（渲染器）</string>
+    <string name="create_vm_category_output_advanced">高级输出</string>
+    <string name="create_vm_display_blit_provider_desc">所有屏幕的 GPU 拷贝与硬件编码共用</string>
+    <string name="create_vm_screen_summary_off">已关闭</string>
+    <string name="create_vm_screen_summary_fmt">%1$s \u00b7 本地：%2$s \u00b7 网络：%3$s</string>
+    <string name="create_vm_screen_summary_gpu_fmt">%1$d\u00d7%2$d @%3$dHz</string>
+    <string name="create_vm_screen_summary_fb_fmt">%1$d\u00d7%2$d，轮询 %3$dHz</string>
+    <string name="create_vm_screen_summary_port_fmt">%1$s :%2$d</string>
     <string name="create_vm_error_vnc_port_conflict">两个监听端不能用同一个端口。</string>
     <string name="create_vm_vnc_host">主机地址</string>
     <string name="create_vm_vnc_host_iface_fmt">%1$s (%2$s)</string>
@@ -373,6 +386,12 @@
     <string name="edit_vm_disk_path_hint">路径</string>
     <string name="edit_vm_disk_options_hint">crosvm 附加磁盘参数</string>
     <string name="edit_vm_disk_readonly">只读</string>
+    <string name="edit_vm_disk_direct">直接 I/O</string>
+    <string name="edit_vm_disk_direct_off">关（经宿主页缓存）</string>
+    <string name="edit_vm_disk_direct_reads">仅读取（推荐）</string>
+    <string name="edit_vm_disk_direct_all">读写</string>
+    <string name="edit_vm_disk_direct_qcow2">不支持 qcow2 镜像</string>
+    <string name="edit_vm_disk_workers">多队列线程</string>
     <string name="edit_vm_disk_bus">总线</string>
     <string name="edit_vm_disk_delete">移除磁盘</string>
     <string name="edit_vm_disk_browse">浏览</string>
@@ -386,12 +405,6 @@
     <string name="create_vm_category_shared_dirs">文件系统</string>
     <string name="edit_vm_shared_dir_add">添加共享目录</string>
     <string name="edit_vm_shared_dir_empty">尚未添加共享目录。</string>
-    <string name="edit_vm_disk_direct">直接 I/O</string>
-    <string name="edit_vm_disk_direct_off">关（经宿主页缓存）</string>
-    <string name="edit_vm_disk_direct_reads">仅读取（推荐）</string>
-    <string name="edit_vm_disk_direct_all">读写</string>
-    <string name="edit_vm_disk_direct_qcow2">不支持 qcow2 镜像</string>
-    <string name="edit_vm_disk_workers">多队列线程</string>
     <string name="edit_vm_shared_dir_path_hint">宿主机目录路径</string>
     <string name="edit_vm_shared_dir_tag_hint">标签</string>
     <string name="edit_vm_shared_dir_type">类型</string>
@@ -1543,7 +1556,9 @@
     <string name="host_camera_external">外接摄像头（%1$s）</string>
     <string name="host_camera_unknown">摄像头 %1$s</string>
     <string name="host_camera_none">此主机没有摄像头</string>
-    <string name="create_vm_category_vpu">视频加速 (VPU)</string>
+    <string name="create_vm_vpu_desc">把手机的硬件视频解码器和编码器交给客户机使用（virtio-media）。</string>
+    <string name="create_vm_category_vpu_codec">编解码器</string>
+    <string name="create_vm_category_vpu_pool">缓冲池</string>
     <string name="create_vm_vpu_enabled">视频加速 (VPU)</string>
     <string name="create_vm_vpu_host_pool_mb">主机缓冲池大小 (MB)</string>
     <string name="create_vm_vpu_guest_pool_mb">客户机缓冲池大小 (MB)</string>
@@ -1551,19 +1566,11 @@
     <string name="edit_vm_vpu_decoder_backend">解码后端</string>
     <string name="edit_vm_vpu_decoder_backend_mediacodec">Android MediaCodec</string>
     <string name="edit_vm_vpu_decoder_backend_auto">自动</string>
-    <string name="edit_vm_vpu_decoder_backend_msm_vidc">Qualcomm msm_vidc（直通）</string>
-    <string name="edit_vm_vpu_decoder_backend_note_mediacodec">通过 Android 的 codec 服务使用手机的硬件解码器。任何 guest 都能用；每一帧会转换后再复制进 guest。</string>
-    <string name="edit_vm_vpu_decoder_backend_note_auto">guest 要求按解码顺序输出的 session 交给手机自己的 codec 驱动（只有它做得到），其余 session 以及没有这种驱动的手机用 MediaCodec。</string>
-    <string name="edit_vm_vpu_decoder_backend_note_msm_vidc">Qualcomm 的 codec 驱动直接把画面写进 guest 的缓冲区，不经复制。guest 的驱动必须借出自己内存的缓冲区，并把 10 位视频当 P010 读；做不到的 guest 无法用这种方式解码。驱动不接受的码流或没有这种驱动的手机改用 MediaCodec。</string>
+    <string name="edit_vm_vpu_decoder_backend_msm_vidc">msm_vidc</string>
     <string name="edit_vm_vpu_encoder_backend">编码后端</string>
-    <string name="edit_vm_vpu_encoder_backend_note_mediacodec">通过 Android 的 codec 服务使用手机的硬件编码器。</string>
-    <string name="edit_vm_vpu_encoder_backend_note_auto">手机自己的编码驱动接得下的码流都交给它，其余以及没有这种驱动的手机用 MediaCodec。guest 看不出区别。</string>
-    <string name="edit_vm_vpu_encoder_backend_note_msm_vidc">Qualcomm 的编码驱动处理所有可变或固定码率的 H.264 与 HEVC 码流：guest 要的码率和关键帧原样送到硬件。其余用 MediaCodec。guest 看不出区别。</string>
-    <string name="create_vm_vpu_note">下次启动 VM 时生效。在 Gunyah 上，开启后会按上面的大小保留缓冲池，并挂上这台 VM 的视频设备。在“外设”页加的 virtio-media 摄像头用的是同一套硬件，只有开启时才会挂上；USB 摄像头不需要它。</string>
     <string name="create_vm_vpu_note_camera_off">这台 VM 在“外设”页有 virtio-media 摄像头。视频加速关闭时不会挂上：摄像头是 virtio-media 设备，需要这个开关保留的缓冲池。</string>
     <string name="edit_vm_peripheral_camera_enabled_vpu">已开启视频加速：virtio-media 摄像头需要它</string>
     <string name="create_vm_vpu_camera_keep_screen_on">摄像头使用中时保持屏幕常亮</string>
-    <string name="create_vm_vpu_camera_keep_screen_on_sub">Android 只在这个 app 算前台时才允许串流摄像头，而屏幕睡着就不算前台。开着它，采集可以在没人看着手机时继续跑；关掉它，屏幕一暗客户机就会失去摄像头，要等屏幕醒来再重开。</string>
 
     <string name="edit_vm_peripheral_camera_missing">这台手机没有这个摄像头，该设备不会启动。</string>
     <string name="edit_vm_peripheral_host_camera">主机摄像头</string>

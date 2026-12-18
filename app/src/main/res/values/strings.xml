@@ -228,7 +228,6 @@
     <string name="create_vm_extra_option_hint">Extra arguments (one per line)</string>
     <string name="create_vm_environment_variables_hint">Environment variables (KEY=VALUE, one per line)</string>
 
-    <string name="create_vm_category_gpu_cgroup">GPU Worker Cpuset</string>
     <string name="create_vm_cpu_affinity_title">vCPU Affinity</string>
     <string name="create_vm_cpu_affinity">Bind vCPUs to host cores</string>
     <string name="create_vm_cpu_affinity_vcpu_fmt">vCPU %d</string>
@@ -303,12 +302,10 @@
     <string name="create_vm_category_vram">VRAM</string>
     <string name="create_vm_category_screen_gpu0">Virtio-GPU</string>
     <string name="create_vm_category_screen_simplefb">SimpleFB</string>
-    <string name="create_vm_category_renderer">Renderer</string>
-    <string name="create_vm_category_screen_display">Display settings</string>
-    <string name="create_vm_category_screen_export">Export settings</string>
+    <string name="create_vm_screen_badge_gpu0" translatable="false">GPU</string>
+    <string name="create_vm_screen_badge_fb" translatable="false">FB</string>
     <string name="create_vm_screen_gpu0">Virtio-GPU screen</string>
     <string name="create_vm_screen_simplefb">SimpleFB screen</string>
-    <string name="create_vm_screen_enabled">Enable display device</string>
     <string name="create_vm_display_width">Width</string>
     <string name="create_vm_display_height">Height</string>
     <string name="create_vm_display_refresh_rate">Rate (Hz)</string>
@@ -320,7 +317,6 @@
     <string name="create_vm_display_custom_size_title">Custom resolution</string>
     <string name="create_vm_display_dpi_h">DPI Horizontal</string>
     <string name="create_vm_display_dpi_v">DPI Vertical</string>
-    <string name="create_vm_screen_exporter">Exporter</string>
     <string name="create_vm_screen_exporter_none">Sink (discard)</string>
     <string name="create_vm_screen_exporter_native">Native display</string>
     <string name="create_vm_screen_exporter_vnc">VNC</string>
@@ -333,6 +329,25 @@
     <string name="create_vm_option_not_implemented">not implemented</string>
     <string name="create_vm_option_unavailable_reset">A stored option is not available in this build; that row was reset to its default.</string>
     <string name="create_vm_screen_input_enabled">Input devices</string>
+    <string name="create_vm_screen_gpu0_desc">Needs a guest driver. Resolution and refresh rate can change at run time; carries 3D acceleration.</string>
+    <string name="create_vm_screen_simplefb_desc">Firmware and boot screen, or for systems without a GPU driver. Fixed resolution, set by the device tree.</string>
+    <string name="create_vm_category_screen_picture">Picture</string>
+    <string name="create_vm_category_screen_local">Local output</string>
+    <string name="create_vm_category_screen_network">Network output</string>
+    <string name="create_vm_screen_local_output">Show on</string>
+    <string name="create_vm_screen_network_output">Protocol</string>
+    <string name="create_vm_output_none">None</string>
+    <string name="create_vm_output_refused_kms">Not with the phone panel takeover</string>
+    <string name="create_vm_output_refused_network">Not while a network output is set</string>
+    <string name="create_vm_output_refused_simplefb">SimpleFB cannot show locally and over the network at once yet</string>
+    <string name="create_vm_category_renderer_3d">3D acceleration (renderer)</string>
+    <string name="create_vm_category_output_advanced">Advanced output</string>
+    <string name="create_vm_display_blit_provider_desc">Shared by GPU copy and hardware encoding on every screen</string>
+    <string name="create_vm_screen_summary_off">Off</string>
+    <string name="create_vm_screen_summary_fmt">%1$s \u00b7 Local: %2$s \u00b7 Network: %3$s</string>
+    <string name="create_vm_screen_summary_gpu_fmt">%1$d\u00d7%2$d @%3$dHz</string>
+    <string name="create_vm_screen_summary_fb_fmt">%1$d\u00d7%2$d, poll %3$dHz</string>
+    <string name="create_vm_screen_summary_port_fmt">%1$s :%2$d</string>
     <string name="create_vm_error_vnc_port_conflict">Two listeners cannot share the same port.</string>
     <string name="create_vm_vnc_host">Host</string>
     <string name="create_vm_vnc_host_iface_fmt">%1$s (%2$s)</string>
@@ -377,6 +392,13 @@
     <string name="edit_vm_disk_path_hint">Path</string>
     <string name="edit_vm_disk_options_hint">Additional crosvm disk parameters</string>
     <string name="edit_vm_disk_readonly">Read-only</string>
+    <string name="edit_vm_disk_direct">Direct I/O</string>
+    <string name="edit_vm_disk_direct_off">Off (host page cache)</string>
+    <string name="edit_vm_disk_direct_reads">Reads only (recommended)</string>
+    <string name="edit_vm_disk_direct_all">Reads and writes</string>
+    <string name="edit_vm_disk_direct_qcow2">not for qcow2 images</string>
+    <string name="edit_vm_disk_uring" translatable="false">io_uring</string>
+    <string name="edit_vm_disk_workers">Multi-queue workers</string>
     <string name="edit_vm_disk_bus">Bus</string>
     <string name="edit_vm_disk_delete">Remove disk</string>
     <string name="edit_vm_disk_browse">Browse</string>
@@ -392,13 +414,6 @@
     <string name="edit_vm_shared_dir_empty">No shared directories added.</string>
     <string name="edit_vm_shared_dir_path_hint">Host directory path</string>
     <string name="edit_vm_shared_dir_tag_hint">Tag</string>
-    <string name="edit_vm_disk_direct">Direct I/O</string>
-    <string name="edit_vm_disk_direct_off">Off (host page cache)</string>
-    <string name="edit_vm_disk_direct_reads">Reads only (recommended)</string>
-    <string name="edit_vm_disk_direct_all">Reads and writes</string>
-    <string name="edit_vm_disk_direct_qcow2">not for qcow2 images</string>
-    <string name="edit_vm_disk_uring" translatable="false">io_uring</string>
-    <string name="edit_vm_disk_workers">Multi-queue workers</string>
     <string name="edit_vm_shared_dir_type">Type</string>
     <string name="edit_vm_shared_dir_cache">Cache</string>
     <string name="edit_vm_shared_dir_writeback">Writeback</string>
@@ -1584,7 +1599,10 @@
     <string name="host_camera_external">External camera (%1$s)</string>
     <string name="host_camera_unknown">Camera %1$s</string>
     <string name="host_camera_none">No camera on this host</string>
-    <string name="create_vm_category_vpu">Video acceleration (VPU)</string>
+    <string name="create_vm_vpu_desc">Gives the guest the phone\'s hardware video decoder and encoder (virtio-media).</string>
+    <string name="create_vm_category_vpu_codec">Codecs</string>
+    <string name="create_vm_category_vpu_pool">Buffer pools</string>
+    <string name="create_vm_vpu_badge" translatable="false">VPU</string>
     <string name="create_vm_vpu_enabled">Video acceleration (VPU)</string>
     <string name="create_vm_vpu_host_pool_mb">Host pool size (MB)</string>
     <string name="create_vm_vpu_guest_pool_mb">Guest pool size (MB)</string>
@@ -1592,19 +1610,11 @@
     <string name="edit_vm_vpu_decoder_backend">Decoder backend</string>
     <string name="edit_vm_vpu_decoder_backend_mediacodec">Android MediaCodec</string>
     <string name="edit_vm_vpu_decoder_backend_auto">Automatic</string>
-    <string name="edit_vm_vpu_decoder_backend_msm_vidc">Qualcomm msm_vidc (direct)</string>
-    <string name="edit_vm_vpu_decoder_backend_note_mediacodec">The phone\'s hardware codecs through Android\'s codec service. Works with every guest; each frame is converted and copied into the guest.</string>
-    <string name="edit_vm_vpu_decoder_backend_note_auto">The phone\'s own codec driver for the sessions that ask for frames in decode order, which only it gives; MediaCodec for every other session, and on a phone that has no such driver.</string>
-    <string name="edit_vm_vpu_decoder_backend_note_msm_vidc">Qualcomm\'s codec driver writes frames straight into the guest\'s buffers, with no copy. The guest\'s driver has to lend buffers of its own memory and read 10-bit video as P010; a guest that does not cannot decode this way. MediaCodec is used where the driver does not take the stream or the phone has no such driver.</string>
+    <string name="edit_vm_vpu_decoder_backend_msm_vidc">msm_vidc</string>
     <string name="edit_vm_vpu_encoder_backend">Encoder backend</string>
-    <string name="edit_vm_vpu_encoder_backend_note_mediacodec">The phone\'s hardware encoders through Android\'s codec service.</string>
-    <string name="edit_vm_vpu_encoder_backend_note_auto">The phone\'s own encoder driver for every stream it takes, MediaCodec for the rest and on a phone that has no such driver. The guest sees no difference.</string>
-    <string name="edit_vm_vpu_encoder_backend_note_msm_vidc">Qualcomm\'s encoder driver for every H.264 and HEVC stream at a variable or constant bitrate: the bitrate and key frames the guest asks for go to the hardware as they are. MediaCodec for the rest. The guest sees no difference.</string>
-    <string name="create_vm_vpu_note">Takes effect the next time this VM starts. On Gunyah this reserves the pool sizes shown above and attaches the VM\'s video devices. A virtio-media camera added on the Peripheral tab rides the same hardware, so it is attached only while this is on; a USB camera does not need it.</string>
     <string name="create_vm_vpu_note_camera_off">This VM has a virtio-media camera on the Peripheral tab. It will not be attached while video acceleration is off: the camera is a virtio-media device and needs the pools this switch reserves.</string>
     <string name="edit_vm_peripheral_camera_enabled_vpu">Video acceleration turned on: the virtio-media camera needs it</string>
     <string name="create_vm_vpu_camera_keep_screen_on">Keep the screen on while a camera is in use</string>
-    <string name="create_vm_vpu_camera_keep_screen_on_sub">Android only lets this app stream from the camera while it counts as foreground, and a sleeping screen does not count. Leave this on and a capture keeps running with the phone unattended; turn it off and the guest loses the camera the moment the screen goes dark, and has to reopen it after the screen wakes.</string>
 
     <string name="edit_vm_peripheral_camera_missing">This phone has no such camera; the device will not start.</string>
     <string name="edit_vm_peripheral_host_camera">Host camera</string>

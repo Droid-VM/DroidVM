@@ -4,9 +4,10 @@
      twice at runtime and are only ever looked up scoped to one include's root (see
      ScreenBindingRow).
 
-     What is NOT here is the switch that says the device exists, nor the virtio-gpu screen's
-     renderer section. Both sit in the parent block, because the renderer goes between them and an
-     included layout has no slot to put another block in the middle of itself.
+     What is NOT here is the switch that says the device exists, the virtio-gpu screen's renderer
+     section, and the input row. They sit in the parent card, because the renderer goes between
+     the outputs and the input and an included layout has no slot to put another block in the
+     middle of itself. ScreenBindingRow scopes its lookups to the card body, which holds all three.
 
      The two screens differ only in which rows of "display settings" apply: a mode has a rate the
      guest is told about and a DPI, a watched framebuffer has a poll rate and no DPI. The rate is
@@ -18,14 +19,13 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:visibility="gone"
-    tools:visibility="visible">
+    android:orientation="vertical">
 
     <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:title="@string/create_vm_category_screen_display"
+        android:title="@string/create_vm_category_screen_picture"
+        app:cc_style="group"
         app:cc_expanded="true">
 
         <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
@@ -143,42 +143,65 @@
 
     </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
+    <!-- Local and network output are two choices, not one: the native display and a network
+         viewer can watch the same screen at once (crosvm feeds the viewer as a tap beside the
+         native display, which alone paces the guest). Stored as `exporter` + `mirror`; see
+         VMScreenConfig.setOutputs. Combinations crosvm cannot do yet are listed and refused in
+         the pickers with the reason, rather than hidden. -->
     <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:title="@string/create_vm_category_screen_export"
+        android:title="@string/create_vm_category_screen_local"
+        app:cc_style="group"
         app:cc_expanded="true">
 
         <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
             <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
-                android:id="@+id/choose_screen_exporter"
+                android:id="@+id/choose_screen_local"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:icon="@drawable/ic_export_to"
-                android:text="@string/create_vm_screen_exporter" />
+                android:icon="@drawable/ic_monitor"
+                android:text="@string/create_vm_screen_local_output" />
 
             <!-- A ceiling, never a request: the transport is negotiated on the edge between this
-                 screen and its exporter, so the only setting that is always honourable is one that
-                 restricts downward. The subtitle has to say so, because "choose GPU copy" is a promise
-                 the source may be unable to keep and the failure would be a silent downgrade.
-                 The rungs themselves depend on both ends, so ScreenBindingRow rebuilds the menu when
-                 the exporter above changes. -->
+                 screen and its output, so the only setting that is always honourable is one that
+                 restricts downward. Each output is its own edge with its own ladder, so the local
+                 and the network output each have one of these. -->
             <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
                 android:id="@+id/choose_screen_transport"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:icon="@drawable/ic_connection"
                 android:text="@string/create_vm_screen_transport" />
+        </cn.classfun.droidvm.lib.ui.AdaptiveFormRows>
 
-            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
-                android:id="@+id/sw_screen_input_enabled"
+    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:title="@string/create_vm_category_screen_network"
+        app:cc_style="group"
+        app:cc_expanded="true">
+
+        <cn.classfun.droidvm.lib.ui.AdaptiveFormRows
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+            <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
+                android:id="@+id/choose_screen_network"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:checked="true"
-                android:icon="@drawable/ic_touchscreen"
-                android:text="@string/create_vm_screen_input_enabled" />
+                android:icon="@drawable/ic_remote_desktop"
+                android:text="@string/create_vm_screen_network_output" />
+
+            <cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget
+                android:id="@+id/choose_screen_net_transport"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:icon="@drawable/ic_connection"
+                android:text="@string/create_vm_screen_transport" />
         </cn.classfun.droidvm.lib.ui.AdaptiveFormRows>
 
         <LinearLayout

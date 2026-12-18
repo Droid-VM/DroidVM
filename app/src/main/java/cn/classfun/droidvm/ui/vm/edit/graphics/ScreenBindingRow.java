@@ -26,7 +26,9 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.ui.IconItemAdapter;
@@ -78,8 +80,12 @@ final class ScreenBindingRow {
     private final View dpiOptions;
     private final TextInputEditText etDpiH;
     private final TextInputEditText etDpiV;
-    private final ChooseRowWidget chooseExporter;
+    /** The local output (native display / phone panel) and the network output (VNC / WebRTC). */
+    private final ChooseRowWidget chooseLocal;
+    private final ChooseRowWidget chooseNetwork;
+    /** Each output is its own edge with its own ladder, so each has its own ceiling. */
     private final ChooseRowWidget chooseTransport;
+    private final ChooseRowWidget chooseNetTransport;
     private final SwitchRowWidget swInputEnabled;
     private final View vncOptions;
     private final TextInputLayout tilHost;
@@ -142,14 +148,17 @@ final class ScreenBindingRow {
     private List<VncHostOptions.Option> hostOptions = List.of();
 
     /**
-     * @param block  the root of this screen's {@code partial_vm_screen_binding} include, and also
+     * @param block  the body of this screen's card: its {@code partial_vm_screen_binding} include
+     *               plus the input row (and on the GPU screen the renderer) around it, and also
      *               the view whose visibility follows the switch. Every lookup below is scoped to
-     *               it, which is what keeps the two includes' identical ids apart -- an
+     *               it, which is what keeps the two cards' identical ids apart -- an
      *               activity-wide findViewById would always find the first.
      * @param switch_ this screen's enable switch, which lives in the parent block.
+     * @param input  this screen's input switch. Passed rather than looked up: it sits in the card,
+     *               outside the include, so the two cards' copies need ids of their own.
      */
     ScreenBindingRow(@NonNull String screenId, @NonNull View block,
-                     @NonNull SwitchRowWidget switch_,
+                     @NonNull SwitchRowWidget switch_, @NonNull SwitchRowWidget input,
                      boolean defaultEnabled, @NonNull DisplayExporter defaultExporter) {
         this.screenId = screenId;
         this.gpuScreen = VMScreenConfig.ID_GPU0.equals(screenId);
@@ -164,9 +173,11 @@ final class ScreenBindingRow {
         dpiOptions = block.findViewById(R.id.screen_dpi_options);
         etDpiH = block.findViewById(R.id.et_screen_dpi_h);
         etDpiV = block.findViewById(R.id.et_screen_dpi_v);
-        chooseExporter = block.findViewById(R.id.choose_screen_exporter);
+        chooseLocal = block.findViewById(R.id.choose_screen_local);
+        chooseNetwork = block.findViewById(R.id.choose_screen_network);
         chooseTransport = block.findViewById(R.id.choose_screen_transport);
-        swInputEnabled = block.findViewById(R.id.sw_screen_input_enabled);
+        chooseNetTransport = block.findViewById(R.id.choose_screen_net_transport);
+        swInputEnabled = input;
         vncOptions = block.findViewById(R.id.screen_vnc_options);
         tilHost = block.findViewById(R.id.til_screen_vnc_host);
         ddHost = block.findViewById(R.id.dd_screen_vnc_host);
@@ -211,9 +222,10 @@ final class ScreenBindingRow {
         // Off is a real choice: a screen the VM has but nobody is watching is a state crosvm
         // accepts, not a half-configured one. The default is what a brand-new VM comes up with,
         // since only edit mode ever calls load().
-        chooseExporter.configure(DisplayExporter.class, defaultExporter);
-        applyTransportOptions(defaultExporter, null);
-        showListenerOf(defaultExporter);
+        selectOutputs(defaultExporter, DisplayExporter.NONE);
+        applyTransportOptions(chooseTransport, getLocal(), null);
+        applyTransportOptions(chooseNetTransport, getNetwork(), null);
+        showListenerOf(getNetwork());
         swEnabled.setChecked(defaultEnabled);
         // The absolute devices are what a screen has unless the user says otherwise, so a new VM
         // and a config written before the key both come up with them on.
@@ -226,11 +238,18 @@ final class ScreenBindingRow {
         bindSizeMenu(onChanged);
         bindRateMenu(onChanged);
         bindHostMenu();
-        chooseExporter.setOnValueChangedListener(() -> {
-            // The ladder belongs to the edge, so changing who is on the far end of it changes
-            // which rungs exist -- not just which are reachable.
-            applyTransportOptions(getExporter(), null);
-            showListenerOf(getExporter());
+        // The ladder belongs to the edge, so changing who is on the far end of it changes which
+        // rungs exist -- not just which are reachable. And each output's choice decides which of
+        // the other's are possible, so both refusal sets are recomputed on either change.
+        chooseLocal.setOnValueChangedListener(() -> {
+            applyTransportOptions(chooseTransport, getLocal(), null);
+            refreshRefusals();
+            onChanged.run();
+        });
+        chooseNetwork.setOnValueChangedListener(() -> {
+            applyTransportOptions(chooseNetTransport, getNetwork(), null);
+            showListenerOf(getNetwork());
+            refreshRefusals();
             onChanged.run();
         });
         swPasswordAuth.setOnCheckedChangeListener(onChanged);
@@ -556,16 +575,17 @@ final class ScreenBindingRow {
      *             follows the new edge rather than lingering on a value that was only best for the
      *             old one. A restore that the edge no longer offers also falls back to the default.
      */
-    private void applyTransportOptions(@NonNull DisplayExporter exporter,
+    private void applyTransportOptions(@NonNull ChooseRowWidget menu,
+                                       @NonNull DisplayExporter exporter,
                                        @Nullable DisplayTransportCap want) {
         // No exporter, no edge, no ladder. The row is hidden in that state; leave the menu as it
         // was rather than emptying it, since the picker refuses an empty item list outright.
         var options = DisplayTransportCap.optionsFor(screenId, exporter);
         if (options.length == 0) return;
-        chooseTransport.setItems(options);
-        transportMenuBuilt = true;
-        chooseTransport.setDisabledItems(
-            chooseTransport.getContext().getString(
+        menu.setItems(options);
+        transportMenusBuilt.add(menu);
+        menu.setDisabledItems(
+            menu.getContext().getString(
                 R.string.create_vm_option_not_implemented),
             DisplayTransportCap.unimplementedFor(screenId, exporter));
         // Where a refused pick lands: this edge's default, not the bottom of its ladder. The
@@ -573,7 +593,7 @@ final class ScreenBindingRow {
         // -- answering "that rung is not built yet" with the slowest thing this build can do
         // rather than the fastest one it can.
         var fallback = DisplayTransportCap.defaultFor(screenId, exporter);
-        chooseTransport.setDefaultItem(fallback);
+        menu.setDefaultItem(fallback);
         // want != null is a load: restore the stored ceiling. want == null is a fresh row or an
         // exporter switch, and then the ceiling is re-evaluated to the new edge's default rather
         // than carried over -- the fastest rung differs per exporter (GPU_HW on VNC, plain GPU on
@@ -581,22 +601,22 @@ final class ScreenBindingRow {
         // copy when the hardware-encode rung is what it should default to. A stored ceiling this
         // edge does not offer, or offers and refuses, lands on that same default: the item set
         // above already says which rungs those are, so nothing re-asks it here.
-        chooseTransport.setSelectedItem(want == null ? fallback : want);
+        menu.setSelectedItem(want == null ? fallback : want);
     }
 
-    /** Set by the first applyTransportOptions; the picker cannot be read before it. */
-    private boolean transportMenuBuilt = false;
+    /** Filled by the first applyTransportOptions of each menu; a picker cannot be read before it. */
+    private final Set<ChooseRowWidget> transportMenusBuilt = new HashSet<>();
 
-    /** The transport currently selected, or null before the menu has ever been built. */
+    /** The transport currently selected on [menu], or null before it was ever built. */
     @Nullable
-    private DisplayTransportCap currentTransport() {
+    private DisplayTransportCap currentTransport(@NonNull ChooseRowWidget menu) {
         // Asking the widget before its first setItems is not an IllegalStateException, it is an
         // NPE from deep inside (ChooseRowWidget.getSelectedItem -> getPicker() on nothing) --
         // which is exactly how the editor crashed on first open while every unit test, none of
         // which inflates the real widget, stayed green. Track the state ourselves instead of
         // classifying the widget's failure modes.
-        if (!transportMenuBuilt) return null;
-        return chooseTransport.getSelectedItem();
+        if (!transportMenusBuilt.contains(menu)) return null;
+        return menu.getSelectedItem();
     }
 
     /**
@@ -627,29 +647,121 @@ final class ScreenBindingRow {
      * so the row that names that driver appears while the user is still choosing.
      */
     boolean isGpuBlitBinding() {
-        var transport = currentTransport();
-        return swEnabled.isChecked() && transport != null
-            && VMScreenConfig.isGpuBlitBinding(getExporter(), transport);
+        if (!swEnabled.isChecked()) return false;
+        var local = currentTransport(chooseTransport);
+        var network = currentTransport(chooseNetTransport);
+        return (local != null && VMScreenConfig.isGpuBlitBinding(getLocal(), local))
+            || (network != null && VMScreenConfig.isGpuBlitBinding(getNetwork(), network));
     }
 
+    /** The local output picked, as the exporter it stores as; NONE when there is none. */
+    @NonNull
+    DisplayExporter getLocal() {
+        ScreenOutput choice = chooseLocal.getSelectedItem();
+        return choice.exporter;
+    }
+
+    /** The network output picked; NONE when there is none. */
+    @NonNull
+    DisplayExporter getNetwork() {
+        ScreenOutput choice = chooseNetwork.getSelectedItem();
+        return choice.exporter;
+    }
+
+    /** The screen's primary output -- what {@code exporter} stores: local first, else network. */
     @NonNull
     DisplayExporter getExporter() {
-        return chooseExporter.getSelectedItem();
+        var local = getLocal();
+        return local != DisplayExporter.NONE ? local : getNetwork();
+    }
+
+    /**
+     * Installs both pickers' item sets and selects [local] and [network] on them. The local set
+     * depends on the device: only the virtio-gpu screen can be scanned out on the phone panel.
+     */
+    private void selectOutputs(@NonNull DisplayExporter local, @NonNull DisplayExporter network) {
+        chooseLocal.setItems(gpuScreen ? ScreenOutput.LOCAL_GPU : ScreenOutput.LOCAL_FB);
+        chooseNetwork.setItems(ScreenOutput.NETWORK);
+        var localChoice = ScreenOutput.of(local);
+        var networkChoice = ScreenOutput.of(network);
+        // A screen given one exporter is either kind; put it on the picker it belongs to.
+        if (localChoice == ScreenOutput.VNC || localChoice == ScreenOutput.WEBRTC) {
+            networkChoice = localChoice;
+            localChoice = ScreenOutput.NONE;
+        }
+        chooseLocal.setSelectedItem(localChoice);
+        chooseNetwork.setSelectedItem(networkChoice);
+        refreshRefusals();
+    }
+
+    /**
+     * Lists the combinations crosvm cannot do yet as refused, each with its reason, instead of
+     * hiding them: the phone-panel takeover replaces crosvm's whole display chain, so it takes no
+     * network output beside it; the simplefb bridge does not mirror at all. A current selection
+     * is never refused, since each side's refusals follow the other side's current choice.
+     */
+    private void refreshRefusals() {
+        var ctx = chooseLocal.getContext();
+        var local = getLocal();
+        var network = getNetwork();
+        if (gpuScreen) {
+            if (network != DisplayExporter.NONE)
+                chooseLocal.setDisabledItems(
+                    ctx.getString(R.string.create_vm_output_refused_network), ScreenOutput.KMS);
+            else
+                chooseLocal.setDisabledItems(null, new ScreenOutput[0]);
+            if (local == DisplayExporter.KMS)
+                chooseNetwork.setDisabledItems(ctx.getString(R.string.create_vm_output_refused_kms),
+                    ScreenOutput.VNC, ScreenOutput.WEBRTC);
+            else
+                chooseNetwork.setDisabledItems(null, new ScreenOutput[0]);
+            return;
+        }
+        var refused = ctx.getString(R.string.create_vm_output_refused_simplefb);
+        if (network != DisplayExporter.NONE)
+            chooseLocal.setDisabledItems(refused, ScreenOutput.NATIVE);
+        else
+            chooseLocal.setDisabledItems(null, new ScreenOutput[0]);
+        if (local != DisplayExporter.NONE)
+            chooseNetwork.setDisabledItems(refused, ScreenOutput.VNC, ScreenOutput.WEBRTC);
+        else
+            chooseNetwork.setDisabledItems(null, new ScreenOutput[0]);
+    }
+
+    /**
+     * One line for the screen's section header: off, or geometry, local and network output.
+     * Kept short so it fits while the section is collapsed.
+     */
+    @NonNull
+    String summary(@NonNull Context ctx) {
+        if (!swEnabled.isChecked()) return ctx.getString(R.string.create_vm_screen_summary_off);
+        var geometry = ctx.getString(gpuScreen
+            ? R.string.create_vm_screen_summary_gpu_fmt
+            : R.string.create_vm_screen_summary_fb_fmt, width, height, rate);
+        ScreenOutput local = chooseLocal.getSelectedItem();
+        ScreenOutput network = chooseNetwork.getSelectedItem();
+        var networkText = ctx.getString(network.getStringId());
+        var port = typedVncPort();
+        if (network != ScreenOutput.NONE && port > 0)
+            networkText = ctx.getString(R.string.create_vm_screen_summary_port_fmt, networkText, port);
+        return ctx.getString(R.string.create_vm_screen_summary_fmt,
+            geometry, ctx.getString(local.getStringId()), networkText);
     }
 
     void updateVisibility() {
         var enabled = swEnabled.isChecked();
-        var exporter = getExporter();
+        var local = getLocal();
+        var network = getNetwork();
         options.setVisibility(enabled ? VISIBLE : GONE);
-        // No exporter, no edge for a transport to run along, so the row would be a ceiling on
+        // No output, no edge for a transport to run along, so the row would be a ceiling on
         // nothing. Its value is kept while hidden, like the VNC block's.
         // The KMS edge has no ladder either: the panel scans the guest's buffer out directly.
         chooseTransport.setVisibility(
-            enabled && exporter != DisplayExporter.NONE && exporter != DisplayExporter.KMS
-                ? VISIBLE : GONE);
-        var webrtc = exporter == DisplayExporter.WEBRTC;
-        vncOptions.setVisibility(
-            enabled && (exporter == DisplayExporter.VNC || webrtc) ? VISIBLE : GONE);
+            enabled && local == DisplayExporter.NATIVE ? VISIBLE : GONE);
+        chooseNetTransport.setVisibility(
+            enabled && network != DisplayExporter.NONE ? VISIBLE : GONE);
+        var webrtc = network == DisplayExporter.WEBRTC;
+        vncOptions.setVisibility(enabled && network != DisplayExporter.NONE ? VISIBLE : GONE);
         swPasswordAuth.setVisibility(webrtc ? GONE : VISIBLE);
         passwordOptions.setVisibility(!webrtc && swPasswordAuth.isChecked() ? VISIBLE : GONE);
         webrtcOptions.setVisibility(webrtc ? VISIBLE : GONE);
@@ -687,13 +799,21 @@ final class ScreenBindingRow {
             // No entry at all: the screen has never been configured, so the row answers with
             // what a new one gets rather than with the sentinel for "watched by nobody".
             swEnabled.setChecked(false);
-            chooseExporter.setSelectedItem(defaultExporter);
-            applyTransportOptions(defaultExporter, null);
+            selectOutputs(defaultExporter, DisplayExporter.NONE);
+            applyTransportOptions(chooseTransport, getLocal(), null);
+            applyTransportOptions(chooseNetTransport, getNetwork(), null);
             return;
         }
         swEnabled.setChecked(screen.isEnabled());
-        chooseExporter.setSelectedItem(screen.getExporter());
-        applyTransportOptions(screen.getExporter(), screen.getTransportCap());
+        // Selecting fires the pickers' listeners, which reset each ceiling to its edge default;
+        // the stored ceilings are restored after, as before.
+        selectOutputs(screen.getLocalOutput(), screen.getNetworkOutput());
+        var localOut = screen.getLocalOutput();
+        var networkOut = screen.getNetworkOutput();
+        applyTransportOptions(chooseTransport, localOut,
+            localOut == DisplayExporter.NONE ? null : screen.getEdgeTransportCap(localOut));
+        applyTransportOptions(chooseNetTransport, networkOut,
+            networkOut == DisplayExporter.NONE ? null : screen.getEdgeTransportCap(networkOut));
         // Absent in the stored config means on, so an existing VM keeps the devices it had
         // without its file being rewritten to say so.
         swInputEnabled.setChecked(screen.isInputEnabled());
@@ -720,7 +840,7 @@ final class ScreenBindingRow {
         stashedHost = screen.getWebrtcHost();
         var rtcPort = screen.getWebrtcPort();
         stashedPort = rtcPort > 0 ? String.valueOf(rtcPort) : "";
-        showListenerOf(screen.getExporter());
+        showListenerOf(screen.getNetworkOutput());
         bindHostMenu();
         swPasswordAuth.setChecked(screen.isVncPasswordAuth());
         etPassword.setText(screen.getVncPassword());
@@ -741,14 +861,11 @@ final class ScreenBindingRow {
         // it is bound to -- directly (isInputBridgeNeeded, buildScreenExportersCommand) or through
         // a filter that does (boundOf, hasAbsoluteInput) -- so "off" needs no second spelling in
         // the fields underneath, the same way the geometry below has never needed one.
-        var exporter = getExporter();
+        var network = getNetwork();
         screen.setEnabled(swEnabled.isChecked());
-        screen.setExporter(exporter);
-        // Written whatever the exporter is, so a rung picked under one exporter is still there
-        // after a detour through another -- and so a rung that is refused today is remembered for
-        // the build that can honour it.
-        var transport = currentTransport();
-        if (transport != null) screen.setTransportCap(transport);
+        // exporter + mirror, each output's ceiling under the key its edge lives under.
+        screen.setOutputs(getLocal(), network,
+            currentTransport(chooseTransport), currentTransport(chooseNetTransport));
         screen.setInputEnabled(swInputEnabled.isChecked());
         // The geometry is written whether or not the screen is on, for the same reason the VNC
         // block below keeps its values: a size typed once and then switched off should still be
@@ -766,14 +883,14 @@ final class ScreenBindingRow {
         // The VNC block keeps its values even while hidden, so a screen switched to native and
         // back finds its port and password where it left them. Only the auth switch is written
         // from the live state, since it is what decides whether the password is used at all.
-        if (exporter == DisplayExporter.VNC) {
+        if (network == DisplayExporter.VNC) {
             screen.setVncHost(vncHost);
             var portStr = getEditText(etPort);
             screen.setVncPort(portStr.isEmpty() ? -1 : parseInt(portStr));
             var auth = swPasswordAuth.isChecked();
             screen.setVncPasswordAuth(auth);
             if (auth) screen.setVncPassword(getEditText(etPassword));
-        } else if (exporter == DisplayExporter.WEBRTC) {
+        } else if (network == DisplayExporter.WEBRTC) {
             screen.setWebrtcHost(vncHost);
             var portStr = getEditText(etPort);
             screen.setWebrtcPort(portStr.isEmpty() ? -1 : parseInt(portStr));
