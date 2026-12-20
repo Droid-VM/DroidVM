@@ -63,7 +63,13 @@ public final class DropdownRowWidget extends FrameLayout {
 
 
     private void initAttrs(@Nullable AttributeSet attrs) {
-        if (attrs == null) return;
+        if (attrs == null) {
+            iconView.setVisibility(GONE);
+            if (textInputLayout.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                ((android.view.ViewGroup.MarginLayoutParams) textInputLayout.getLayoutParams()).setMarginStart(0);
+            }
+            return;
+        }
         try (var a = context.obtainStyledAttributes(attrs, R.styleable.DropdownRowWidget)) {
             var icon = a.getDrawable(R.styleable.DropdownRowWidget_android_icon);
             if (icon != null) {
@@ -123,6 +129,10 @@ public final class DropdownRowWidget extends FrameLayout {
 
     public void setText(@Nullable CharSequence text) {
         dropdownView.setText(text, false);
+    }
+
+    public void setHint(@Nullable CharSequence hint) {
+        textInputLayout.setHint(hint);
     }
 
     @Override

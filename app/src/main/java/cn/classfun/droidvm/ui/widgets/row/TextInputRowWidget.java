@@ -98,7 +98,15 @@ public final class TextInputRowWidget extends FrameLayout {
     }
 
     private void initAttrs(@Nullable AttributeSet attrs) {
-        if (attrs == null) return;
+        if (attrs == null) {
+            iconView.setVisibility(GONE);
+            if (textInputLayout.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                var lp = (android.view.ViewGroup.MarginLayoutParams) textInputLayout.getLayoutParams();
+                lp.setMarginStart(0);
+                textInputLayout.setLayoutParams(lp);
+            }
+            return;
+        }
         try (var a = context.obtainStyledAttributes(attrs, R.styleable.TextInputRowWidget)) {
             var icon = a.getDrawable(R.styleable.TextInputRowWidget_android_icon);
             if (icon != null) {
@@ -400,6 +408,10 @@ public final class TextInputRowWidget extends FrameLayout {
 
     public void setText(@Nullable CharSequence text) {
         editText.setText(text);
+    }
+
+    public void setHint(@Nullable CharSequence hint) {
+        textInputLayout.setHint(hint);
     }
 
     public void setEndIconOnClickListener(

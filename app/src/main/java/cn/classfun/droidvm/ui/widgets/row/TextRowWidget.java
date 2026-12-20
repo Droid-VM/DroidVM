@@ -102,8 +102,8 @@ public final class TextRowWidget extends FrameLayout {
         if (MeasureSpec.getMode(widthSpec) == MeasureSpec.EXACTLY && valueView.getVisibility() == VISIBLE) {
             // Use space left by short labels in a tablet column. Reserve room for the
             // title and trailing margin even in a narrow pane or with larger text.
-            int width = MeasureSpec.getSize(widthSpec) - dpToPx(32 + 16);
-            if (iconView.getVisibility() == VISIBLE) width -= dpToPx(24 + 32);
+            int width = MeasureSpec.getSize(widthSpec) - dpToPx(40 + 16);
+            if (iconView.getVisibility() == VISIBLE) width -= dpToPx(24 + 24);
             int cap = Math.max(0, width / 2);
             if (valueView.getMaxWidth() != cap) valueView.setMaxWidth(cap);
         }
@@ -165,7 +165,7 @@ public final class TextRowWidget extends FrameLayout {
 
     private void updateTextMargin() {
         var lp = (LinearLayout.LayoutParams) textContainer.getLayoutParams();
-        lp.setMarginStart(iconView.getVisibility() == VISIBLE ? dpToPx(32) : 0);
+        lp.setMarginStart(iconView.getVisibility() == VISIBLE ? dpToPx(24) : 0);
         textContainer.setLayoutParams(lp);
     }
 

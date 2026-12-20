@@ -23,7 +23,7 @@ public final class SectionRail extends ScrollView implements TabLayout.OnTabSele
     private final LinearLayout buttons;
     private TabLayout tabs;
     private final OnLayoutChangeListener resize = (v, l, t, r, b, ol, ot, or, ob) -> {
-        if (r - l != or - ol) updateMode(r - l);
+        if (r - l != or - ol) post(() -> updateMode(v.getWidth()));
     };
 
     public SectionRail(Context context, AttributeSet attrs) {
@@ -51,7 +51,14 @@ public final class SectionRail extends ScrollView implements TabLayout.OnTabSele
             buttons.addView(button);
         }
         tabs.addOnTabSelectedListener(this);
-        updateMode(((View) getParent()).getWidth());
+        int width = ((View) getParent()).getWidth();
+        if (width <= 0) {
+            int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+            width = screenWidthDp > 0
+                ? ReadableWidth.dp(getContext(), screenWidthDp)
+                : getResources().getDisplayMetrics().widthPixels;
+        }
+        updateMode(width);
         showSelection();
     }
 

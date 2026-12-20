@@ -6,7 +6,7 @@
     android:gravity="center_vertical"
     android:minHeight="72dp"
     android:orientation="horizontal"
-    android:paddingStart="16dp"
+    android:paddingStart="24dp"
     android:paddingTop="8dp"
     android:paddingEnd="16dp"
     android:paddingBottom="8dp">
@@ -15,6 +15,7 @@
         android:id="@+id/dd_icon"
         android:layout_width="24dp"
         android:layout_height="24dp"
+        android:layout_marginTop="4dp"
         android:contentDescription="@null" />
 
     <com.google.android.material.textfield.TextInputLayout
@@ -22,7 +23,7 @@
         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="32dp"
+        android:layout_marginStart="24dp"
         android:layout_weight="1">
 
         <AutoCompleteTextView
