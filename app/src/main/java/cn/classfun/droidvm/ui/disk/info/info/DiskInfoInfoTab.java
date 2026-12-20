@@ -34,6 +34,7 @@ import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.disk.DiskConfig;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.ui.disk.action.DiskActionDialog;
+import cn.classfun.droidvm.ui.disk.info.DiskGuestOsDetector;
 import cn.classfun.droidvm.ui.disk.info.DiskInfoActivity;
 import cn.classfun.droidvm.ui.disk.info.base.DiskInfoBaseTab;
 import cn.classfun.droidvm.ui.disk.tree.DiskBranchPanel;
@@ -59,6 +60,8 @@ public final class DiskInfoInfoTab extends DiskInfoBaseTab {
     private TextRowWidget rowDirtyFlag;
     private LinearLayout actionsContainer;
     private int actionsMenuResId;
+    @Nullable
+    private DiskGuestOsDetector.Result actionsGuestOs;
     private DiskActionDialog dialog;
 
     public DiskInfoInfoTab(
@@ -116,9 +119,16 @@ public final class DiskInfoInfoTab extends DiskInfoBaseTab {
     private void populateActions(@Nullable DiskConfig config) {
         if (config == null) return;
         int menuResId = DiskActionDialog.getMenuResId(config);
-        if (menuResId == actionsMenuResId && actionsContainer.getChildCount() > 0) return;
+        DiskGuestOsDetector.Result guestOs = activity.guestOs;
+        if (menuResId == actionsMenuResId
+            && java.util.Objects.equals(guestOs, actionsGuestOs)
+            && actionsContainer.getChildCount() > 0) return;
         actionsMenuResId = menuResId;
+        actionsGuestOs = guestOs;
         actionsContainer.removeAllViews();
+
+        boolean hideWindows = guestOs != null && guestOs.isLinuxOnly();
+        boolean hideLinux = guestOs != null && guestOs.isWindowsOnly();
 
         var menuHost = new PopupMenu(activity, actionsContainer);
         menuHost.getMenuInflater().inflate(menuResId, menuHost.getMenu());
@@ -127,7 +137,10 @@ public final class DiskInfoInfoTab extends DiskInfoBaseTab {
         for (int i = 0; i < menuHost.getMenu().size(); i++) {
             var item = menuHost.getMenu().getItem(i);
             if (!item.isVisible()) continue;
-            if (isBranchAction(item.getItemId())) {
+            int itemId = item.getItemId();
+            if (hideWindows && itemId == R.id.menu_disk_windows_tools) continue;
+            if (hideLinux && itemId == R.id.menu_disk_change_password) continue;
+            if (isBranchAction(itemId)) {
                 if (!branchesAdded) {
                     actions.add(null); // null is the synthetic "Manage overlays" action.
                     branchesAdded = true;
@@ -219,6 +232,7 @@ public final class DiskInfoInfoTab extends DiskInfoBaseTab {
 
     @Override
     public void onDataLoaded() {
+        populateActions(activity.config);
         populateImageInfo(activity.imageInfo);
         populateRawOutput(activity.rawText);
     }

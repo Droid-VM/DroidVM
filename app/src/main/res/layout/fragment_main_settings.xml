@@ -157,6 +157,30 @@
                     android:subtitle="@string/settings_cpu_affinity_all_cores"
                     android:text="@string/settings_cpu_affinity_title" />
 
+                <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                    android:id="@+id/item_windows_image_create"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_key_windows"
+                    android:subtitle="@string/windows_create_summary"
+                    android:text="@string/windows_create_title" />
+
+                <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                    android:id="@+id/item_windows_disk_service"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_tune"
+                    android:subtitle="@string/windows_service_summary"
+                    android:text="@string/windows_service_title" />
+
+                <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                    android:id="@+id/item_windows_bcd_editor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_code"
+                    android:subtitle="@string/windows_bcd_editor_subtitle"
+                    android:text="@string/windows_bcd_editor_title" />
+
             </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
 
             <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer

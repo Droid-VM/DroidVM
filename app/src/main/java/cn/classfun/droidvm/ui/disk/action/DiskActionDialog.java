@@ -137,7 +137,8 @@ public final class DiskActionDialog {
             || id == R.id.menu_disk_flatten
             || id == R.id.menu_disk_reset
             || id == R.id.menu_disk_show_info
-            || id == R.id.menu_disk_clone;
+            || id == R.id.menu_disk_clone
+            || id == R.id.menu_disk_windows_tools;
     }
 
     private void performDiskAction(@NonNull DiskConfig config, @IdRes int id) {
@@ -169,6 +170,9 @@ public final class DiskActionDialog {
             new DiskCloneDialog(context, config).show();
         } else if (id == R.id.menu_disk_change_password) {
             var intent = ChangePasswordActivity.createIntent(context, config.getId());
+            launchActivity(intent);
+        } else if (id == R.id.menu_disk_windows_tools) {
+            var intent = cn.classfun.droidvm.ui.windows.WindowsDiskServiceActivity.createIntent(context, config.getId());
             launchActivity(intent);
         }
     }
@@ -634,6 +638,8 @@ public final class DiskActionDialog {
             target = ImportImagesActivity.class;
         } else if (id == R.id.menu_disk_add_lxc) {
             target = ImportLxcImagesActivity.class;
+        } else if (id == R.id.menu_disk_add_windows) {
+            target = cn.classfun.droidvm.ui.windows.WindowsImageCreateActivity.class;
         } else if (id == R.id.menu_disk_add_create) {
             target = DiskCreateActivity.class;
         } else return false;

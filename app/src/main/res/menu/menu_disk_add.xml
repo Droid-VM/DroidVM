@@ -22,6 +22,11 @@
         android:title="@string/disk_add_lxc" />
 
     <item
+        android:id="@+id/menu_disk_add_windows"
+        android:icon="@drawable/ic_key_windows"
+        android:title="@string/windows_create_title" />
+
+    <item
         android:id="@+id/menu_disk_add_create"
         android:icon="@drawable/ic_add"
         android:title="@string/disk_add_create" />

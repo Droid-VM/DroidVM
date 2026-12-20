@@ -209,6 +209,12 @@ public final class MainSettingsFragment extends MainBaseFragment {
         }
         view.findViewById(R.id.item_webui).setOnClickListener(v -> startActivity(
             new Intent(requireContext(), cn.classfun.droidvm.ui.webui.WebUiActivity.class)));
+        view.findViewById(R.id.item_windows_image_create).setOnClickListener(v -> startActivity(
+            cn.classfun.droidvm.ui.windows.WindowsImageCreateActivity.createIntent(requireContext())));
+        view.findViewById(R.id.item_windows_disk_service).setOnClickListener(v -> startActivity(
+            cn.classfun.droidvm.ui.windows.WindowsDiskServiceActivity.createIntent(requireContext(), null)));
+        view.findViewById(R.id.item_windows_bcd_editor).setOnClickListener(v -> startActivity(
+            cn.classfun.droidvm.ui.windows.WindowsBcdEditorActivity.createIntent(requireContext())));
         itemFeedback = view.findViewById(R.id.item_feedback);
         itemDaemonStatus = view.findViewById(R.id.item_daemon_status);
         itemDaemonStart = view.findViewById(R.id.item_daemon_start);

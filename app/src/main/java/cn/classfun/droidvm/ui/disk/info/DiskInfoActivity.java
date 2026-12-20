@@ -55,6 +55,8 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
     public JSONArray backingChain;
     public JSONArray snapshots;
     public String rawText;
+    @Nullable
+    public DiskGuestOsDetector.Result guestOs;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -223,15 +225,18 @@ public final class DiskInfoActivity extends SwipeableTabActivity {
             } catch (Exception e) {
                 Log.w(TAG, "Failed to get raw image info", e);
             }
+            DiskGuestOsDetector.Result detectedOs = DiskGuestOsDetector.detect(fullPath);
             final JSONObject info = jsonInfo;
             final JSONArray chain = chainArray;
             final String raw = rawOutput;
+            final DiskGuestOsDetector.Result finalGuestOs = detectedOs;
             mainHandler.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 imageInfo = info;
                 backingChain = chain;
                 snapshots = info != null ? info.optJSONArray("snapshots") : null;
                 rawText = raw;
+                guestOs = finalGuestOs;
                 tabs.forEach(DiskInfoBaseTab::onDataLoaded);
             });
         });
