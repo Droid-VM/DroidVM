@@ -36,6 +36,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import org.json.JSONObject;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.UUID;
 
@@ -48,6 +49,7 @@ import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.ui.BackAskHelper;
 import cn.classfun.droidvm.lib.ui.SimpleTextWatcher;
 import cn.classfun.droidvm.lib.utils.ImageUtils;
+import cn.classfun.droidvm.lib.utils.RunUtils;
 import cn.classfun.droidvm.ui.disk.operation.DiskOperationActivity;
 import cn.classfun.droidvm.ui.widgets.row.ChooseRowWidget;
 import cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget;
@@ -310,6 +312,12 @@ public final class DiskCreateActivity extends AppCompatActivity {
                 }
                 var operations = new DiskOperationClient(r -> DaemonConnection.getInstance().request(r));
                 if (operations.actions().contains("create")) {
+                    // Ensure the target directory exists before handing the path to the daemon
+                    // (e.g., default /storage/emulated/0/DroidVM on a fresh install).
+                    var dir = new File(folder);
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        RunUtils.runListQuiet("mkdir", "-p", folder);
+                    }
                     // The daemon creates and registers in one operation; only a registered
                     // backing can be pinned by its leases.
                     if (obj.has("backing_path")) {
