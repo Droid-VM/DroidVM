@@ -41,6 +41,7 @@ import java.io.IOException;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.NetworkConfigClient;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
 import cn.classfun.droidvm.lib.network.IPv4Network;
 import cn.classfun.droidvm.lib.network.IPv6Network;
 import cn.classfun.droidvm.lib.store.base.DataItem;
@@ -378,7 +379,7 @@ public final class NetworkEditActivity extends AppCompatActivity {
     }
 
     private void generateDefaults() {
-        bridgeType = BridgeType.LINUX;
+        bridgeType = ExecutionMode.isAdbMode() ? BridgeType.GVISOR : BridgeType.LINUX;
         uplinkMode = UplinkMode.L3;
         ddUplinkMode.setText(labelOfMode(uplinkMode));
         inputMac.setText(generateRandomMac());

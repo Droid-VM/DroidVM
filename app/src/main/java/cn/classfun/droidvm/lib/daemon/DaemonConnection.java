@@ -3,7 +3,6 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.lib.daemon;
 
-import static cn.classfun.droidvm.lib.daemon.DaemonHelper.getPortFile;
 import static cn.classfun.droidvm.lib.daemon.Protocol.IPC_REQUEST_TIMEOUT_MS;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.threadSleep;
@@ -15,7 +14,6 @@ import androidx.annotation.NonNull;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -171,12 +169,11 @@ public final class DaemonConnection {
 
     private void waitForPortFile() {
         if (!running) return;
-        var file = new File(getPortFile());
-        if (!file.exists())
+        if (!DaemonHelper.hasPortFile())
             Log.i(TAG, "Waiting for daemon port file...");
-        while (running && !file.exists())
+        while (running && !DaemonHelper.hasPortFile())
             threadSleep(300);
-        if (file.exists())
+        if (DaemonHelper.hasPortFile())
             Log.i(TAG, "Daemon port file found");
     }
 

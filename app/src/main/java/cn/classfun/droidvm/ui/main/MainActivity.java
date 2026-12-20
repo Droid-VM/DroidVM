@@ -40,6 +40,8 @@ import java.util.Map;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonHelper;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout;
 import cn.classfun.droidvm.lib.ui.ReadableWidth;
 import cn.classfun.droidvm.lib.ui.SwipeableTabActivity;
@@ -72,6 +74,17 @@ public final class MainActivity extends SwipeableTabActivity {
     private boolean isSwipeSwitching = false;
     private MainFragmentEnum activeFragment;
     private Map<MainFragmentEnum, MainBaseFragment> fragments = null;
+    private static final long SHIZUKU_BINDER_WAIT_MS = 1500L;
+    private static final String SHIZUKU_PACKAGE = "moe.shizuku.privileged.api";
+    private boolean shizukuListenerRegistered = false;
+    private boolean shizukuOfflineDialogShowing = false;
+    private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuLaunchListener =
+        (requestCode, grantResult) -> {
+            if (requestCode != ShizukuManager.REQUEST_CODE_PERMISSION_MAIN) return;
+            if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                launchDaemon();
+            }
+        };
 
     private final AppBarLayout.Behavior appBarBehavior = new AppBarLayout.Behavior() {
         @Override
@@ -116,7 +129,24 @@ public final class MainActivity extends SwipeableTabActivity {
             }
         });
         initSwipeHelper();
+        try {
+            rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuLaunchListener);
+            shizukuListenerRegistered = true;
+        } catch (Throwable ignored) {
+        }
         initialize(savedInstanceState);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (shizukuListenerRegistered) {
+            try {
+                rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuLaunchListener);
+            } catch (Throwable ignored) {
+            }
+            shizukuListenerRegistered = false;
+        }
+        super.onDestroy();
     }
 
     @NonNull
@@ -286,6 +316,36 @@ public final class MainActivity extends SwipeableTabActivity {
 
     private void launchDaemon() {
         runOnPool(() -> {
+            if (ExecutionMode.isAdbMode()) {
+                ShizukuManager.waitForBinder(SHIZUKU_BINDER_WAIT_MS);
+                if (!ShizukuManager.isAvailable()) {
+                    Log.w(TAG, "ADB mode active but Shizuku is not running");
+                    runOnUiThread(this::showShizukuOfflineDialog);
+                    return;
+                }
+                if (!ShizukuManager.isGranted()) {
+                    Log.i(TAG, "ADB mode active; requesting Shizuku permission");
+                    runOnUiThread(() -> ShizukuManager.requestPermission(
+                        ShizukuManager.REQUEST_CODE_PERMISSION_MAIN));
+                    return;
+                }
+                if (ShizukuManager.ensureService() == null) {
+                    Log.w(TAG, "Failed to bind Shizuku shell service");
+                    runOnUiThread(this::showShizukuOfflineDialog);
+                    return;
+                }
+                var appCtx = getApplicationContext();
+                AssetUtils.extractBinaries(appCtx);
+                AssetUtils.extractLibraries(appCtx);
+                if (AssetUtils.needsExtractPrebuilt(appCtx)) {
+                    Log.i(TAG, "Extracting deferred prebuilt assets in ADB mode");
+                    try {
+                        AssetUtils.extractPrebuilt(appCtx);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Failed to extract deferred prebuilt assets", e);
+                    }
+                }
+            }
             if (!DaemonHelper.isDaemonRunning()) {
                 Log.i(TAG, "Starting droidvmd...");
                 daemon.startDaemon();
@@ -293,6 +353,31 @@ public final class MainActivity extends SwipeableTabActivity {
                 Log.d(TAG, "droidvmd already running");
             }
         });
+    }
+
+    private void showShizukuOfflineDialog() {
+        if (isFinishing() || isDestroyed() || shizukuOfflineDialogShowing) return;
+        shizukuOfflineDialogShowing = true;
+        var builder = new MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.adb_shizuku_offline_title)
+            .setMessage(R.string.setup_adb_not_running)
+            .setPositiveButton(R.string.adb_shizuku_retry, (d, w) -> launchDaemon())
+            .setNegativeButton(R.string.adb_shizuku_switch_root, (d, w) -> {
+                ExecutionMode.set(getApplicationContext(), ExecutionMode.ROOT);
+                launchDaemon();
+            })
+            .setOnDismissListener(d -> shizukuOfflineDialogShowing = false);
+        var shizukuIntent = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PACKAGE);
+        if (shizukuIntent != null) {
+            builder.setNeutralButton(R.string.adb_shizuku_open_app, (d, w) -> {
+                try {
+                    startActivity(shizukuIntent);
+                } catch (Exception e) {
+                    Log.w(TAG, "Failed to launch Shizuku app", e);
+                }
+            });
+        }
+        builder.show();
     }
 
     private boolean showTestBuildWarning() {

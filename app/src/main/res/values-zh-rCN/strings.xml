@@ -1893,4 +1893,26 @@
     <string name="native_pointer_grab_hint">已捕获指针，按音量下键退出</string>
     <string name="native_pointer_natural_scroll_on">触控板自然滚动：开</string>
     <string name="native_pointer_natural_scroll_off">触控板自然滚动：关</string>
+    <string name="create_vm_backend_avf">AVF（Android 虚拟化框架）</string>
+    <string name="execution_mode_root">Root 模式</string>
+    <string name="execution_mode_adb">ADB 模式（Shizuku）</string>
+    <string name="setup_adb_title">ADB / Shizuku 检查</string>
+    <string name="setup_adb_desc">正在检查 Shizuku 服务与 shell 权限…</string>
+    <string name="setup_adb_request_permission">授权 Shizuku</string>
+    <string name="setup_adb_not_running">未检测到运行中的 Shizuku 服务。请通过无线调试或 ADB 启动 Shizuku 后返回重试。</string>
+    <string name="adb_shizuku_offline_title">Shizuku 未运行</string>
+    <string name="adb_shizuku_retry">重试</string>
+    <string name="adb_shizuku_open_app">打开 Shizuku</string>
+    <string name="adb_shizuku_switch_root">切换到 Root 模式</string>
+    <string name="setup_adb_need_permission">已检测到 Shizuku，请点击“授权 Shizuku”授予 shell 访问权限。</string>
+    <string name="setup_adb_permission_denied">Shizuku 授权被拒绝。</string>
+    <string name="setup_adb_success">已获得 Shizuku shell 权限（ADB 模式就绪）。</string>
+    <string name="setup_adb_bind_fail">无法绑定 Shizuku shell 服务。</string>
+    <string name="settings_execution_mode_title">运行模式</string>
+    <string name="settings_execution_mode_switching">正在切换运行模式…</string>
+    <string name="settings_execution_mode_switch_title">切换运行模式</string>
+    <string name="settings_execution_mode_switch_message">确认切换到 %1$s 吗？将停止当前守护进程，自动复制配置文件，并在新模式下重启守护进程。</string>
+    <string name="settings_execution_mode_switched">已切换到 %1$s（已自动复制 %2$d 个配置文件）。</string>
+    <string name="settings_execution_mode_switch_daemon_fail">已切换到 %1$s，但守护进程启动失败。</string>
+    <string name="settings_execution_mode_switch_failed">切换运行模式失败：%1$s</string>
 </resources>

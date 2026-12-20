@@ -68,10 +68,41 @@
                     android:textSize="13sp"
                     android:visibility="gone" />
 
+                <RadioGroup
+                    android:id="@+id/rg_exec_mode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rb_mode_root"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:checked="true"
+                        android:text="@string/execution_mode_root" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/rb_mode_adb"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/execution_mode_adb" />
+                </RadioGroup>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_shizuku_authorize"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/setup_adb_request_permission"
+                    android:visibility="gone" />
+
                 <FrameLayout
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:layout_marginTop="32dp">
+                    android:layout_marginTop="20dp">
 
                     <ProgressBar
                         android:id="@+id/progress_bar"

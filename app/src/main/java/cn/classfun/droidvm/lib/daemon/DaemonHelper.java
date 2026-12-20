@@ -7,7 +7,9 @@ import static android.widget.Toast.LENGTH_LONG;
 import static android.widget.Toast.LENGTH_SHORT;
 import static java.lang.Integer.parseInt;
 import static cn.classfun.droidvm.lib.Constants.DATA_DIR;
+import static cn.classfun.droidvm.lib.Constants.getDataDir;
 import static cn.classfun.droidvm.lib.utils.AssetUtils.extractBinaries;
+import static cn.classfun.droidvm.lib.utils.AssetUtils.extractLibraries;
 import static cn.classfun.droidvm.lib.utils.AssetUtils.getAssetBinaryPath;
 import static cn.classfun.droidvm.lib.utils.AssetUtils.getBundledBinaryHash;
 import static cn.classfun.droidvm.lib.utils.FileUtils.shellReadFile;
@@ -36,6 +38,8 @@ import java.util.function.Consumer;
 
 import cn.classfun.droidvm.BuildConfig;
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.ui.UIContext;
 
 public final class DaemonHelper {
@@ -43,6 +47,12 @@ public final class DaemonHelper {
     /** Main class of the Java daemon that releases before droidvmd launched through app_process. */
     static final String LEGACY_DAEMON_CLASS = "cn.classfun.droidvm.daemon.Daemon";
     public static final String LOG_PATH = pathJoin(DATA_DIR, "cache", "daemon.log");
+
+    @NonNull
+    public static String getLogPath() {
+        return pathJoin(getDataDir(), "cache", "daemon.log");
+    }
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final UIContext ctx;
     private Consumer<Boolean> onRefreshDaemonStatus = null;
@@ -53,17 +63,32 @@ public final class DaemonHelper {
 
     @NonNull
     public static String getPidFile() {
-        return pathJoin(DATA_DIR, "run", "droidvmd.pid");
+        return pathJoin(getDataDir(), "run", "droidvmd.pid");
     }
 
     @NonNull
     public static String getTokenFile() {
-        return pathJoin(DATA_DIR, "run", "droidvmd-token.txt");
+        return pathJoin(getDataDir(), "run", "droidvmd-token.txt");
     }
 
     @NonNull
     public static String getPortFile() {
-        return pathJoin(DATA_DIR, "run", "droidvmd-port.txt");
+        return pathJoin(getDataDir(), "run", "droidvmd-port.txt");
+    }
+
+    public static boolean hasPortFile() {
+        var path = getPortFile();
+        if (ExecutionMode.isAdbMode()) {
+            var service = ShizukuManager.ensureService();
+            if (service != null) {
+                try {
+                    return service.fileExists(path);
+                } catch (Throwable ignored) {
+                }
+            }
+            return parseIntOrInvalid(readQuietly(path)) > 0;
+        }
+        return new File(path).exists();
     }
 
     public static int readPort() {
@@ -194,16 +219,18 @@ public final class DaemonHelper {
         run(KILL_STALE).printLog("droidvmd-stale");
         // Launch the droidvmd this APK bundles: SplashActivity is not the only way into the app,
         // and an older bin/droidvmd reports the hash of the APK passed with --apk as its own.
-        extractBinaries(ctx.getContext().getApplicationContext());
+        var appCtx = ctx.getContext().getApplicationContext();
+        extractBinaries(appCtx);
+        extractLibraries(appCtx);
         var before = Discovery.read();
-        var logMark = new File(LOG_PATH).length();
+        var logMark = readLogFileSize();
         // The app's shell pipes disappear when zygote stops. The detached daemon
         // writes persistent logs to daemon.log and must not retain those pipes.
         var cmd = fmt(
             "%s %s --data-dir %s --apk %s%s --configuration-owner </dev/null >/dev/null 2>&1",
             escapedString(getAssetBinaryPath("daemon")),
             escapedString(getAssetBinaryPath("droidvmd")),
-            escapedString(DATA_DIR),
+            escapedString(getDataDir()),
             escapedString(getDaemonZipPath()),
             force ? " --force" : ""
         );
@@ -303,18 +330,33 @@ public final class DaemonHelper {
      * which include why droidvmd refused to start. A log that shrank was truncated at its size
      * limit; its tail is logged instead.
      */
+    private static long readLogFileSize() {
+        var path = getLogPath();
+        if (!cn.classfun.droidvm.lib.run.ExecutionMode.isAdbMode()) {
+            return new File(path).length();
+        }
+        var res = runQuiet(fmt("stat -c %%s %s 2>/dev/null", escapedString(path)));
+        if (!res.isSuccess()) return 0L;
+        try {
+            return Long.parseLong(res.getOutString().trim());
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
+    }
+
     private static void printDaemonLog(long mark) {
-        var size = new File(LOG_PATH).length();
+        var logPath = getLogPath();
+        var size = readLogFileSize();
         var from = size >= mark ? mark : 0;
         var result = runQuiet(fmt("tail -c +%d %s | tail -n %d",
-            from + 1, escapedString(LOG_PATH), LOG_TAIL_LINES));
+            from + 1, escapedString(logPath), LOG_TAIL_LINES));
         var any = false;
         for (var line : result.getOut()) {
             if (line.trim().isEmpty()) continue;
             Log.e("droidvmd-log", line);
             any = true;
         }
-        if (!any) Log.e(TAG, fmt("%s has no record of this launch", LOG_PATH));
+        if (!any) Log.e(TAG, fmt("%s has no record of this launch", logPath));
     }
 
     /** A file's trimmed content through the root shell, or "" when it cannot be read. */
@@ -364,8 +406,8 @@ public final class DaemonHelper {
     /** Kills network helpers from the app's bin/ whose daemon is gone (parent is init). */
     private static final String KILL_ORPHAN_HELPERS =
         "for p in $(pidof pbridge netbox bridgedhcp gvswitch); do "
-        + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status)\" = 1 ] || continue; "
-        + "case \"$(readlink /proc/$p/exe)\" in *cn.classfun.droidvm*/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; ";
+        + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status 2>/dev/null)\" = 1 ] || continue; "
+        + "case \"$(readlink /proc/$p/exe 2>/dev/null)\" in *cn.classfun.droidvm*/bin/*|*/droidvm/bin/*) echo \"orphan $p\"; kill -KILL $p;; esac; done; ";
 
     /** SIGINT every daemon found, wait up to 30 s, then SIGKILL the survivors by pid. */
     private static final String SIGNAL_DAEMONS =
@@ -390,7 +432,7 @@ public final class DaemonHelper {
     private static final String KILL_ORPHAN_VMMS =
         "vmms=; for p in $(pidof crosvm qemu-system-aarch64); do "
         + "[ \"$(awk '/^PPid/{print $2}' /proc/$p/status 2>/dev/null)\" = 1 ] || continue; "
-        + "case \"$(readlink /proc/$p/exe)\" in */\"$app\"/bin/*|*/\"$app\"/usr/bin/*) "
+        + "case \"$(readlink /proc/$p/exe 2>/dev/null)\" in */\"$app\"/bin/*|*/\"$app\"/usr/bin/*|*/droidvm/bin/*|*/droidvm/usr/bin/*) "
         + "echo \"orphan VMM $p\"; vmms=\"$vmms $p\";; esac; done; "
         + "running() { for p in \"$@\"; do [ -d /proc/$p ] && return 0; done; return 1; }; "
         + "if [ -n \"$vmms\" ]; then kill -TERM $vmms; i=0; "

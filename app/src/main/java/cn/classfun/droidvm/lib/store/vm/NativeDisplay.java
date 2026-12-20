@@ -3,7 +3,7 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.lib.store.vm;
 
-import static cn.classfun.droidvm.lib.Constants.DATA_DIR;
+import static cn.classfun.droidvm.lib.Constants.getDataDir;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
 import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 
@@ -127,7 +127,10 @@ public final class NativeDisplay {
             throw new IllegalStateException("every screen id needs an input-socket tag");
     }
 
-    private static final String RUN_PATH = pathJoin(DATA_DIR, "run");
+    @NonNull
+    private static String runPath() {
+        return pathJoin(getDataDir(), "run");
+    }
 
     /** Prefix every name built here starts with; {@link #vmIdFromServiceName} reads it back. */
     private static final String NAME_PREFIX = "droidvm_disp_";
@@ -248,7 +251,7 @@ public final class NativeDisplay {
     public static String inputSocketPath(@NonNull String vmId, @NonNull String screenId,
                                          int channel) {
         var screen = isPerScreen(channel) ? fmt("_%s", screenTag(screenId)) : "";
-        return pathJoin(RUN_PATH, fmt("%s%s%s_%s.sock",
+        return pathJoin(runPath(), fmt("%s%s%s_%s.sock",
             SOCKET_PREFIX, sanitize(vmId), screen, CHANNEL_TAGS[channel]));
     }
 

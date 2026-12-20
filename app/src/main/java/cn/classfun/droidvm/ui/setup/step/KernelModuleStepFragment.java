@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.data.SocIdentity;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleListController;
 import cn.classfun.droidvm.ui.main.settings.KernelModuleMatch;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
@@ -58,6 +59,10 @@ public final class KernelModuleStepFragment extends BaseStepFragment {
     }
 
     private void onEvent(@NonNull String type) {
+        if (ExecutionMode.isAdbMode()) {
+            applicable = false;
+            return;
+        }
         var ctx = activity.getApplicationContext();
         if (type.equals("rootCheckDone")) {
             runOnPool(() -> applicable = KernelModuleMatch.anyApplicable(ctx));
@@ -82,7 +87,7 @@ public final class KernelModuleStepFragment extends BaseStepFragment {
 
     @Override
     public boolean isHiddenStep() {
-        return !applicable;
+        return ExecutionMode.isAdbMode() || !applicable;
     }
 
     @Nullable

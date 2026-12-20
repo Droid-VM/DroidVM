@@ -50,6 +50,7 @@ import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.utils.CpuUtils;
 import cn.classfun.droidvm.lib.utils.RunUtils;
 import cn.classfun.droidvm.lib.ui.termux.SimpleTerminalSessionClient;
+import cn.classfun.droidvm.lib.ui.termux.TerminalSessionHelper;
 import cn.classfun.droidvm.lib.ui.termux.TerminalPanelView;
 import cn.classfun.droidvm.ui.disk.create.DiskCompress;
 import cn.classfun.droidvm.ui.disk.action.DiskDependencyUpdater;
@@ -78,6 +79,7 @@ public final class DiskOperationActivity extends AppCompatActivity {
     private MaterialButton btnCancel;
     private MaterialToolbar toolbar;
     private TerminalSession session;
+    private TerminalSessionHelper.SessionHandle sessionHandle;
     private boolean finished = false;
     private boolean postProcessing = false;
     private boolean autoFinish = false;
@@ -594,22 +596,17 @@ public final class DiskOperationActivity extends AppCompatActivity {
     }
 
     private void startTerminalSession(String cmd) {
-        var shell = findExecute("su", "/system/bin/su");
-        var cwd = getFilesDir().getAbsolutePath();
-        var args = new String[]{"su", "-c", cmd};
-        var env = new String[]{
-            "TERM=xterm-256color",
-            "PATH=/system/bin",
-            fmt("HOME=%s", cwd),
-        };
-        session = new TerminalSession(shell, cwd, args, env, null, sessionClient);
+        sessionHandle = TerminalSessionHelper.createSession(this, cmd, false, sessionClient);
+        session = sessionHandle.session;
         terminalPanel.attachSession(session);
     }
 
     private void onProcessFinished() {
         if (finished) return;
         finished = true;
-        int exitCode = session == null ? -1 : session.getExitStatus();
+        int exitCode = sessionHandle != null
+            ? sessionHandle.resolveExitCode()
+            : (session == null ? -1 : session.getExitStatus());
         // Overlay-tree success includes its persisted relationship follow-up. Keep the progress
         // UI up until that finishes; never report success while VMStore/DiskStore is still stale.
         if (exitCode == 0 && diskConfig != null && "commit".equals(taskAction)) {

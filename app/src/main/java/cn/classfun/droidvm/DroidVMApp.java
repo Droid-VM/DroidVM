@@ -10,6 +10,7 @@ import com.google.android.material.color.DynamicColors;
 
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.VMEventHandler;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
 import cn.classfun.droidvm.lib.store.base.DataStore;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.store.network.NetworkStore;
@@ -26,6 +27,7 @@ public final class DroidVMApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        ExecutionMode.initialize(this);
         cn.classfun.droidvm.lib.daemon.HugePageOperationClient.initialize(this);
         cn.classfun.droidvm.lib.daemon.HostPreferencesClient.initialize(this);
         cn.classfun.droidvm.lib.daemon.UsbAcmClient.initialize(this);
@@ -40,10 +42,12 @@ public final class DroidVMApp extends Application {
             initializeStore(new VMStore());
             initializeStore(new DiskStore());
             initializeStore(new NetworkStore());
-            try {
-                KernelModuleManager.applyAutostart(this);
-            } catch (Exception e) {
-                Log.w(TAG, "kernel module autostart failed", e);
+            if (!ExecutionMode.isAdbMode()) {
+                try {
+                    KernelModuleManager.applyAutostart(this);
+                } catch (Exception e) {
+                    Log.w(TAG, "kernel module autostart failed", e);
+                }
             }
         });
     }

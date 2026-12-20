@@ -33,6 +33,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import cn.classfun.droidvm.lib.archive.TarReader;
 import cn.classfun.droidvm.lib.crypt.HashFile;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 
 public final class AssetUtils {
     private static final String TAG = "AssetsUtils";
@@ -226,6 +228,25 @@ public final class AssetUtils {
         // The third-party daemons and lbx now arrive via the prebuilt tar.xz
         // (extracted to DATA/bin/<name>), and 7za has been removed entirely.
         synchronized (EXTRACT_LOCK) {
+            if (ExecutionMode.isAdbMode()) {
+                var service = ShizukuManager.ensureService();
+                if (service == null) {
+                    Log.w(TAG, "Shizuku service unavailable; skipping ADB binary extraction");
+                    return;
+                }
+                try {
+                    var err = service.extractBinariesFromApk(
+                        context.getApplicationContext().getPackageCodePath(),
+                        ADB_DATA_DIR,
+                        SUPPORTED_ABIS[0],
+                        BINARIES_BUILT
+                    );
+                    if (err != null) Log.e(TAG, fmt("ADB extractBinaries failed: %s", err));
+                } catch (Throwable t) {
+                    Log.e(TAG, "ADB extractBinaries exception", t);
+                }
+                return;
+            }
             extractAsset(context, "bin", BINARIES_BUILT, false);
         }
     }
@@ -238,6 +259,23 @@ public final class AssetUtils {
 
     @SuppressLint("SetWorldReadable")
     public static void extractLibraries(@NonNull Context context) {
+        if (ExecutionMode.isAdbMode()) {
+            var service = ShizukuManager.ensureService();
+            if (service == null) {
+                Log.w(TAG, "Shizuku service unavailable; skipping ADB library extraction");
+                return;
+            }
+            try {
+                var err = service.extractLibrariesFromDir(
+                    context.getApplicationInfo().nativeLibraryDir,
+                    ADB_DATA_DIR
+                );
+                if (err != null) Log.e(TAG, fmt("ADB extractLibraries failed: %s", err));
+            } catch (Throwable t) {
+                Log.e(TAG, "ADB extractLibraries exception", t);
+            }
+            return;
+        }
         var srcDir = new File(context.getApplicationInfo().nativeLibraryDir);
         var srcFiles = srcDir.listFiles((dir, name) -> name.endsWith(".so"));
         if (srcFiles == null || srcFiles.length == 0) {
@@ -265,6 +303,20 @@ public final class AssetUtils {
     }
 
     public static boolean needsExtractPrebuilt(@NonNull Context context) {
+        if (ExecutionMode.isAdbMode()) {
+            var service = ShizukuManager.ensureService();
+            if (service == null) return true;
+            try {
+                return service.needsExtractPrebuiltFromApk(
+                    context.getApplicationContext().getPackageCodePath(),
+                    ADB_DATA_DIR,
+                    SUPPORTED_ABIS
+                );
+            } catch (Throwable t) {
+                Log.w(TAG, "ADB needsExtractPrebuilt failed", t);
+                return true;
+            }
+        }
         var localHashFile = new File(context.getDataDir(), "hash.json");
         if (!localHashFile.exists()) return true;
         try {
@@ -346,6 +398,25 @@ public final class AssetUtils {
     private static void extractPrebuiltLocked(
         @NonNull Context context
     ) throws IOException, JSONException {
+        if (ExecutionMode.isAdbMode()) {
+            var service = ShizukuManager.ensureService();
+            if (service == null) {
+                throw new IOException("Shizuku service is not connected");
+            }
+            try {
+                var err = service.extractPrebuiltFromApk(
+                    context.getApplicationContext().getPackageCodePath(),
+                    ADB_DATA_DIR,
+                    SUPPORTED_ABIS
+                );
+                if (err != null) throw new IOException(err);
+                return;
+            } catch (IOException e) {
+                throw e;
+            } catch (Throwable t) {
+                throw new IOException(fmt("ADB prebuilt extraction failed: %s", t.getMessage()), t);
+            }
+        }
         if (!needsExtractPrebuilt(context)) {
             Log.d(TAG, "Prebuilt archive is up to date, skipping extraction");
             return;
@@ -417,11 +488,11 @@ public final class AssetUtils {
 
     @NonNull
     public static String getAssetBinaryPath(@NonNull String name) {
-        return pathJoin(DATA_DIR, "bin", name);
+        return pathJoin(getDataDir(), "bin", name);
     }
 
     @NonNull
     public static String getPrebuiltBinaryPath(@NonNull String name) {
-        return pathJoin(DATA_DIR, "usr", "bin", name);
+        return pathJoin(getDataDir(), "usr", "bin", name);
     }
 }

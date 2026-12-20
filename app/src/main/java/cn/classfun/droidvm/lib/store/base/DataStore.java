@@ -6,6 +6,7 @@ package cn.classfun.droidvm.lib.store.base;
 import static cn.classfun.droidvm.lib.utils.FileUtils.loadJSONFile;
 import static cn.classfun.droidvm.lib.utils.FileUtils.saveJSONFile;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
+import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 
 import android.content.Context;
 import android.util.Log;
@@ -18,6 +19,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +28,8 @@ import java.util.UUID;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiConsumer;
 
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.utils.JsonUtils;
 
 public abstract class DataStore<T extends DataConfig> implements JSONSerialize {
@@ -80,7 +84,48 @@ public abstract class DataStore<T extends DataConfig> implements JSONSerialize {
         }
     }
 
+    @Nullable
+    private JSONObject readAdbStoreJson() {
+        var path = pathJoin(ExecutionMode.filesDirFor(ExecutionMode.ADB), getFileName());
+        try {
+            var service = ShizukuManager.ensureService();
+            if (service == null) {
+                Log.w(TAG, fmt("Shizuku service unavailable when reading %s", path));
+                return null;
+            }
+            var raw = service.readFile(path);
+            if (raw == null) {
+                Log.w(TAG, fmt("Data config file does not exist: %s", path));
+                return null;
+            }
+            return new JSONObject(new String(raw, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            Log.e(TAG, fmt("Failed to load data config from %s", path), e);
+            return null;
+        }
+    }
+
+    private boolean writeAdbStoreJson(@NonNull JSONObject data) {
+        var path = pathJoin(ExecutionMode.filesDirFor(ExecutionMode.ADB), getFileName());
+        try {
+            var service = ShizukuManager.ensureService();
+            if (service == null) {
+                Log.e(TAG, fmt("Shizuku service unavailable when writing %s", path));
+                return false;
+            }
+            var raw = data.toString(2).getBytes(StandardCharsets.UTF_8);
+            return service.writeFile(path, raw, 0600);
+        } catch (Exception e) {
+            Log.e(TAG, fmt("Failed to save store to %s", path), e);
+            return false;
+        }
+    }
+
     public final boolean load(@NonNull DataStore<T> store, @NonNull Context context) {
+        if (ExecutionMode.isAdbMode()) {
+            var obj = readAdbStoreJson();
+            return obj != null && load(store, obj);
+        }
         return load(store, getStoreFile(context));
     }
 
@@ -115,6 +160,15 @@ public abstract class DataStore<T extends DataConfig> implements JSONSerialize {
 
     @SuppressWarnings("UnusedReturnValue")
     public final boolean load(@NonNull Context context) {
+        if (ExecutionMode.isAdbMode()) {
+            ioLock.lock();
+            try {
+                var obj = readAdbStoreJson();
+                return obj != null && load(obj);
+            } finally {
+                ioLock.unlock();
+            }
+        }
         return load(getStoreFile(context));
     }
 
@@ -162,6 +216,15 @@ public abstract class DataStore<T extends DataConfig> implements JSONSerialize {
 
     @SuppressWarnings("UnusedReturnValue")
     public final boolean save(@NonNull Context context) {
+        if (ExecutionMode.isAdbMode()) {
+            ioLock.lock();
+            try {
+                var data = dump();
+                return data != null && writeAdbStoreJson(data);
+            } finally {
+                ioLock.unlock();
+            }
+        }
         return save(getStoreFile(context));
     }
 

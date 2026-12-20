@@ -4,8 +4,9 @@
 package cn.classfun.droidvm.lib.store.vm;
 
 import static cn.classfun.droidvm.lib.Constants.PATH_EDK2_FIRMWARE;
-import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_INITRD;
-import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_KERNEL;
+import static cn.classfun.droidvm.lib.Constants.getBuiltinInitrdPath;
+import static cn.classfun.droidvm.lib.Constants.getBuiltinKernelPath;
+import static cn.classfun.droidvm.lib.Constants.getEdk2FirmwarePath;
 
 import android.content.Context;
 
@@ -39,7 +40,9 @@ public class VMConfig extends DataConfig {
 
     public VMConfig(@NonNull JSONObject obj) throws JSONException {
         item.set(obj);
-        if (!obj.has("use_uefi") && obj.optString("kernel", "").equals(PATH_EDK2_FIRMWARE)) {
+        var legacyKernel = obj.optString("kernel", "");
+        if (!obj.has("use_uefi")
+            && (legacyKernel.equals(PATH_EDK2_FIRMWARE) || legacyKernel.equals(getEdk2FirmwarePath()))) {
             item.set("use_uefi", true);
             item.remove("kernel");
         }
@@ -84,8 +87,8 @@ public class VMConfig extends DataConfig {
         item.set("hypervisor", hypervisor);
         item.set("protected_vm", ProtectedVM.defaultFor(VMBackend.DEFAULT, hypervisor));
         var boot = BootConfig.of(config);
-        boot.setKernel(PATH_BUILTIN_KERNEL);
-        boot.setInitrd(PATH_BUILTIN_INITRD);
+        boot.setKernel(getBuiltinKernelPath());
+        boot.setInitrd(getBuiltinInitrdPath());
         return config;
     }
 

@@ -19,6 +19,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.utils.AssetUtils;
 import cn.classfun.droidvm.lib.api.Privacy;
 import cn.classfun.droidvm.ui.main.MainActivity;
@@ -33,9 +35,17 @@ public final class SplashActivity extends AppCompatActivity {
     public static final String PREFS_NAME = "setup_prefs";
     public static final String KEY_SETUP_COMPLETE = "setup_complete";
     private static final long SPLASH_DELAY_MS = 500;
+    private static final long SHIZUKU_BINDER_WAIT_MS = 1500;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private void processExtract() {
+        if (ExecutionMode.isAdbMode()) {
+            ShizukuManager.waitForBinder(SHIZUKU_BINDER_WAIT_MS);
+            if (!ShizukuManager.isGranted()) {
+                Log.i(TAG, "ADB mode active but Shizuku permission not yet ready; deferring extract");
+                return;
+            }
+        }
         extractBinaries(this);
         extractLibraries(this);
     }
@@ -69,7 +79,8 @@ public final class SplashActivity extends AppCompatActivity {
             Log.i(TAG, "Privacy policy needs to be agreed, launching privacy step");
             steps.add(PrivacyStepFragment.class);
         }
-        if (AssetUtils.needsExtractPrebuilt(this)) {
+        boolean adbReady = !ExecutionMode.isAdbMode() || ShizukuManager.isGranted();
+        if (adbReady && AssetUtils.needsExtractPrebuilt(this)) {
             Log.i(TAG, "Prebuilt needs re-extraction, launching extract step");
             steps.add(ExtractStepFragment.class);
         }

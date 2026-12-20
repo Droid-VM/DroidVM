@@ -4,8 +4,9 @@
 package cn.classfun.droidvm.ui.logs;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static cn.classfun.droidvm.lib.daemon.DaemonHelper.LOG_PATH;
+import static cn.classfun.droidvm.lib.daemon.DaemonHelper.getLogPath;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
+import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 
 import android.content.res.Configuration;
 import android.net.Uri;
@@ -38,6 +39,9 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.IShizukuShellService;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.utils.ShareUtils;
 
 public final class LogsActivity extends AppCompatActivity {
@@ -93,9 +97,33 @@ public final class LogsActivity extends AppCompatActivity {
                 }
             }
         });
-        if (new File(LOG_PATH).exists())
+        if (ExecutionMode.isAdbMode()) {
+            runOnPool(() -> {
+                var logPath = getLogPath();
+                var service = ShizukuManager.ensureService();
+                boolean exists = false;
+                if (service != null) {
+                    try {
+                        exists = service.fileExists(logPath);
+                    } catch (Throwable ignored) {
+                    }
+                }
+                final boolean found = exists;
+                uiHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (found) startLogcat();
+                    else showLogNotFoundDialog();
+                });
+            });
+        } else if (new File(getLogPath()).exists()) {
             startLogcat();
-        else new MaterialAlertDialogBuilder(this)
+        } else {
+            showLogNotFoundDialog();
+        }
+    }
+
+    private void showLogNotFoundDialog() {
+        new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.logs_not_found_title)
             .setMessage(R.string.logs_not_found_message)
             .setPositiveButton(android.R.string.ok, null)
@@ -175,21 +203,71 @@ public final class LogsActivity extends AppCompatActivity {
             pendingLines.clear();
         }
         updated.set(false);
-        try {
-            logFile = new RandomAccessFile(LOG_PATH, "r");
-            logFile.seek(0);
-        } catch (Exception e) {
-            var lines = new ArrayList<String>();
-            lines.add(e.toString());
-            adapter.appendLines(lines, MAX_LOG_LINES);
-            return;
+        if (!ExecutionMode.isAdbMode()) {
+            try {
+                logFile = new RandomAccessFile(getLogPath(), "r");
+                logFile.seek(0);
+            } catch (Exception e) {
+                var lines = new ArrayList<String>();
+                lines.add(e.toString());
+                adapter.appendLines(lines, MAX_LOG_LINES);
+                return;
+            }
         }
         running = true;
         lineBuf.reset();
-        readerThread = new Thread(this::logcatThread, "LogReader");
+        readerThread = new Thread(
+            ExecutionMode.isAdbMode() ? this::adbLogcatThread : this::logcatThread,
+            "LogReader"
+        );
         readerThread.setDaemon(true);
         readerThread.start();
         uiHandler.postDelayed(flushRunnable, FLUSH_INTERVAL_MS);
+    }
+
+    private void consumeLogBytes(@NonNull byte[] buf, int count) {
+        for (int i = 0; i < count; i++) {
+            byte b = buf[i];
+            if (b == '\n') {
+                var line = lineBuf.toString(UTF_8);
+                lineBuf.reset();
+                synchronized (pendingLines) {
+                    pendingLines.add(line);
+                    updated.set(true);
+                }
+            } else if (b != '\r') {
+                lineBuf.write(b);
+            }
+        }
+    }
+
+    private void adbLogcatThread() {
+        var logPath = getLogPath();
+        long pos = 0;
+        try {
+            while (running) {
+                IShizukuShellService service = ShizukuManager.ensureService();
+                if (service != null) {
+                    long len = service.fileLength(logPath);
+                    if (len < pos) pos = 0;
+                    if (len > pos) {
+                        byte[] chunk = service.readFileRange(logPath, pos, 8192);
+                        if (chunk != null && chunk.length > 0) {
+                            pos += chunk.length;
+                            consumeLogBytes(chunk, chunk.length);
+                            continue;
+                        }
+                    }
+                }
+                while (running && suspend.get()) {
+                    //noinspection BusyWait
+                    Thread.sleep(FLUSH_INTERVAL_MS);
+                }
+                //noinspection BusyWait
+                Thread.sleep(FLUSH_INTERVAL_MS);
+            }
+        } catch (Throwable ignored) {
+        }
     }
 
     private void logcatThread() {

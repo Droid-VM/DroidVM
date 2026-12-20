@@ -1957,4 +1957,26 @@
     <string name="native_pointer_grab_hint">تم التقاط المؤشر. اضغط على خفض الصوت للخروج.</string>
     <string name="native_pointer_natural_scroll_on">التمرير الطبيعي للوحة اللمس: مفعّل</string>
     <string name="native_pointer_natural_scroll_off">التمرير الطبيعي للوحة اللمس: متوقف</string>
+    <string name="create_vm_backend_avf">AVF (إطار عمل المحاكاة الافتراضية لنظام أندرويد)</string>
+    <string name="execution_mode_root">وضع الجذر (Root)</string>
+    <string name="execution_mode_adb">وضع ADB (Shizuku)</string>
+    <string name="setup_adb_title">فحص ADB / Shizuku</string>
+    <string name="setup_adb_desc">جارٍ التحقق من خدمة Shizuku وصلاحية shell...</string>
+    <string name="setup_adb_request_permission">تفويض Shizuku</string>
+    <string name="setup_adb_not_running">خدمة Shizuku لا تعمل. يرجى تشغيل Shizuku عبر تصحيح الأخطاء اللاسلكي أو ADB ثم العودة.</string>
+    <string name="adb_shizuku_offline_title">خدمة Shizuku لا تعمل</string>
+    <string name="adb_shizuku_retry">إعادة المحاولة</string>
+    <string name="adb_shizuku_open_app">فتح Shizuku</string>
+    <string name="adb_shizuku_switch_root">التبديل إلى وضع الروت</string>
+    <string name="setup_adb_need_permission">خدمة Shizuku قيد التشغيل. اضغط على تفويض Shizuku لمنح صلاحية shell.</string>
+    <string name="setup_adb_permission_denied">تم رفض صلاحية Shizuku.</string>
+    <string name="setup_adb_success">تم منح صلاحية Shizuku shell (وضع ADB جاهز).</string>
+    <string name="setup_adb_bind_fail">فشل الارتباط بخدمة Shizuku shell.</string>
+    <string name="settings_execution_mode_title">وضع التشغيل</string>
+    <string name="settings_execution_mode_switching">جارٍ تبديل وضع التشغيل...</string>
+    <string name="settings_execution_mode_switch_title">تبديل وضع التشغيل</string>
+    <string name="settings_execution_mode_switch_message">التبديل إلى %1$s؟ سيتم إيقاف الخدمة الخلفية الحالية ونسخ ملفات الإعدادات تلقائياً وإعادة التشغيل بالوضع الجديد.</string>
+    <string name="settings_execution_mode_switched">تم التبديل إلى %1$s (تم نسخ %2$d ملفات إعدادات).</string>
+    <string name="settings_execution_mode_switch_daemon_fail">تم التبديل إلى %1$s، لكن فشل بدء الخدمة الخلفية.</string>
+    <string name="settings_execution_mode_switch_failed">فشل تبديل وضع التشغيل: %1$s</string>
 </resources>

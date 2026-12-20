@@ -13,9 +13,11 @@ import androidx.annotation.Nullable;
 import java.util.Arrays;
 import java.util.List;
 
+import cn.classfun.droidvm.lib.run.ExecutionMode;
 import cn.classfun.droidvm.lib.run.RunContext;
 import cn.classfun.droidvm.lib.run.RunResult;
 import cn.classfun.droidvm.lib.run.root.RootRunContext;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuRunContext;
 import cn.classfun.droidvm.lib.run.system.SystemRunContext;
 
 public final class RunUtils {
@@ -24,8 +26,9 @@ public final class RunUtils {
 
     @NonNull
     private static RunContext getContext() {
-        return (Os.getuid() == 0) ?
-            SystemRunContext.getContext() :
+        if (Os.getuid() == 0) return SystemRunContext.getContext();
+        return ExecutionMode.isAdbMode() ?
+            ShizukuRunContext.getContext() :
             RootRunContext.getContext();
     }
 

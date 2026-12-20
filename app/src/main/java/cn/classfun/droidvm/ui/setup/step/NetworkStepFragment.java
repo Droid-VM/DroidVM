@@ -5,6 +5,7 @@ package cn.classfun.droidvm.ui.setup.step;
 
 import static android.widget.Toast.LENGTH_LONG;
 import static android.widget.Toast.LENGTH_SHORT;
+import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 
 import android.os.Bundle;
@@ -28,6 +29,8 @@ import java.nio.file.LinkOption;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.NetworkConfigClient;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.lib.store.base.NetworkConfigOwnership;
 import cn.classfun.droidvm.lib.network.IPv4Network;
 import cn.classfun.droidvm.lib.network.IPv6Network;
@@ -81,10 +84,28 @@ public final class NetworkStepFragment extends BaseStepFragment {
     @NonNull
     private NetworkStore store() {
         if (!storeLoaded) {
-            store.load(activity.getApplicationContext());
+            if (ExecutionMode.isAdbMode()) {
+                loadAdbNetworkStore(store);
+            } else {
+                store.load(activity.getApplicationContext());
+            }
             storeLoaded = true;
         }
         return store;
+    }
+
+    private static void loadAdbNetworkStore(@NonNull NetworkStore target) {
+        try {
+            var service = ShizukuManager.isGranted() ? ShizukuManager.ensureService() : null;
+            if (service == null) return;
+            var path = pathJoin(ExecutionMode.filesDirFor(ExecutionMode.ADB), "networks.json");
+            var raw = service.readFile(path);
+            if (raw != null && raw.length > 0) {
+                target.load(new org.json.JSONObject(new String(raw, java.nio.charset.StandardCharsets.UTF_8)));
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "Failed to read ADB networks.json", t);
+        }
     }
 
     /**
@@ -117,6 +138,9 @@ public final class NetworkStepFragment extends BaseStepFragment {
             var used6 = new ArrayList<IPv6Network>();
             NetworkPresets.collectStoreNetworks(store(), null, used4, used6);
             cidrPair = NetworkPresets.pickFreeCidrPair(used4, used6);
+        }
+        if (ExecutionMode.isAdbMode()) {
+            rgPreset.check(R.id.rb_net_gvisor);
         }
         rgPreset.setOnCheckedChangeListener((g, id) -> updateInfo());
         updateInfo();
@@ -178,24 +202,48 @@ public final class NetworkStepFragment extends BaseStepFragment {
         runOnPool(() -> {
             NetworkConfigClient.EditSession session = null;
             try {
-                var gate = new File(context.getFilesDir(), NetworkConfigOwnership.FILE_NAME).toPath();
-                boolean owned = !Files.notExists(gate, LinkOption.NOFOLLOW_LINKS) && Files.size(gate) != 0;
-                if (owned) {
-                    var client = new NetworkConfigClient(request -> DaemonConnection.getInstance().request(request));
-                    if (!client.supported()) throw new IOException("Native network service is required");
-                    session = client.create(config.getId().toString());
-                    session.save(config.toJson());
-                } else {
-                    // First install can precede daemon startup. The gate serializes
-                    // fresh read/save with a concurrent native ownership claim.
-                    NetworkConfigOwnership.legacyWrite(context.getFilesDir(), () -> {
+                if (ExecutionMode.isAdbMode()) {
+                    var service = ShizukuManager.ensureService();
+                    if (service == null) throw new IOException("Shizuku service is not connected");
+                    var filesDir = ExecutionMode.filesDirFor(ExecutionMode.ADB);
+                    var gatePath = pathJoin(filesDir, NetworkConfigOwnership.FILE_NAME);
+                    boolean owned = service.fileExists(gatePath) && service.fileLength(gatePath) > 0;
+                    if (owned) {
+                        var client = new NetworkConfigClient(request -> DaemonConnection.getInstance().request(request));
+                        if (!client.supported()) throw new IOException("Native network service is required");
+                        session = client.create(config.getId().toString());
+                        session.save(config.toJson());
+                    } else {
                         var fresh = new NetworkStore();
-                        if (!fresh.load(context)) throw new IOException("Cannot read network configuration");
+                        loadAdbNetworkStore(fresh);
                         if (!fresh.isEmpty()) throw new IOException("Networks changed; reopen setup");
                         fresh.add(config);
-                        if (!fresh.save(context)) throw new IOException("Cannot save preset network");
-                    });
-                    NetworkActions.syncToDaemon(config);
+                        var bytes = fresh.toJson().toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                        if (!service.writeFile(pathJoin(filesDir, "networks.json"), bytes, 0600)) {
+                            throw new IOException("Cannot save preset network");
+                        }
+                        NetworkActions.syncToDaemon(config);
+                    }
+                } else {
+                    var gate = new File(context.getFilesDir(), NetworkConfigOwnership.FILE_NAME).toPath();
+                    boolean owned = !Files.notExists(gate, LinkOption.NOFOLLOW_LINKS) && Files.size(gate) != 0;
+                    if (owned) {
+                        var client = new NetworkConfigClient(request -> DaemonConnection.getInstance().request(request));
+                        if (!client.supported()) throw new IOException("Native network service is required");
+                        session = client.create(config.getId().toString());
+                        session.save(config.toJson());
+                    } else {
+                        // First install can precede daemon startup. The gate serializes
+                        // fresh read/save with a concurrent native ownership claim.
+                        NetworkConfigOwnership.legacyWrite(context.getFilesDir(), () -> {
+                            var fresh = new NetworkStore();
+                            if (!fresh.load(context)) throw new IOException("Cannot read network configuration");
+                            if (!fresh.isEmpty()) throw new IOException("Networks changed; reopen setup");
+                            fresh.add(config);
+                            if (!fresh.save(context)) throw new IOException("Cannot save preset network");
+                        });
+                        NetworkActions.syncToDaemon(config);
+                    }
                 }
                 activity.runOnUiThread(() -> {
                     saving = false;

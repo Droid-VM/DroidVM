@@ -10,7 +10,8 @@ import cn.classfun.droidvm.lib.store.enums.StringEnum;
 
 public enum VMBackend implements StringEnum {
     CROSVM(R.string.create_vm_backend_crosvm),
-    QEMU(R.string.create_vm_backend_qemu);
+    QEMU(R.string.create_vm_backend_qemu),
+    AVF(R.string.create_vm_backend_avf);
 
     public static final VMBackend DEFAULT = CROSVM;
 

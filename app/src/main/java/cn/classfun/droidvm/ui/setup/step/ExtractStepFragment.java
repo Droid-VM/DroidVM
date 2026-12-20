@@ -20,6 +20,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 import cn.classfun.droidvm.ui.setup.SetupActivity;
 import cn.classfun.droidvm.ui.setup.base.BaseCheckStepFragment;
 
@@ -43,8 +45,14 @@ public final class ExtractStepFragment extends BaseCheckStepFragment {
         super.onDestroy();
     }
 
+    private boolean hasPrivilege() {
+        if (optBoolean("isRoot", false) || optBoolean("isAdbMode", false)) return true;
+        if (activity.sharedData.containsKey("isAdbMode")) return false;
+        return ExecutionMode.isAdbMode() && ShizukuManager.isGranted();
+    }
+
     private void onEvent(@NonNull String type) {
-        if (type.equals("rootCheckDone") && optBoolean("isRoot", false))
+        if (type.equals("rootCheckDone") && hasPrivilege())
             runOnPool(() -> extractNeeded = needsExtractPrebuilt(activity));
     }
 
@@ -113,7 +121,7 @@ public final class ExtractStepFragment extends BaseCheckStepFragment {
 
     @Override
     public boolean isHiddenStep() {
-        return extractNeeded && !optBoolean("isRoot", false);
+        return extractNeeded && !hasPrivilege();
     }
 }
 

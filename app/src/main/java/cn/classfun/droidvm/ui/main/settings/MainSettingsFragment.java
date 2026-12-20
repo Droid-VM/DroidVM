@@ -63,6 +63,10 @@ import cn.classfun.droidvm.lib.daemon.DiskDefaultsClient;
 import cn.classfun.droidvm.lib.daemon.UsbAcmClient;
 import cn.classfun.droidvm.lib.daemon.VMEventHandler;
 import cn.classfun.droidvm.lib.data.Language;
+import cn.classfun.droidvm.lib.run.ExecutionMode;
+import cn.classfun.droidvm.lib.run.ModeMigrationHelper;
+import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
+import cn.classfun.droidvm.lib.utils.AssetUtils;
 import cn.classfun.droidvm.lib.store.base.DataConfig;
 import cn.classfun.droidvm.lib.store.base.DataStore;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
@@ -105,6 +109,7 @@ public final class MainSettingsFragment extends MainBaseFragment {
     private String[] languageTags;
     private String[] languageNames;
     private TextRowWidget itemLanguage;
+    private TextRowWidget itemExecutionMode;
     private TextRowWidget itemFeedback;
     private TextRowWidget itemDaemonStatus;
     private TextRowWidget itemDaemonStart;
@@ -144,6 +149,21 @@ public final class MainSettingsFragment extends MainBaseFragment {
     // Survives Fragment recreation while a worker still commits configuration.
     private static final java.util.concurrent.atomic.AtomicBoolean importingConfig =
         new java.util.concurrent.atomic.AtomicBoolean();
+    private volatile boolean switchingExecutionMode = false;
+    private boolean shizukuListenerRegistered = false;
+    private final rikka.shizuku.Shizuku.OnRequestPermissionResultListener shizukuSwitchListener =
+        (requestCode, grantResult) -> {
+            if (requestCode != ShizukuManager.REQUEST_CODE_PERMISSION_SETTINGS) return;
+            if (!isAdded()) return;
+            mainHandler.post(() -> {
+                if (!isAdded()) return;
+                if (grantResult == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    performModeSwitch(ExecutionMode.ADB);
+                } else {
+                    Toast.makeText(requireContext(), R.string.setup_adb_permission_denied, LENGTH_LONG).show();
+                }
+            });
+        };
 
     @Override
     protected int getLayoutResId() {
@@ -181,6 +201,12 @@ public final class MainSettingsFragment extends MainBaseFragment {
         daemon = new DaemonHelper(ui);
         daemon.setOnRefreshDaemonStatus(this::onRefreshDaemonStatus);
         itemLanguage = view.findViewById(R.id.item_language);
+        itemExecutionMode = view.findViewById(R.id.item_execution_mode);
+        try {
+            rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuSwitchListener);
+            shizukuListenerRegistered = true;
+        } catch (Throwable ignored) {
+        }
         view.findViewById(R.id.item_webui).setOnClickListener(v -> startActivity(
             new Intent(requireContext(), cn.classfun.droidvm.ui.webui.WebUiActivity.class)));
         itemFeedback = view.findViewById(R.id.item_feedback);
@@ -222,6 +248,8 @@ public final class MainSettingsFragment extends MainBaseFragment {
     private void initSettings() {
         loadLanguages();
         bindOnClick(itemLanguage, this::showLanguageDialog);
+        bindOnClick(itemExecutionMode, this::showExecutionModeDialog);
+        refreshExecutionModeSummary();
         bindOnClick(itemFeedback, this::openFeedback);
         bindOnClick(itemLicense, this::showLicenseDialog);
         bindOnClick(itemDaemonStatus, daemon::asyncRefreshDaemonStatus);
@@ -283,6 +311,13 @@ public final class MainSettingsFragment extends MainBaseFragment {
 
     @Override
     public void onDestroyView() {
+        if (shizukuListenerRegistered) {
+            try {
+                rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuSwitchListener);
+            } catch (Throwable ignored) {
+            }
+            shizukuListenerRegistered = false;
+        }
         ++hostPreferencesGeneration;
         hostPreferencesBusy = false;
         hostPreferences = null;
@@ -1042,5 +1077,143 @@ public final class MainSettingsFragment extends MainBaseFragment {
         } catch (Exception e) {
             importFailed(ctx, ctx.getString(R.string.settings_import_failed, e.getMessage()), completed);
         }
+    }
+
+    private void refreshExecutionModeSummary() {
+        if (itemExecutionMode == null || !isAdded()) return;
+        var mode = ExecutionMode.get(requireContext());
+        itemExecutionMode.setSubtitle(mode == ExecutionMode.ADB
+            ? R.string.execution_mode_adb
+            : R.string.execution_mode_root);
+    }
+
+    private void showExecutionModeDialog() {
+        if (switchingExecutionMode) {
+            Toast.makeText(requireContext(), R.string.settings_execution_mode_switching, LENGTH_SHORT).show();
+            return;
+        }
+        var current = ExecutionMode.get(requireContext());
+        var labels = new String[]{
+            getString(R.string.execution_mode_root),
+            getString(R.string.execution_mode_adb)
+        };
+        int checked = current == ExecutionMode.ADB ? 1 : 0;
+        new MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_execution_mode_title)
+            .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                var target = which == 1 ? ExecutionMode.ADB : ExecutionMode.ROOT;
+                dialog.dismiss();
+                if (target == current) return;
+                confirmModeSwitch(target);
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void confirmModeSwitch(@NonNull ExecutionMode target) {
+        var modeLabel = getString(target == ExecutionMode.ADB
+            ? R.string.execution_mode_adb
+            : R.string.execution_mode_root);
+        new MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_execution_mode_switch_title)
+            .setMessage(getString(R.string.settings_execution_mode_switch_message, modeLabel))
+            .setPositiveButton(android.R.string.ok, (d, w) -> {
+                if (target == ExecutionMode.ADB) {
+                    if (!ShizukuManager.isAvailable()) {
+                        Toast.makeText(requireContext(), R.string.setup_adb_not_running, LENGTH_LONG).show();
+                        return;
+                    }
+                    if (!ShizukuManager.isGranted()) {
+                        ShizukuManager.requestPermission(ShizukuManager.REQUEST_CODE_PERMISSION_SETTINGS);
+                        return;
+                    }
+                }
+                performModeSwitch(target);
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void performModeSwitch(@NonNull ExecutionMode target) {
+        if (switchingExecutionMode) return;
+        switchingExecutionMode = true;
+        var ctx = requireContext().getApplicationContext();
+        var previous = ExecutionMode.get(ctx);
+        Toast.makeText(ctx, R.string.settings_execution_mode_switching, LENGTH_SHORT).show();
+        runOnPool(() -> {
+            try {
+                if (target == ExecutionMode.ROOT) {
+                    if (!com.topjohnwu.superuser.Shell.getShell().isRoot()) {
+                        mainHandler.post(() -> {
+                            switchingExecutionMode = false;
+                            Toast.makeText(ctx, R.string.setup_root_fail, LENGTH_LONG).show();
+                        });
+                        return;
+                    }
+                } else {
+                    if (ShizukuManager.ensureService() == null) {
+                        mainHandler.post(() -> {
+                            switchingExecutionMode = false;
+                            Toast.makeText(ctx, R.string.setup_adb_bind_fail, LENGTH_LONG).show();
+                        });
+                        return;
+                    }
+                }
+
+                // 1. Disconnect IPC and stop daemon under the previous execution mode.
+                DaemonConnection.getInstance().disconnect();
+                daemon.stopDaemon();
+
+                // 2. Copy configuration JSON files automatically to the target mode's files/ dir.
+                var migration = ModeMigrationHelper.copyConfigFiles(ctx, previous, target);
+
+                // 3. Switch execution mode preference.
+                ExecutionMode.set(ctx, target);
+
+                // 4. Ensure binaries, libraries, and prebuilt tools are extracted in target data_dir.
+                AssetUtils.extractBinaries(ctx);
+                AssetUtils.extractLibraries(ctx);
+                if (AssetUtils.needsExtractPrebuilt(ctx)) {
+                    AssetUtils.extractPrebuilt(ctx);
+                }
+
+                // 5. Start daemon under the new execution mode and reconnect IPC.
+                boolean started = daemon.startDaemon(true);
+                DaemonConnection.getInstance().connect();
+                mainHandler.post(() -> {
+                    switchingExecutionMode = false;
+                    refreshExecutionModeSummary();
+                    daemon.asyncRefreshDaemonStatus();
+                    refreshHostPreferences();
+                    refreshUsbAcmPreferences(false);
+                    workDiskDefaults(null, null);
+                    var label = ctx.getString(target == ExecutionMode.ADB
+                        ? R.string.execution_mode_adb
+                        : R.string.execution_mode_root);
+                    if (started) {
+                        Toast.makeText(ctx, ctx.getString(
+                            R.string.settings_execution_mode_switched,
+                            label,
+                            migration.copiedCount
+                        ), LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(ctx, ctx.getString(
+                            R.string.settings_execution_mode_switch_daemon_fail,
+                            label
+                        ), LENGTH_LONG).show();
+                    }
+                });
+            } catch (Throwable t) {
+                ExecutionMode.set(ctx, previous);
+                mainHandler.post(() -> {
+                    switchingExecutionMode = false;
+                    refreshExecutionModeSummary();
+                    Toast.makeText(ctx, ctx.getString(
+                        R.string.settings_execution_mode_switch_failed,
+                        t.getMessage() != null ? t.getMessage() : t.toString()
+                    ), LENGTH_LONG).show();
+                });
+            }
+        });
     }
 }

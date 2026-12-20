@@ -54,6 +54,7 @@ import java.util.function.Consumer;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.ui.termux.SimpleTerminalSessionClient;
+import cn.classfun.droidvm.lib.ui.termux.TerminalSessionHelper;
 import cn.classfun.droidvm.lib.ui.termux.TerminalPanelView;
 import cn.classfun.droidvm.lib.utils.ShareUtils;
 
@@ -151,17 +152,9 @@ public final class VMConsoleActivity extends AppCompatActivity {
 
     private void startSession() {
         stopSession();
-        var shell = findExecute("su", "/system/bin/su");
-        var cwd = getFilesDir().getAbsolutePath();
-        var args = new String[]{"su", "-c", buildCommand()};
-        var env = new String[]{
-            "TERM=xterm-256color",
-            "PATH=/system/bin",
-            fmt("HOME=%s", cwd),
-        };
-        var session = new TerminalSession(shell, cwd, args, env, null, sessionClient);
-        terminalSession = session;
-        terminalPanel.attachSession(session);
+        var handle = TerminalSessionHelper.createSession(this, buildCommand(), !logsMode, sessionClient);
+        terminalSession = handle.session;
+        terminalPanel.attachSession(handle.session);
     }
 
     private void stopSession() {

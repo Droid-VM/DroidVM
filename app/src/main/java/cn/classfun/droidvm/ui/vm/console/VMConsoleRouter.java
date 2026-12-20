@@ -16,8 +16,10 @@ import java.util.UUID;
 
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.store.base.DataItem;
+import cn.classfun.droidvm.lib.store.enums.Enums;
 import cn.classfun.droidvm.lib.store.vm.DisplayExporter;
 import cn.classfun.droidvm.lib.store.vm.MotionSensors;
+import cn.classfun.droidvm.lib.store.vm.VMBackend;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
 import cn.classfun.droidvm.lib.store.vm.VMScreenConfig;
 import cn.classfun.droidvm.ui.vm.display.nativedisplay.display.VMNativeDisplayActivity;
@@ -46,6 +48,10 @@ public final class VMConsoleRouter {
      */
     public static void openDefault(@NonNull Context ctx, @NonNull UUID vmId,
                                    @NonNull VMConfig config, boolean running) {
+        if (Enums.optEnum(config.item, "backend", VMBackend.DEFAULT) == VMBackend.AVF) {
+            openConsole(ctx, vmId, config, "uart", !running);
+            return;
+        }
         var bound = VMScreenConfig.boundOf(config.item);
         if (!bound.isEmpty()) {
             var screen = bound.get(0);

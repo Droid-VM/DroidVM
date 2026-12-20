@@ -14,9 +14,8 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-import cn.classfun.droidvm.lib.run.RunContext;
 import cn.classfun.droidvm.lib.run.RunResult;
-import cn.classfun.droidvm.lib.run.root.RootRunContext;
+import cn.classfun.droidvm.lib.utils.RunUtils;
 
 /**
  * Suppresses OEM full-screen touch gestures while a VM display is in the foreground, so
@@ -61,15 +60,14 @@ public final class SystemGestureGuard {
     /** Turns the OEM gestures off; call when the VM display becomes foreground. */
     public static void enterDisplay() {
         executor.execute(() -> {
-            RunContext shell = RootRunContext.getContext();
             synchronized (suppressed) {
                 // A re-enter without exit (activity recreation) must not re-read "0" as the
                 // value to restore, so the restore list only grows from a clean slate.
                 if (!suppressed.isEmpty()) return;
                 for (String key : KEYS) {
-                    RunResult get = shell.runQuiet(fmt("settings get system %s", key));
+                    RunResult get = RunUtils.runQuiet(fmt("settings get system %s", key));
                     if (!get.isSuccess() || !"1".equals(get.getOutString())) continue;
-                    if (shell.runQuiet(fmt("settings put system %s 0", key)).isSuccess()) {
+                    if (RunUtils.runQuiet(fmt("settings put system %s 0", key)).isSuccess()) {
                         suppressed.add(key);
                         Log.i(TAG, fmt("suppressed host gesture: %s", key));
                     }
@@ -81,10 +79,9 @@ public final class SystemGestureGuard {
     /** Restores whatever {@link #enterDisplay} turned off; call when the display leaves. */
     public static void exitDisplay() {
         executor.execute(() -> {
-            RunContext shell = RootRunContext.getContext();
             synchronized (suppressed) {
                 for (String key : suppressed) {
-                    shell.runQuiet(fmt("settings put system %s 1", key));
+                    RunUtils.runQuiet(fmt("settings put system %s 1", key));
                     Log.i(TAG, fmt("restored host gesture: %s", key));
                 }
                 suppressed.clear();

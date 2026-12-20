@@ -158,6 +158,7 @@ void ConsoleCommand::console_attach(
     auto ipc = IPCClient::get();
     auto vm_id = resolve_vm_id(vm);
     bool tty = isatty(STDIN_FILENO);
+    bool read_stdin = tty || is_raw;
     bool readable, writable;
     const std::string &filter_vm = vm_id;
     {
@@ -205,8 +206,10 @@ void ConsoleCommand::console_attach(
     }
     running = true;
     signal(SIGHUP, exit);
-    usleep(200000);
-    clear_read_buffer(STDIN_FILENO);
+    if (tty) {
+        usleep(200000);
+        clear_read_buffer(STDIN_FILENO);
+    }
     while (running) {
         iter_events(ipc, filter_vm, stream);
         pollfd fds[2];
@@ -214,7 +217,7 @@ void ConsoleCommand::console_attach(
         fds[nfds].fd = event_fd;
         fds[nfds].events = POLLIN;
         nfds++;
-        if (tty) {
+        if (read_stdin) {
             fds[nfds].fd = STDIN_FILENO;
             fds[nfds].events = POLLIN;
             nfds++;
@@ -237,9 +240,15 @@ void ConsoleCommand::console_attach(
             fprintf(stderr, "\n[droidvm] Daemon disconnected.\n");
             break;
         }
-        if (tty && nfds > 1 && (fds[1].revents & POLLIN)) {
+        if (read_stdin && nfds > 1 && (fds[1].revents & (POLLIN | POLLHUP | POLLERR))) {
             char buf[256];
             ssize_t n = read(STDIN_FILENO, buf, sizeof(buf));
+            if (n <= 0) {
+                if (!tty) {
+                    running = false;
+                }
+                continue;
+            }
             if (n > 0) {
                 if (!is_raw && n == 1 && buf[0] == 0x1D) {
                     fprintf(stderr, "\n[droidvm] Detached.\n");

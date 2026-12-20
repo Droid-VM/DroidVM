@@ -32,6 +32,14 @@
                     android:text="@string/settings_language_title" />
 
                 <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                    android:id="@+id/item_execution_mode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:icon="@drawable/ic_cellphone_cog"
+                    android:subtitle="@string/execution_mode_root"
+                    android:text="@string/settings_execution_mode_title" />
+
+                <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
                     android:id="@+id/item_webui" android:layout_width="match_parent"
                     android:layout_height="wrap_content" android:icon="@drawable/ic_language"
                     android:text="@string/webui_title" android:subtitle="@string/webui_summary" />

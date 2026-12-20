@@ -52,6 +52,7 @@ import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.ForegroundCallback;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.ui.termux.SimpleTerminalSessionClient;
+import cn.classfun.droidvm.lib.ui.termux.TerminalSessionHelper;
 import cn.classfun.droidvm.lib.ui.termux.TerminalPanelView;
 import cn.classfun.droidvm.ui.agent.autogrow.AutoGrowAction;
 import cn.classfun.droidvm.ui.agent.base.AgentPayloadChunks;
@@ -211,22 +212,15 @@ public final class AgentOperationActivity extends AppCompatActivity
     private void startConsoleSession(@NonNull String stream) {
         stopConsoleSession();
         if (vmId == null || vmId.isEmpty() || closing || vmExited) return;
-        var shell = findExecute("su", "/system/bin/su");
-        var cwd = getFilesDir().getAbsolutePath();
         var command = fmt(
             "exec %s console --raw %s %s",
             escapedString(getAssetBinaryPath("droidvm")),
             escapedString(vmId),
             escapedString(stream)
         );
-        var args = new String[]{"su", "-c", command};
-        var env = new String[]{
-            "TERM=xterm-256color",
-            "PATH=/system/bin",
-            fmt("HOME=%s", cwd),
-        };
-        terminalSession = new TerminalSession(shell, cwd, args, env, null, sessionClient);
-        terminalPanel.attachSession(terminalSession);
+        var handle = TerminalSessionHelper.createSession(this, command, true, sessionClient);
+        terminalSession = handle.session;
+        terminalPanel.attachSession(handle.session);
     }
 
     /** Waits for the explicitly configured console without blocking control or auto-finish. */

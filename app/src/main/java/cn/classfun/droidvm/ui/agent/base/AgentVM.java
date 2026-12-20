@@ -3,8 +3,8 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.ui.agent.base;
 
-import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_INITRD;
-import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_KERNEL;
+import static cn.classfun.droidvm.lib.Constants.getBuiltinInitrdPath;
+import static cn.classfun.droidvm.lib.Constants.getBuiltinKernelPath;
 import static cn.classfun.droidvm.lib.utils.StringUtils.fmt;
 
 import androidx.annotation.NonNull;
@@ -215,8 +215,8 @@ public final class AgentVM implements JSONSerialize {
         var boot = BootConfig.of(vm);
         boot.setProtocol(BootConfig.Protocol.LINUX);
         boot.setLinuxSource(BootConfig.LinuxSource.MANUAL);
-        boot.setKernel(PATH_BUILTIN_KERNEL);
-        boot.setInitrd(PATH_BUILTIN_INITRD);
+        boot.setKernel(getBuiltinKernelPath());
+        boot.setInitrd(getBuiltinInitrdPath());
         if (operationConsoleStream == null || operationConsoleDevice == null)
             throw new IllegalStateException("Operation console is not configured");
         var console = operationConsoleDevice.substring("/dev/".length());

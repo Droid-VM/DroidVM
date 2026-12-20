@@ -1953,4 +1953,26 @@
     <string name="native_pointer_grab_hint">Pointer captured. Press Volume Down to release.</string>
     <string name="native_pointer_natural_scroll_on">Natural touchpad scrolling: On</string>
     <string name="native_pointer_natural_scroll_off">Natural touchpad scrolling: Off</string>
+    <string name="create_vm_backend_avf">AVF (Android Virtualization Framework)</string>
+    <string name="execution_mode_root">Root Mode</string>
+    <string name="execution_mode_adb">ADB Mode (Shizuku)</string>
+    <string name="setup_adb_title">ADB / Shizuku Check</string>
+    <string name="setup_adb_desc">Checking Shizuku service and shell permission...</string>
+    <string name="setup_adb_request_permission">Authorize Shizuku</string>
+    <string name="setup_adb_not_running">Shizuku is not running. Start Shizuku via Wireless Debugging or ADB, then return here.</string>
+    <string name="adb_shizuku_offline_title">Shizuku not running</string>
+    <string name="adb_shizuku_retry">Retry</string>
+    <string name="adb_shizuku_open_app">Open Shizuku</string>
+    <string name="adb_shizuku_switch_root">Switch to Root</string>
+    <string name="setup_adb_need_permission">Shizuku is running. Tap Authorize Shizuku to grant shell access.</string>
+    <string name="setup_adb_permission_denied">Shizuku permission was denied.</string>
+    <string name="setup_adb_success">Shizuku shell access granted (ADB Mode ready).</string>
+    <string name="setup_adb_bind_fail">Failed to bind Shizuku shell service.</string>
+    <string name="settings_execution_mode_title">Execution Mode</string>
+    <string name="settings_execution_mode_switching">Switching execution mode...</string>
+    <string name="settings_execution_mode_switch_title">Switch Execution Mode</string>
+    <string name="settings_execution_mode_switch_message">Switch to %1$s? The running daemon will be stopped, configuration files will be copied automatically, and the daemon will restart in the new mode.</string>
+    <string name="settings_execution_mode_switched">Switched to %1$s (%2$d config files copied).</string>
+    <string name="settings_execution_mode_switch_daemon_fail">Switched to %1$s, but the daemon failed to start.</string>
+    <string name="settings_execution_mode_switch_failed">Failed to switch execution mode: %1$s</string>
 </resources>

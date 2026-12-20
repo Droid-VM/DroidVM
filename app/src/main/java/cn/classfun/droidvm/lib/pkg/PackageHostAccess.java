@@ -3,11 +3,13 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.lib.pkg;
 
+import static cn.classfun.droidvm.lib.Constants.ADB_DATA_DIR;
 import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_INITRD;
 import static cn.classfun.droidvm.lib.Constants.PATH_BUILTIN_KERNEL;
 import static cn.classfun.droidvm.lib.Constants.PATH_EDK2_FIRMWARE;
 import static cn.classfun.droidvm.lib.Constants.PATH_EDK2_QEMU_FIRMWARE;
 import static cn.classfun.droidvm.lib.Constants.PATH_EDK2_VARS;
+import static cn.classfun.droidvm.lib.utils.StringUtils.pathJoin;
 
 import androidx.annotation.NonNull;
 
@@ -29,6 +31,11 @@ public final class PackageHostAccess {
     // pkg::builtin_boot_file: files the app ships, which export leaves out of packages.
     private static final Set<String> BUILTIN_BOOT_FILES = Set.of(
         PATH_BUILTIN_KERNEL, PATH_BUILTIN_INITRD, PATH_EDK2_FIRMWARE, PATH_EDK2_VARS, PATH_EDK2_QEMU_FIRMWARE,
+        pathJoin(ADB_DATA_DIR, "usr/share/droidvm/vmlinuz"),
+        pathJoin(ADB_DATA_DIR, "usr/share/droidvm/initramfs.img"),
+        pathJoin(ADB_DATA_DIR, "usr/share/droidvm/edk2-gunyah.fd"),
+        pathJoin(ADB_DATA_DIR, "usr/share/droidvm/edk2-gunyah.vars.fd"),
+        pathJoin(ADB_DATA_DIR, "usr/share/droidvm/edk2-qemu.fd"),
         "/apex/com.android.virt/etc/fs/microdroid_kernel",
         "/apex/com.android.virt/etc/microdroid_initrd_normal.img",
         "/apex/com.android.virt/etc/microdroid_initrd_debuggable.img");
