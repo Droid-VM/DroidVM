@@ -1,0 +1,1399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="true"
+    tools:context=".ui.windows.WindowsImageCreateActivity">
+
+    <cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout
+        android:id="@+id/app_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fitsSystemWindows="true">
+
+        <com.google.android.material.appbar.CollapsingToolbarLayout
+            android:id="@+id/collapsing_toolbar"
+            style="?attr/collapsingToolbarLayoutMediumStyle"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/collapsingToolbarLayoutMediumSize"
+            app:layout_scrollFlags="scroll|exitUntilCollapsed"
+            app:title="@string/windows_create_title">
+
+            <cn.classfun.droidvm.lib.ui.WindowToolbar
+                android:id="@+id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                app:layout_collapseMode="pin"
+                app:navigationIcon="?attr/homeAsUpIndicator" />
+
+        </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+    </cn.classfun.droidvm.lib.ui.AdaptiveAppBarLayout>
+
+    <cn.classfun.droidvm.lib.ui.ReadableScrollView
+        android:id="@+id/scroll_wizard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        app:readableMaxWidth="@dimen/wide_form_width">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="96dp">
+
+            <!-- 4-Step Wizard Indicator -->
+            <com.google.android.material.card.MaterialCardView
+                style="?attr/materialCardViewOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                app:cardCornerRadius="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="10dp">
+
+                    <LinearLayout
+                        android:id="@+id/step_tab_1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="2dp"
+                        android:paddingVertical="4dp">
+
+                        <TextView
+                            android:id="@+id/step_badge_1"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="1"
+                            android:textAppearance="?attr/textAppearanceLabelSmall"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/step_label_1"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/windows_wizard_step_source"
+                            android:textAppearance="?attr/textAppearanceLabelSmall" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="1dp"
+                        android:background="?attr/colorOutlineVariant" />
+
+                    <LinearLayout
+                        android:id="@+id/step_tab_2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="2dp"
+                        android:paddingVertical="4dp">
+
+                        <TextView
+                            android:id="@+id/step_badge_2"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="2"
+                            android:textAppearance="?attr/textAppearanceLabelSmall"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/step_label_2"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/windows_wizard_step_config"
+                            android:textAppearance="?attr/textAppearanceLabelSmall" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="1dp"
+                        android:background="?attr/colorOutlineVariant" />
+
+                    <LinearLayout
+                        android:id="@+id/step_tab_3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="2dp"
+                        android:paddingVertical="4dp">
+
+                        <TextView
+                            android:id="@+id/step_badge_3"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="3"
+                            android:textAppearance="?attr/textAppearanceLabelSmall"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/step_label_3"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/windows_wizard_step_personalize"
+                            android:textAppearance="?attr/textAppearanceLabelSmall" />
+
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="1dp"
+                        android:background="?attr/colorOutlineVariant" />
+
+                    <LinearLayout
+                        android:id="@+id/step_tab_4"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="2dp"
+                        android:paddingVertical="4dp">
+
+                        <TextView
+                            android:id="@+id/step_badge_4"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="4"
+                            android:textAppearance="?attr/textAppearanceLabelSmall"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/step_label_4"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/windows_wizard_step_output"
+                            android:textAppearance="?attr/textAppearanceLabelSmall" />
+
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ==================== STEP 1: Source ==================== -->
+            <LinearLayout
+                android:id="@+id/panel_step_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingVertical="6dp">
+
+                        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                            android:id="@+id/dd_source_mode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_create_source_mode"
+                            android:icon="@drawable/ic_key_windows" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Step 1 Offline -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/panel_step1_offline"
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="10dp"
+                        android:title="@string/windows_create_offline_source_heading"
+                        app:cc_collapsible="false">
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_source_path"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_tools_source_path"
+                            android:icon="@drawable/ic_file"
+                            android:inputType="textUri"
+                            app:ti_iconButtonHint="@string/disk_create_browse"
+                            app:ti_iconButtonIcon="@drawable/ic_open_in" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical|end"
+                            android:orientation="horizontal"
+                            android:paddingStart="72dp"
+                            android:paddingEnd="16dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="4dp">
+
+                            <TextView
+                                android:id="@+id/tv_source_meta"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:visibility="gone" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_inspect_source"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="12dp"
+                                android:minWidth="128dp"
+                                android:text="@string/windows_tools_inspect_source" />
+
+                        </LinearLayout>
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Step 1 UUP -->
+                <LinearLayout
+                    android:id="@+id/panel_step1_uup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_tools_uup_heading"
+                            app:cc_collapsible="false">
+
+                            <!-- Dynamic UUP family & version dropdowns populated from uup-api-go -->
+                            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                    android:id="@+id/dd_uup_family"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_uup_family"
+                                    android:icon="@drawable/ic_key_windows" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                    android:id="@+id/dd_uup_version"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_uup_version"
+                                    android:icon="@drawable/ic_info" />
+
+                            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_uup_arch"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_tools_architecture"
+                                android:icon="@drawable/ic_cpu" />
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/card_uup_arch_mismatch"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="72dp"
+                                android:layout_marginEnd="16dp"
+                                android:layout_marginTop="2dp"
+                                android:layout_marginBottom="6dp"
+                                android:visibility="gone"
+                                app:cardBackgroundColor="?attr/colorTertiaryContainer"
+                                app:cardCornerRadius="12dp"
+                                app:strokeWidth="0dp">
+
+                                <TextView
+                                    android:id="@+id/tv_uup_arch_mismatch"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:paddingHorizontal="14dp"
+                                    android:paddingVertical="10dp"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnTertiaryContainer" />
+
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_uup_query"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_tools_uup_query"
+                                android:icon="@drawable/ic_search"
+                                android:inputType="text" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="64dp"
+                                android:paddingEnd="16dp"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="4dp">
+
+                                <com.google.android.material.checkbox.MaterialCheckBox
+                                    android:id="@+id/cb_uup_integrate_updates"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:checked="true"
+                                    android:text="@string/windows_uup_integrate_updates" />
+
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingBottom="6dp"
+                                android:text="@string/windows_uup_integrate_updates_sub"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp">
+
+                                <TextView
+                                    android:id="@+id/tv_uup_selected"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="@string/windows_create_uup_latest_hint"
+                                    android:textAppearance="?attr/textAppearanceBodySmall" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_uup_search"
+                                    style="@style/Widget.Material3.Button.TonalButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="12dp"
+                                    android:minWidth="128dp"
+                                    android:text="@string/windows_tools_uup_search" />
+
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_uup_results_header"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingTop="8dp"
+                                android:paddingBottom="4dp"
+                                android:textAppearance="?attr/textAppearanceLabelMedium"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:id="@+id/box_uup_results"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingBottom="4dp"
+                                android:visibility="gone" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Dynamic Quick Select card (2 dropdowns: Channel + Architecture) -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_uup_quick_options_heading"
+                            app:cc_collapsible="true"
+                            app:cc_expanded="true">
+
+                            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                    android:id="@+id/dd_uup_quick_channel"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_uup_quick_channel"
+                                    android:icon="@drawable/ic_info" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                    android:id="@+id/dd_uup_quick_arch"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_uup_quick_arch"
+                                    android:icon="@drawable/ic_cpu" />
+
+                            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp">
+
+                                <TextView
+                                    android:id="@+id/tv_uup_quick_summary"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="@string/windows_uup_options_loading"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?attr/colorOnSurfaceVariant" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_uup_quick_apply"
+                                    style="@style/Widget.Material3.Button.TonalButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="12dp"
+                                    android:text="@string/windows_uup_quick_apply" />
+
+                            </LinearLayout>
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <!-- ==================== STEP 2: System Configuration ==================== -->
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
+                android:id="@+id/panel_step_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <!-- Left column: Edition/Language + Pre-installed Driver Packages -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- Step 2 Offline -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/panel_step2_offline"
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_create_source_edition"
+                            app:cc_collapsible="false">
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_offline_language"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_create_offline_lang_filter"
+                                android:icon="@drawable/ic_language"
+                                android:visibility="gone" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_source_edition"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_create_source_edition"
+                                android:icon="@drawable/ic_info" />
+
+                            <TextView
+                                android:id="@+id/tv_step2_offline_detail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="72dp"
+                                android:paddingEnd="16dp"
+                                android:paddingTop="4dp"
+                                android:paddingBottom="4dp"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:visibility="gone" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Step 2 UUP -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/panel_step2_uup"
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_wizard_step_config"
+                            app:cc_collapsible="false">
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_uup_language"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_create_uup_language"
+                                android:icon="@drawable/ic_language" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_uup_language_custom"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_locale_custom_hint"
+                                android:icon="@drawable/ic_edit"
+                                android:inputType="text"
+                                android:visibility="gone" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_uup_edition"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_create_uup_edition"
+                                android:icon="@drawable/ic_info" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Step 2 Pre-installed Drivers (multi-package list) -->
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingStart="16dp"
+                            android:paddingTop="18dp"
+                            android:paddingEnd="16dp"
+                            android:paddingBottom="12dp">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingBottom="6dp"
+                                android:text="@string/windows_create_drivers_heading"
+                                android:textColor="?attr/colorPrimary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tv_create_drivers_empty"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingTop="2dp"
+                                android:paddingBottom="8dp"
+                                android:text="@string/windows_create_drivers_empty"
+                                android:textAppearance="?attr/textAppearanceBodySmall"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+
+                            <LinearLayout
+                                android:id="@+id/box_create_drivers"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="end"
+                                android:orientation="horizontal"
+                                android:paddingTop="6dp">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_create_add_driver"
+                                    style="@style/Widget.Material3.Button.TonalButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/windows_create_drivers_add"
+                                    app:icon="@drawable/ic_add" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+
+                <!-- Right column: Boot & Kernel Debug (BCD) -->
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="10dp"
+                        android:title="@string/windows_create_boot_debug_heading"
+                        app:cc_collapsible="false">
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_create_testsigning"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_bug"
+                            android:text="@string/windows_bcd_testsigning" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_create_nointegrity"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_shield"
+                            android:text="@string/windows_bcd_nointegrity" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_create_debug_enable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_terminal"
+                            android:text="@string/windows_bcd_debug_enable" />
+
+                        <LinearLayout
+                            android:id="@+id/panel_create_debug_fields"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_create_bootdebug"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_start"
+                                android:text="@string/windows_bcd_bootdebug_enable" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_create_debug_type"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_bcd_debug_type"
+                                android:icon="@drawable/ic_serial_port" />
+
+                            <LinearLayout
+                                android:id="@+id/panel_create_dbg_net"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical">
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_hostip"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_hostip"
+                                    android:icon="@drawable/ic_language"
+                                    android:inputType="text" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_port"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_port"
+                                    android:icon="@drawable/ic_code"
+                                    android:inputType="number" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_key"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_key"
+                                    android:icon="@drawable/ic_lock"
+                                    android:inputType="text"
+                                    app:ti_iconButtonHint="@string/windows_bcd_debug_key_gen"
+                                    app:ti_iconButtonIcon="@drawable/ic_refresh" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_busparams"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_busparams"
+                                    android:icon="@drawable/ic_memory"
+                                    android:inputType="text" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                    android:id="@+id/sw_create_dbg_dhcp"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:icon="@drawable/ic_check"
+                                    android:text="@string/windows_bcd_debug_dhcp" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/panel_create_dbg_serial"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_com"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_com_port"
+                                    android:icon="@drawable/ic_serial_port"
+                                    android:inputType="number" />
+
+                                <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                    android:id="@+id/dd_create_dbg_baud"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_baudrate"
+                                    android:icon="@drawable/ic_clock" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/panel_create_dbg_usb"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_targetname"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_targetname"
+                                    android:icon="@drawable/ic_usb"
+                                    android:inputType="text" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/panel_create_dbg_1394"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+
+                                <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                    android:id="@+id/input_create_dbg_channel"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:hint="@string/windows_bcd_debug_channel"
+                                    android:icon="@drawable/ic_code"
+                                    android:inputType="number" />
+
+                            </LinearLayout>
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_create_dbg_noumex"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_shield"
+                                android:text="@string/windows_bcd_debug_noumex" />
+
+                        </LinearLayout>
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
+
+            <!-- ==================== STEP 3: Personalization ==================== -->
+            <LinearLayout
+                android:id="@+id/panel_step_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_personalize_enable"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_code"
+                            android:subtitle="@string/windows_personalize_enable_sub"
+                            android:text="@string/windows_personalize_enable" />
+
+                        <TextView
+                            android:id="@+id/tv_personalize_iso_note"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingStart="72dp"
+                            android:paddingEnd="16dp"
+                            android:paddingBottom="10dp"
+                            android:text="@string/windows_personalize_iso_note"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:visibility="gone" />
+
+                    </LinearLayout>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
+                    android:id="@+id/panel_personalize_fields"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone">
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_personalize_account_heading"
+                            app:cc_collapsible="false">
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_p_computer_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_personalize_computer_name"
+                                android:icon="@drawable/ic_monitor"
+                                android:inputType="text" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_p_username"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_personalize_username"
+                                android:icon="@drawable/ic_edit"
+                                android:inputType="text" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_p_password"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_personalize_password"
+                                android:icon="@drawable/ic_lock"
+                                android:inputType="textPassword"
+                                app:ti_iconButtonHint="@string/windows_personalize_password_toggle"
+                                app:ti_iconButtonIcon="@drawable/ic_eye" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_p_autologon"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_check"
+                                android:text="@string/windows_personalize_autologon" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_p_timezone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_personalize_timezone"
+                                android:icon="@drawable/ic_clock" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_personalize_oobe_heading"
+                            app:cc_collapsible="false">
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_p_bypass_nro"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_key_windows"
+                                android:text="@string/windows_personalize_bypass_nro" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_p_skip_oobe"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_shield"
+                                android:text="@string/windows_personalize_skip_oobe" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_p_bypass_hw"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_cpu"
+                                android:text="@string/windows_personalize_bypass_hw" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_p_custom_unattend"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/windows_personalize_custom_unattend"
+                                android:icon="@drawable/ic_code"
+                                android:inputType="textUri"
+                                app:ti_iconButtonHint="@string/disk_create_browse"
+                                app:ti_iconButtonIcon="@drawable/ic_open_in" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
+
+            </LinearLayout>
+
+            <!-- ==================== STEP 4: Output & Summary ==================== -->
+            <cn.classfun.droidvm.lib.ui.AdaptivePairLayout
+                android:id="@+id/panel_step_4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_win_vm_config"
+                        style="?attr/materialCardViewOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="14dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                        app:cardCornerRadius="16dp">
+
+                        <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingBottom="10dp"
+                            android:title="@string/windows_vm_config_heading"
+                            app:cc_collapsible="false">
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_win_vm_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/create_vm_name_hint"
+                                android:icon="@drawable/ic_edit"
+                                android:inputType="text" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_win_vm_cpu"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/create_vm_cpu_hint"
+                                android:icon="@drawable/ic_cpu"
+                                android:inputType="number"
+                                app:ti_max="64"
+                                app:ti_min="1"
+                                app:ti_mode="number" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                                android:id="@+id/input_win_vm_memory"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/create_vm_memory_hint"
+                                android:icon="@drawable/ic_memory"
+                                android:inputType="number"
+                                app:ti_max="64GiB"
+                                app:ti_min="512MiB"
+                                app:ti_mode="size"
+                                app:ti_precision="1MiB" />
+
+                            <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                                android:id="@+id/dd_win_vm_network"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:hint="@string/linux_vm_network_hint"
+                                android:icon="@drawable/ic_nav_network" />
+
+                        </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="10dp"
+                        android:title="@string/windows_create_output_heading"
+                        app:cc_collapsible="false">
+
+                        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                            android:id="@+id/dd_uup_output_kind"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_create_uup_output_kind"
+                            android:icon="@drawable/ic_disk_format"
+                            android:visibility="gone" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_output_path"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_tools_output_path"
+                            android:icon="@drawable/ic_folder"
+                            android:inputType="textUri"
+                            app:ti_iconButtonHint="@string/disk_create_browse"
+                            app:ti_iconButtonIcon="@drawable/ic_open_in" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_uup_output_path"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_tools_output_path"
+                            android:icon="@drawable/ic_folder"
+                            android:inputType="textUri"
+                            android:visibility="gone"
+                            app:ti_iconButtonHint="@string/disk_create_browse"
+                            app:ti_iconButtonIcon="@drawable/ic_open_in" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                            android:id="@+id/dd_disk_format"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_tools_disk_format"
+                            android:icon="@drawable/ic_disk_format" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/disk_create_size_hint"
+                            android:icon="@drawable/ic_nav_disk"
+                            android:inputType="numberDecimal"
+                            app:ti_max="256TiB"
+                            app:ti_min="8GiB"
+                            app:ti_mode="size"
+                            app:ti_precision="1MiB" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+                            android:id="@+id/input_uup_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/disk_create_size_hint"
+                            android:icon="@drawable/ic_nav_disk"
+                            android:inputType="numberDecimal"
+                            android:visibility="gone"
+                            app:ti_max="256TiB"
+                            app:ti_min="8GiB"
+                            app:ti_mode="size"
+                            app:ti_precision="1MiB" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+                            android:id="@+id/dd_sector_size"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="@string/windows_create_sector_size"
+                            android:icon="@drawable/ic_sd" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_data_only"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_nav_disk"
+                            android:subtitle="@string/windows_create_data_only_desc"
+                            android:text="@string/windows_create_data_only" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                            android:id="@+id/sw_uup_offline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_download_box"
+                            android:subtitle="@string/windows_create_uup_offline_desc"
+                            android:text="@string/windows_create_uup_offline"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tv_uup_cache_hint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="16dp"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="@string/windows_create_uup_cache_hint"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:visibility="gone" />
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                </com.google.android.material.card.MaterialCardView>
+
+                </LinearLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
+                    app:cardCornerRadius="16dp">
+
+                    <cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="10dp"
+                        android:title="@string/windows_wizard_summary_heading"
+                        app:cc_collapsible="false">
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                            android:id="@+id/row_summary_source"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_key_windows"
+                            android:subtitle="-"
+                            android:text="@string/windows_create_source_mode" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                            android:id="@+id/row_summary_edition"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_info"
+                            android:subtitle="-"
+                            android:text="@string/windows_wizard_step_config" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                            android:id="@+id/row_summary_personalize"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_code"
+                            android:subtitle="-"
+                            android:text="@string/windows_wizard_step_personalize" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                            android:id="@+id/row_summary_output"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_nav_disk"
+                            android:subtitle="-"
+                            android:text="@string/windows_create_output_heading" />
+
+                        <cn.classfun.droidvm.ui.widgets.row.TextRowWidget
+                            android:id="@+id/row_summary_vm"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:icon="@drawable/ic_monitor"
+                            android:subtitle="-"
+                            android:text="@string/windows_vm_config_heading"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:id="@+id/bar_plan_actions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="end"
+                            android:paddingHorizontal="16dp"
+                            android:paddingTop="8dp">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_plan_disk"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/windows_create_plan_check" />
+
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tv_plan_result"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="16dp"
+                            android:paddingTop="6dp"
+                            android:paddingBottom="4dp"
+                            android:textAppearance="?attr/textAppearanceBodySmall"
+                            android:visibility="gone" />
+
+                    </cn.classfun.droidvm.ui.widgets.container.CollapsibleContainer>
+
+                </com.google.android.material.card.MaterialCardView>
+
+            </cn.classfun.droidvm.lib.ui.AdaptivePairLayout>
+
+        </LinearLayout>
+
+    </cn.classfun.droidvm.lib.ui.ReadableScrollView>
+
+    <!-- Bottom Wizard Navigation Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="?attr/colorSurfaceContainerLow"
+        android:elevation="4dp"
+        android:orientation="vertical">
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="?attr/colorOutlineVariant" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_wizard_prev"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="112dp"
+                android:text="@string/windows_wizard_prev"
+                android:visibility="invisible" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_wizard_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="128dp"
+                android:text="@string/windows_wizard_next"
+                app:icon="@drawable/ic_arrow_forward"
+                app:iconGravity="textEnd" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_wizard_finish"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="136dp"
+                android:text="@string/windows_tools_build_disk"
+                android:visibility="gone"
+                app:icon="@drawable/ic_check" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

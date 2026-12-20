@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+            android:id="@+id/dd_add_bcd_template"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_add_template"
+            android:icon="@drawable/ic_key_windows" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_desc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_description"
+            android:icon="@drawable/ic_edit"
+            android:inputType="text" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_boot_file"
+            android:icon="@drawable/ic_file"
+            android:inputType="text"
+            app:ti_iconButtonHint="@string/windows_bcd_browse_disk"
+            app:ti_iconButtonIcon="@drawable/ic_folder" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_sysroot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_system_root"
+            android:icon="@drawable/ic_folder"
+            android:inputType="text"
+            app:ti_iconButtonHint="@string/windows_bcd_browse_disk"
+            app:ti_iconButtonIcon="@drawable/ic_folder" />
+
+        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+            android:id="@+id/dd_add_bcd_device_spec"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_add_device_spec"
+            android:icon="@drawable/ic_nav_disk" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_device_spec_custom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_device_custom_hint"
+            android:icon="@drawable/ic_edit"
+            android:inputType="text"
+            android:visibility="gone" />
+
+        <cn.classfun.droidvm.ui.widgets.row.DropdownRowWidget
+            android:id="@+id/dd_add_bcd_parent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_add_parent_device"
+            android:icon="@drawable/ic_nav_disk"
+            android:visibility="gone" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_parent_custom"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_device_custom_hint"
+            android:icon="@drawable/ic_edit"
+            android:inputType="text"
+            android:visibility="gone" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_file_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_add_vhd_path"
+            android:icon="@drawable/ic_file"
+            android:inputType="text"
+            android:visibility="gone"
+            app:ti_iconButtonHint="@string/windows_bcd_browse_disk"
+            app:ti_iconButtonIcon="@drawable/ic_folder" />
+
+        <cn.classfun.droidvm.ui.widgets.row.TextInputRowWidget
+            android:id="@+id/input_add_bcd_sdi_path"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/windows_bcd_add_sdi_path"
+            android:icon="@drawable/ic_file"
+            android:inputType="text"
+            android:visibility="gone"
+            app:ti_iconButtonHint="@string/windows_bcd_browse_disk"
+            app:ti_iconButtonIcon="@drawable/ic_folder" />
+
+    </LinearLayout>
+
+</ScrollView>
