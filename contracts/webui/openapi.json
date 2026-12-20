@@ -5633,6 +5633,83 @@
           }
         }
       }
+    },
+    "/api/v1/windows-operations": {
+      "post": {
+        "operationId": "submitWindowsOperation",
+        "security": [
+          {
+            "browserSession": []
+          }
+        ],
+        "description": "管理员及任务权限、Origin/CSRF/context；通过 wintool 执行离线 Windows 镜像检测、构建、UUP 目录查询与驱动/证书/BCD 维护任务。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WindowsOperationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "任务已接收",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "请求标识冲突、磁盘被运行中虚拟机占用或上下文变化"
+          },
+          "413": {
+            "description": "请求超过 32 KiB"
+          },
+          "501": {
+            "description": "宿主机未安装 wintool"
+          }
+        }
+      }
+    },
+    "/api/v1/windows-operations/{requestId}": {
+      "get": {
+        "operationId": "findWindowsOperation",
+        "security": [
+          {
+            "browserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "requestId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "当前身份关联的 Windows 离线工具任务",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VmOperationLookup"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9297,6 +9374,9 @@
           },
           "diskDefaultResult": {
             "$ref": "#/components/schemas/DiskDefaultResult"
+          },
+          "windowsResult": {
+            "$ref": "#/components/schemas/WindowsOperationResult"
           }
         },
         "allOf": [
@@ -15438,6 +15518,3447 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1048576
+          }
+        }
+      },
+      "WindowsOperationRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "context",
+          "requestId",
+          "operation"
+        ],
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/ServerContext"
+          },
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "operation": {
+            "$ref": "#/components/schemas/WindowsOperation"
+          }
+        }
+      },
+      "WindowsOperation": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "sourcePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "inspect-source"
+              },
+              "sourcePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "uup-options"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "architecture"
+            ],
+            "properties": {
+              "action": {
+                "const": "uup-updates"
+              },
+              "architecture": {
+                "type": "string",
+                "enum": [
+                  "arm64",
+                  "amd64"
+                ]
+              },
+              "query": {
+                "type": "string",
+                "maxLength": 128
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 50
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "updateId",
+              "revision"
+            ],
+            "properties": {
+              "action": {
+                "const": "uup-variants"
+              },
+              "updateId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9-]+$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "architecture",
+              "language",
+              "edition",
+              "outputKind",
+              "outputPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "uup-build"
+              },
+              "architecture": {
+                "type": "string",
+                "enum": [
+                  "arm64",
+                  "amd64"
+                ]
+              },
+              "catalogBuild": {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^[0-9]+\\.[0-9]+$"
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 32,
+                "pattern": "^[A-Za-z0-9-]+$"
+              },
+              "edition": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "outputKind": {
+                "type": "string",
+                "enum": [
+                  "disk",
+                  "qcow2",
+                  "raw",
+                  "vhd",
+                  "vhdx",
+                  "iso",
+                  "wim",
+                  "esd"
+                ]
+              },
+              "outputPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "sizeMib": {
+                "type": "integer",
+                "minimum": 8192,
+                "maximum": 262144
+              },
+              "sectorSize": {
+                "type": "integer",
+                "enum": [
+                  512,
+                  4096
+                ]
+              },
+              "dataOnly": {
+                "type": "boolean"
+              },
+              "integrateUpdates": {
+                "type": "boolean"
+              },
+              "unattendPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "unattendXml": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536
+              },
+              "driverPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "driverPaths": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 4096,
+                  "pattern": "^/"
+                }
+              },
+              "bcdTestSigning": {
+                "type": "boolean"
+              },
+              "bcdNoIntegrityChecks": {
+                "type": "boolean"
+              },
+              "bcdDebug": {
+                "$ref": "#/components/schemas/WindowsBcdDebugOptions"
+              },
+              "offline": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "sourcePath",
+              "index",
+              "outputPath",
+              "format"
+            ],
+            "properties": {
+              "action": {
+                "const": "build-disk"
+              },
+              "sourcePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "outputPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "sizeMib": {
+                "type": "integer",
+                "minimum": 8192,
+                "maximum": 4194304
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "qcow2",
+                  "raw",
+                  "vhd",
+                  "vhdx",
+                  "wim",
+                  "esd",
+                  "iso"
+                ]
+              },
+              "sectorSize": {
+                "type": "integer",
+                "enum": [
+                  512,
+                  4096
+                ]
+              },
+              "unattendPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "unattendXml": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 65536
+              },
+              "driverPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "driverPaths": {
+                "type": "array",
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 4096,
+                  "pattern": "^/"
+                }
+              },
+              "bcdTestSigning": {
+                "type": "boolean"
+              },
+              "bcdNoIntegrityChecks": {
+                "type": "boolean"
+              },
+              "bcdDebug": {
+                "$ref": "#/components/schemas/WindowsBcdDebugOptions"
+              },
+              "dataOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "query"
+            ],
+            "properties": {
+              "action": {
+                "const": "catalog-search"
+              },
+              "query": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 40
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "updateId"
+            ],
+            "properties": {
+              "action": {
+                "const": "catalog-files"
+              },
+              "updateId": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "updateId",
+              "outputDir"
+            ],
+            "properties": {
+              "action": {
+                "const": "catalog-download"
+              },
+              "updateId": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
+              },
+              "outputDir": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "extract": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "updateId"
+            ],
+            "properties": {
+              "action": {
+                "const": "catalog-install-driver"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "updateId": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$"
+              },
+              "stageOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "inspect-disk"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "includeInboxDrivers": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "publishedNames"
+            ],
+            "properties": {
+              "action": {
+                "const": "remove-driver"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "publishedNames": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9._-]+$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "object",
+              "element"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-deletevalue"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "object": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              },
+              "element": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "object"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-default"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "object": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "seconds"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-timeout"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3600
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "object",
+              "description"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-copy"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "object": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "template",
+              "description"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-add-entry"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "template": {
+                "type": "string",
+                "enum": [
+                  "blank",
+                  "partition",
+                  "vhd",
+                  "wim"
+                ]
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "sourceObject": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "systemRoot": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "deviceSpec": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "parentDevice": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "devicePath": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "sdiPath": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "winpe": {
+                "type": "boolean"
+              },
+              "detectHal": {
+                "type": "boolean"
+              },
+              "addToDisplayOrder": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "object"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-delete"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "object": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action"
+            ],
+            "properties": {
+              "action": {
+                "const": "inspect-bcd"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "driverName"
+            ],
+            "properties": {
+              "action": {
+                "const": "driver-info"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "driverName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9._-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "list-capabilities"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "list-disk-files"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "maxLength": 1024
+              },
+              "query": {
+                "type": "string",
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-read"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "maxBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 262144
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path",
+              "outputPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-extract"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "outputPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path",
+              "sourcePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-write"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "sourcePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-mkdir"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-delete"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "path",
+              "newPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "disk-fs-rename"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "partition": {
+                "type": "string",
+                "enum": [
+                  "windows",
+                  "esp"
+                ]
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              },
+              "newPath": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1024
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "remove-capability"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "pattern": "^[A-Za-z0-9._~-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "driverPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-driver"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "driverPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "recurse": {
+                "type": "boolean"
+              },
+              "stageOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "certPath",
+              "stores"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-certificate"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "certPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "stores": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "ROOT",
+                    "CA",
+                    "TrustedPublisher",
+                    "TrustedPeople",
+                    "Disallowed"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "object",
+              "element",
+              "value"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-set"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "object": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+              },
+              "element": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_]+$"
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "unattendPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-unattend"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "unattendPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "reset-specialize"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "sourcePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "plan-disk"
+              },
+              "sourcePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "index": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "sizeMib": {
+                "type": "integer",
+                "minimum": 512,
+                "maximum": 4194304
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "qcow2",
+                  "raw"
+                ]
+              },
+              "sectorSize": {
+                "type": "integer",
+                "enum": [
+                  512,
+                  4096
+                ]
+              },
+              "dataOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "verify-disk"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "dataOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "architecture",
+              "language",
+              "edition"
+            ],
+            "properties": {
+              "action": {
+                "const": "uup-servicing-plan"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "architecture": {
+                "type": "string",
+                "enum": [
+                  "arm64",
+                  "amd64"
+                ]
+              },
+              "catalogBuild": {
+                "type": "string",
+                "maxLength": 32,
+                "pattern": "^[0-9]+\\.[0-9]+$"
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 32,
+                "pattern": "^[A-Za-z0-9-]+$"
+              },
+              "edition": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "offline": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "list-features"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "feature-info"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "enable-feature"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "disable-feature"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "list-packages"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "package-info"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "packagePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-package"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "packagePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "remove-package"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "planOnly": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "capability-info"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 32,
+                "pattern": "^[A-Za-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "name",
+              "sourceDir"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-capability"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "sourceDir": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "list-appx"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "bundlePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-appx"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bundlePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "licensePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "skipLicense": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "packages"
+            ],
+            "properties": {
+              "action": {
+                "const": "remove-appx"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "packages": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "optimize-appx"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "packageName",
+              "dataPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-appx-data-file"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "packageName": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "dataPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "packageFamily",
+              "nonremovable"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-nonremovable-app"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "packageFamily": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "nonremovable": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "outputDir"
+            ],
+            "properties": {
+              "action": {
+                "const": "export-driver"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "outputDir": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "publishedNames": {
+                "type": "array",
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9._-]+$"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "hardwareId"
+            ],
+            "properties": {
+              "action": {
+                "const": "add-root-device"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "hardwareId": {
+                "type": "string",
+                "minLength": 6,
+                "maxLength": 128
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "get-system-state"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "field",
+              "value"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-intl"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "field": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "ui-lang",
+                  "sys-ui-lang",
+                  "user-locale",
+                  "sys-locale",
+                  "input-locale",
+                  "timezone",
+                  "layered-driver"
+                ]
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "edition",
+              "productKey"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-edition"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "edition": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "productKey": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "enabled"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-reserved-storage"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "enabled": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "mode"
+            ],
+            "properties": {
+              "action": {
+                "const": "component-maintenance"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "analyze",
+                  "cleanup",
+                  "cleanup-reset-base",
+                  "check-health",
+                  "scan-health",
+                  "scan-health-readonly",
+                  "revert-pending"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "objects"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-displayorder"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "objects": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 64,
+                  "pattern": "^\\{[A-Za-z0-9-]+\\}$"
+                }
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "set",
+                  "addfirst",
+                  "addlast",
+                  "remove"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "outputPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-export"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "outputPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "inputPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "bcd-import"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "bcdPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              },
+              "inputPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "key"
+            ],
+            "properties": {
+              "action": {
+                "enum": [
+                  "reg-list",
+                  "reg-create-key",
+                  "reg-delete-key"
+                ]
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 512
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "key",
+              "name"
+            ],
+            "properties": {
+              "action": {
+                "const": "reg-delete-value"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 512
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 256
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "updateId"
+            ],
+            "properties": {
+              "action": {
+                "const": "catalog-install-package"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "updateId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "key",
+              "name",
+              "valueType",
+              "data"
+            ],
+            "properties": {
+              "action": {
+                "const": "set-registry"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "key": {
+                "type": "string",
+                "minLength": 5,
+                "maxLength": 512
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "REG_SZ",
+                  "REG_EXPAND_SZ",
+                  "REG_DWORD",
+                  "REG_QWORD",
+                  "REG_MULTI_SZ",
+                  "REG_BINARY"
+                ]
+              },
+              "data": {
+                "type": "string",
+                "maxLength": 4096
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "unattendPath"
+            ],
+            "properties": {
+              "action": {
+                "const": "apply-unattend"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "unattendPath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "get-default-associations"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId",
+              "filePath"
+            ],
+            "properties": {
+              "action": {
+                "const": "import-default-associations"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              },
+              "filePath": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 4096,
+                "pattern": "^/"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action",
+              "diskId"
+            ],
+            "properties": {
+              "action": {
+                "const": "remove-default-associations"
+              },
+              "diskId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[A-Za-z0-9_-]+$"
+              }
+            }
+          }
+        ]
+      },
+      "WindowsSourceImage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "name",
+          "edition",
+          "arch",
+          "language",
+          "build",
+          "expandedBytes"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 256
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "edition": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "arch": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "build": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "expandedBytes": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      },
+      "WindowsSourceInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "member",
+          "compression",
+          "bytes",
+          "images"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "member": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "compression": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bytes": {
+            "type": "string",
+            "pattern": "^[0-9]{1,20}$"
+          },
+          "images": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/WindowsSourceImage"
+            }
+          }
+        }
+      },
+      "WindowsUupItem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "revision",
+          "architecture",
+          "build",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "architecture": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "build": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 256
+          }
+        }
+      },
+      "WindowsUupCatalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "total",
+          "items"
+        ],
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "items": {
+            "type": "array",
+            "maxItems": 50,
+            "items": {
+              "$ref": "#/components/schemas/WindowsUupItem"
+            }
+          }
+        }
+      },
+      "WindowsDriverEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "publishedName",
+          "originalFileName",
+          "provider",
+          "version",
+          "inbox"
+        ],
+        "properties": {
+          "publishedName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "originalFileName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "driverStoreName": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "classGuid": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "dateUnix": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "inbox": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WindowsBcdEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "description",
+          "testsigning"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "alias": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "type": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "testsigning": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "elements": {
+            "type": "object",
+            "maxProperties": 64,
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        }
+      },
+      "WindowsDiskInspection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "editionId",
+          "displayVersion",
+          "productName",
+          "drivers",
+          "bcdObjects"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "editionId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "displayVersion": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "productName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "architecture": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "drivers": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "#/components/schemas/WindowsDriverEntry"
+            }
+          },
+          "bcdObjects": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/WindowsBcdEntry"
+            }
+          },
+          "partitionTable": {
+            "$ref": "#/components/schemas/WindowsPartitionTable"
+          }
+        }
+      },
+      "WindowsDiskPartition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "name",
+          "typeGuid",
+          "typeName",
+          "uniqueGuid",
+          "filesystem",
+          "startBytes",
+          "sizeBytes",
+          "bootable"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "typeGuid": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "typeName": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "uniqueGuid": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "filesystem": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "startBytes": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "sizeBytes": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "bootable": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WindowsPartitionTable": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scheme",
+          "sectorSize",
+          "diskSize",
+          "partitions"
+        ],
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "enum": [
+              "gpt",
+              "mbr",
+              "raw"
+            ]
+          },
+          "diskGuid": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "sectorSize": {
+            "type": "integer",
+            "minimum": 512
+          },
+          "diskSize": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "partitions": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/WindowsDiskPartition"
+            }
+          }
+        }
+      },
+      "WindowsUupOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "families",
+          "channels",
+          "architectures"
+        ],
+        "properties": {
+          "families": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "versions"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "versions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "name",
+                      "query",
+                      "count",
+                      "architectures",
+                      "latestBuild"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 128
+                      },
+                      "query": {
+                        "type": "string",
+                        "maxLength": 128
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "architectures": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 16
+                        }
+                      },
+                      "latestBuild": {
+                        "type": "string",
+                        "maxLength": 64
+                      },
+                      "latestBuilds": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string",
+                          "maxLength": 64
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name",
+                "ring",
+                "query",
+                "count",
+                "architectures",
+                "latestBuild"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "ring": {
+                  "type": "string",
+                  "maxLength": 32
+                },
+                "query": {
+                  "type": "string",
+                  "maxLength": 128
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "architectures": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 16
+                  }
+                },
+                "latestBuild": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "latestBuilds": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string",
+                    "maxLength": 64
+                  }
+                }
+              }
+            }
+          },
+          "architectures": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 16
+            }
+          }
+        }
+      },
+      "WindowsUupVariant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "languageId",
+          "languageName",
+          "editions"
+        ],
+        "properties": {
+          "languageId": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "languageName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "editions": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 128
+                }
+              }
+            }
+          }
+        }
+      },
+      "WindowsUupVariants": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "$ref": "#/components/schemas/WindowsUupVariant"
+            }
+          }
+        }
+      },
+      "WindowsCapabilityEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "state"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "state": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "WindowsDiskFileEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "path",
+          "isDir",
+          "size"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "isDir": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 32
+          }
+        }
+      },
+      "WindowsDiskFilesResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "partition",
+          "path",
+          "entries"
+        ],
+        "properties": {
+          "partition": {
+            "type": "string",
+            "enum": [
+              "windows",
+              "esp"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "entries": {
+            "type": "array",
+            "maxItems": 512,
+            "items": {
+              "$ref": "#/components/schemas/WindowsDiskFileEntry"
+            }
+          }
+        }
+      },
+      "WindowsCatalogUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "updateId",
+          "title"
+        ],
+        "properties": {
+          "updateId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "products": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "classification": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "lastUpdated": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "sizeText": {
+            "type": "string",
+            "maxLength": 64
+          }
+        }
+      },
+      "WindowsCatalogSearch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query",
+          "total",
+          "page",
+          "pages",
+          "truncated",
+          "updates"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "updates": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/WindowsCatalogUpdate"
+            }
+          }
+        }
+      },
+      "WindowsCatalogFile": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "sha256": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "sha1": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "size": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "extractedDir": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        }
+      },
+      "WindowsBcdDebugOptions": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "bootDebug": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "net",
+              "serial",
+              "usb",
+              "1394",
+              "local"
+            ]
+          },
+          "hostIp": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 49152,
+            "maximum": 65535
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "busParams": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "dhcp": {
+            "type": "boolean"
+          },
+          "debugPort": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          },
+          "baudRate": {
+            "type": "integer",
+            "minimum": 9600,
+            "maximum": 921600
+          },
+          "targetName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "channel": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 62
+          },
+          "noumex": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WindowsCatalogFiles": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "updateId",
+          "title",
+          "files"
+        ],
+        "properties": {
+          "updateId": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "files": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "$ref": "#/components/schemas/WindowsCatalogFile"
+            }
+          }
+        }
+      },
+      "WindowsDriverDeviceInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "architecture",
+          "description",
+          "hardwareId",
+          "manufacturer",
+          "serviceName"
+        ],
+        "properties": {
+          "architecture": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "hardwareId": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "compatibleIds": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          "manufacturer": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "serviceName": {
+            "type": "string",
+            "maxLength": 128
+          }
+        }
+      },
+      "WindowsDriverDetail": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "publishedName",
+          "driverStorePath",
+          "className",
+          "classGuid",
+          "date",
+          "version",
+          "bootCritical",
+          "count",
+          "architectures",
+          "devices"
+        ],
+        "properties": {
+          "publishedName": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "driverStorePath": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "className": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "classGuid": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "date": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bootCritical": {
+            "type": "boolean"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "architectures": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 32
+            }
+          },
+          "devices": {
+            "type": "array",
+            "maxItems": 128,
+            "items": {
+              "$ref": "#/components/schemas/WindowsDriverDeviceInfo"
+            }
+          }
+        }
+      },
+      "WindowsOperationResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "inspect-source",
+              "uup-options",
+              "uup-updates",
+              "uup-variants",
+              "uup-build",
+              "build-disk",
+              "catalog-search",
+              "catalog-files",
+              "catalog-download",
+              "catalog-install-driver",
+              "inspect-disk",
+              "remove-driver",
+              "bcd-deletevalue",
+              "bcd-default",
+              "bcd-timeout",
+              "bcd-copy",
+              "bcd-add-entry",
+              "bcd-delete",
+              "inspect-bcd",
+              "driver-info",
+              "list-capabilities",
+              "list-disk-files",
+              "disk-fs-read",
+              "disk-fs-extract",
+              "disk-fs-write",
+              "disk-fs-mkdir",
+              "disk-fs-delete",
+              "disk-fs-rename",
+              "remove-capability",
+              "add-driver",
+              "add-certificate",
+              "bcd-set",
+              "set-unattend",
+              "reset-specialize",
+              "plan-disk",
+              "verify-disk",
+              "uup-servicing-plan",
+              "list-features",
+              "feature-info",
+              "enable-feature",
+              "disable-feature",
+              "list-packages",
+              "package-info",
+              "add-package",
+              "remove-package",
+              "capability-info",
+              "add-capability",
+              "list-appx",
+              "add-appx",
+              "remove-appx",
+              "optimize-appx",
+              "set-appx-data-file",
+              "set-nonremovable-app",
+              "export-driver",
+              "add-root-device",
+              "get-system-state",
+              "set-intl",
+              "set-edition",
+              "set-reserved-storage",
+              "component-maintenance",
+              "bcd-displayorder",
+              "bcd-export",
+              "bcd-import",
+              "reg-list",
+              "reg-create-key",
+              "reg-delete-key",
+              "reg-delete-value",
+              "catalog-install-package",
+              "set-registry",
+              "apply-unattend",
+              "get-default-associations",
+              "import-default-associations",
+              "remove-default-associations"
+            ]
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 512
+          },
+          "diskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 128
+          },
+          "bcdPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4096
+          },
+          "createdGuid": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64
+          },
+          "outputPath": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 4096
+          },
+          "sourceInfo": {
+            "$ref": "#/components/schemas/WindowsSourceInfo"
+          },
+          "uupOptions": {
+            "$ref": "#/components/schemas/WindowsUupOptions"
+          },
+          "uupCatalog": {
+            "$ref": "#/components/schemas/WindowsUupCatalog"
+          },
+          "uupVariants": {
+            "$ref": "#/components/schemas/WindowsUupVariants"
+          },
+          "catalogSearch": {
+            "$ref": "#/components/schemas/WindowsCatalogSearch"
+          },
+          "catalogFiles": {
+            "$ref": "#/components/schemas/WindowsCatalogFiles"
+          },
+          "diskInspection": {
+            "$ref": "#/components/schemas/WindowsDiskInspection"
+          },
+          "bcdObjects": {
+            "type": "array",
+            "maxItems": 64,
+            "items": {
+              "$ref": "#/components/schemas/WindowsBcdEntry"
+            }
+          },
+          "driverDetail": {
+            "$ref": "#/components/schemas/WindowsDriverDetail"
+          },
+          "capabilities": {
+            "type": "array",
+            "maxItems": 256,
+            "items": {
+              "$ref": "#/components/schemas/WindowsCapabilityEntry"
+            }
+          },
+          "diskFiles": {
+            "$ref": "#/components/schemas/WindowsDiskFilesResult"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
           }
         }
       }
