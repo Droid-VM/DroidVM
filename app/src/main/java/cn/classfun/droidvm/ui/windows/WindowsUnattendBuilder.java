@@ -18,6 +18,7 @@ public final class WindowsUnattendBuilder {
         public String password = "";
         public boolean autoLogon = false;
         public String timeZone = "";
+        public String locale = "";
         public boolean bypassNro = true;
         public boolean skipOobe = true;
         public boolean bypassHardwareChecks = true;
@@ -32,13 +33,15 @@ public final class WindowsUnattendBuilder {
         String username = safeTrim(opts.username);
         String password = opts.password == null ? "" : opts.password;
         String timeZone = safeTrim(opts.timeZone);
+        String locale = safeTrim(opts.locale);
 
         StringBuilder sb = new StringBuilder();
         sb.append("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n");
         sb.append("<unattend xmlns=\"urn:schemas-microsoft-com:unattend\">\n");
 
         // specialize pass
-        boolean needSpecialize = !computerName.isEmpty() || !timeZone.isEmpty() || opts.bypassNro || opts.bypassHardwareChecks;
+        boolean needSpecialize = !computerName.isEmpty() || !timeZone.isEmpty()
+            || opts.skipOobe || opts.bypassNro || opts.bypassHardwareChecks;
         if (needSpecialize) {
             sb.append("  <settings pass=\"specialize\">\n");
             if (!computerName.isEmpty() || !timeZone.isEmpty()) {
@@ -53,7 +56,7 @@ public final class WindowsUnattendBuilder {
                 }
                 sb.append("    </component>\n");
             }
-            if (opts.bypassNro || opts.bypassHardwareChecks) {
+            if (opts.skipOobe || opts.bypassNro || opts.bypassHardwareChecks) {
                 sb.append("    <component name=\"Microsoft-Windows-Deployment\" processorArchitecture=\"")
                     .append(arch)
                     .append("\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\">\n");
@@ -62,6 +65,10 @@ public final class WindowsUnattendBuilder {
                 if (opts.bypassNro) {
                     appendSyncCmd(sb, order++, "BypassNRO",
                         "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\OOBE /v BypassNRO /t REG_DWORD /d 1 /f");
+                }
+                if (opts.skipOobe || opts.bypassNro) {
+                    appendSyncCmd(sb, order++, "SkipZDP",
+                        "reg add HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Setup\\OOBE /v SkipZDP /t REG_DWORD /d 1 /f");
                 }
                 if (opts.bypassHardwareChecks) {
                     appendSyncCmd(sb, order++, "BypassTPM",
@@ -78,9 +85,24 @@ public final class WindowsUnattendBuilder {
         }
 
         // oobeSystem pass
-        boolean needOobe = opts.skipOobe || opts.bypassNro || !username.isEmpty() || !timeZone.isEmpty();
+        boolean needOobe = opts.skipOobe || opts.bypassNro || !username.isEmpty()
+            || !timeZone.isEmpty() || !locale.isEmpty();
         if (needOobe) {
             sb.append("  <settings pass=\"oobeSystem\">\n");
+            if (!locale.isEmpty()) {
+                String escapedLocale = xmlEscape(locale);
+                sb.append("    <component name=\"Microsoft-Windows-International-Core\" processorArchitecture=\"")
+                    .append(arch)
+                    .append("\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\">\n");
+                sb.append("      <InputLocale>").append(escapedLocale).append("</InputLocale>\n");
+                sb.append("      <SystemLocale>").append(escapedLocale).append("</SystemLocale>\n");
+                sb.append("      <UILanguage>").append(escapedLocale).append("</UILanguage>\n");
+                if (!"en-US".equalsIgnoreCase(locale)) {
+                    sb.append("      <UILanguageFallback>en-US</UILanguageFallback>\n");
+                }
+                sb.append("      <UserLocale>").append(escapedLocale).append("</UserLocale>\n");
+                sb.append("    </component>\n");
+            }
             sb.append("    <component name=\"Microsoft-Windows-Shell-Setup\" processorArchitecture=\"")
                 .append(arch)
                 .append("\" publicKeyToken=\"31bf3856ad364e35\" language=\"neutral\" versionScope=\"nonSxS\">\n");
@@ -91,8 +113,13 @@ public final class WindowsUnattendBuilder {
                 sb.append("      <OOBE>\n");
                 if (opts.skipOobe) {
                     sb.append("        <HideEULAPage>true</HideEULAPage>\n");
+                    if (!username.isEmpty()) {
+                        sb.append("        <HideLocalAccountScreen>true</HideLocalAccountScreen>\n");
+                    }
                     sb.append("        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>\n");
                     sb.append("        <ProtectYourPC>3</ProtectYourPC>\n");
+                    sb.append("        <SkipMachineOOBE>true</SkipMachineOOBE>\n");
+                    sb.append("        <SkipUserOOBE>true</SkipUserOOBE>\n");
                 }
                 if (opts.bypassNro) {
                     sb.append("        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>\n");

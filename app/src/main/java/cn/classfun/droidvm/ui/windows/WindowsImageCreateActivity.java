@@ -1779,6 +1779,9 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
                 opts.password = inputPPassword.getText() == null ? "" : inputPPassword.getText();
                 opts.autoLogon = swPAutoLogon.isChecked();
                 opts.timeZone = selectedTimeZone;
+                if ("uup".equals(sourceMode)) {
+                    opts.locale = resolveUupLanguageTag();
+                }
                 opts.bypassNro = swPBypassNro.isChecked();
                 opts.skipOobe = swPSkipOobe.isChecked();
                 opts.bypassHardwareChecks = swPBypassHw.isChecked();
