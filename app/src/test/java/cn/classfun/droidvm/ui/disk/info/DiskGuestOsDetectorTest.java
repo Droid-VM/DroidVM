@@ -95,6 +95,44 @@ public final class DiskGuestOsDetectorTest {
     }
 
     @Test
+    public void detectsOverlayQcow2WithRelativeBackingFile() throws Exception {
+        File base = tmp.newFile("win-base.raw");
+        try (RandomAccessFile raf = new RandomAccessFile(base, "rw")) {
+            raf.setLength(1024L * 1024L);
+            raf.seek(3L);
+            raf.write("NTFS    ".getBytes(StandardCharsets.US_ASCII));
+        }
+
+        // Minimal QCOW2 v3 overlay pointing to relative backing file "win-base.raw"
+        File overlay = tmp.newFile("win-overlay.qcow2");
+        byte[] backingName = base.getName().getBytes(StandardCharsets.UTF_8);
+        try (RandomAccessFile raf = new RandomAccessFile(overlay, "rw")) {
+            int clusterSize = 65536;
+            raf.setLength(clusterSize * 2L);
+            ByteBuffer hdr = ByteBuffer.allocate(104).order(ByteOrder.BIG_ENDIAN);
+            hdr.putInt(0, 0x514649fb); // QFI\xfb
+            hdr.putInt(4, 3);          // version 3
+            hdr.putLong(8, 128L);      // backing_file_offset
+            hdr.putInt(16, backingName.length);
+            hdr.putInt(20, 16);        // cluster_bits (64 KiB)
+            hdr.putLong(24, 1024L * 1024L);
+            hdr.putInt(32, 0);         // crypt_method = none
+            hdr.putInt(36, 1);         // l1_size = 1
+            hdr.putLong(40, clusterSize); // l1_table_offset
+            hdr.putInt(96, 4);         // refcount_order = 16-bit
+            hdr.putInt(100, 104);      // header_length
+            raf.seek(0L);
+            raf.write(hdr.array());
+            raf.seek(128L);
+            raf.write(backingName);
+        }
+
+        DiskGuestOsDetector.Result r = DiskGuestOsDetector.detect(overlay.getAbsolutePath());
+        assertTrue(r.isWindowsOnly());
+        assertFalse(r.isLinuxOnly());
+    }
+
+    @Test
     public void returnsUnknownForEmptyOrMissingFile() throws Exception {
         File f = tmp.newFile("empty.raw");
         try (RandomAccessFile raf = new RandomAccessFile(f, "rw")) {

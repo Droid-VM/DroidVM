@@ -299,10 +299,11 @@ public final class DiskGuestOsDetector {
     }
 
     /**
-     * Minimal read-only virtual block reader supporting raw files and standalone QCOW2 v2/v3
-     * images (including uncompressed and deflate-compressed clusters).
+     * Minimal read-only virtual block reader supporting raw files and QCOW2 v2/v3
+     * images (standalone or backing-file overlays, uncompressed and deflate-compressed clusters).
      */
     private static final class VirtualDiskReader implements Closeable {
+        private static final int MAX_BACKING_DEPTH = 32;
         private final RandomAccessFile raf;
         private final long fileLength;
         final long virtualSize;
@@ -311,52 +312,92 @@ public final class DiskGuestOsDetector {
         private final int clusterSize;
         private final int l2Entries;
         private final long[] l1;
+        @Nullable
+        private final VirtualDiskReader backing;
         private final Map<Long, long[]> l2Cache = new HashMap<>();
 
         VirtualDiskReader(@NonNull File file) throws IOException {
-            raf = new RandomAccessFile(file, "r");
-            fileLength = raf.length();
-            byte[] hdr = new byte[(int) Math.min(104L, fileLength)];
-            raf.seek(0L);
-            raf.readFully(hdr);
+            this(file, 0);
+        }
 
-            if (hdr.length >= 72
-                && hdr[0] == 'Q' && hdr[1] == 'F' && hdr[2] == 'I' && (hdr[3] & 0xFF) == 0xFB) {
-                ByteBuffer bb = ByteBuffer.wrap(hdr).order(ByteOrder.BIG_ENDIAN);
-                int version = bb.getInt(4);
-                long backingOffset = bb.getLong(8);
-                int cBits = bb.getInt(20);
-                long vSize = bb.getLong(24);
-                int crypt = bb.getInt(32);
-                int l1Size = bb.getInt(36);
-                long l1Offset = bb.getLong(40);
-                if ((version != 2 && version != 3) || backingOffset != 0 || crypt != 0
-                    || cBits < 9 || cBits > 21 || l1Size <= 0 || l1Size > 1_048_576) {
-                    close();
-                    throw new IOException("Unsupported QCOW2 configuration");
+        private VirtualDiskReader(@NonNull File file, int depth) throws IOException {
+            if (depth >= MAX_BACKING_DEPTH) {
+                throw new IOException("QCOW2 backing chain too deep");
+            }
+            raf = new RandomAccessFile(file, "r");
+            VirtualDiskReader parentReader = null;
+            try {
+                fileLength = raf.length();
+                byte[] hdr = new byte[(int) Math.min(104L, fileLength)];
+                raf.seek(0L);
+                raf.readFully(hdr);
+
+                if (hdr.length >= 72
+                    && hdr[0] == 'Q' && hdr[1] == 'F' && hdr[2] == 'I' && (hdr[3] & 0xFF) == 0xFB) {
+                    ByteBuffer bb = ByteBuffer.wrap(hdr).order(ByteOrder.BIG_ENDIAN);
+                    int version = bb.getInt(4);
+                    long backingOffset = bb.getLong(8);
+                    int backingSize = bb.getInt(16);
+                    int cBits = bb.getInt(20);
+                    long vSize = bb.getLong(24);
+                    int crypt = bb.getInt(32);
+                    int l1Size = bb.getInt(36);
+                    long l1Offset = bb.getLong(40);
+                    if ((version != 2 && version != 3) || crypt != 0
+                        || cBits < 9 || cBits > 21 || l1Size <= 0 || l1Size > 1_048_576) {
+                        throw new IOException("Unsupported QCOW2 configuration");
+                    }
+                    qcow2 = true;
+                    clusterBits = cBits;
+                    clusterSize = 1 << cBits;
+                    l2Entries = clusterSize / 8;
+                    virtualSize = vSize;
+                    if (backingOffset != 0L || backingSize != 0) {
+                        if (backingOffset < 72L || backingSize <= 0 || backingSize > 1023
+                            || backingOffset + backingSize > clusterSize) {
+                            throw new IOException("Invalid QCOW2 backing file header");
+                        }
+                        byte[] rawBacking = new byte[backingSize];
+                        if (!readExact(backingOffset, rawBacking, 0, backingSize)) {
+                            throw new IOException("Failed to read QCOW2 backing file path");
+                        }
+                        String backingPath = new String(rawBacking, StandardCharsets.UTF_8);
+                        File backingFile = backingPath.startsWith("/")
+                            ? new File(backingPath)
+                            : new File(file.getParentFile(), backingPath);
+                        parentReader = new VirtualDiskReader(backingFile, depth + 1);
+                    }
+                    backing = parentReader;
+                    byte[] l1Raw = new byte[l1Size * 8];
+                    if (!readExact(l1Offset, l1Raw, 0, l1Raw.length)) {
+                        throw new IOException("Failed to read QCOW2 L1 table");
+                    }
+                    l1 = new long[l1Size];
+                    ByteBuffer l1bb = ByteBuffer.wrap(l1Raw).order(ByteOrder.BIG_ENDIAN);
+                    for (int i = 0; i < l1Size; i++) {
+                        l1[i] = l1bb.getLong(i * 8);
+                    }
+                } else {
+                    qcow2 = false;
+                    clusterBits = 0;
+                    clusterSize = 0;
+                    l2Entries = 0;
+                    l1 = null;
+                    backing = null;
+                    virtualSize = fileLength;
                 }
-                qcow2 = true;
-                clusterBits = cBits;
-                clusterSize = 1 << cBits;
-                l2Entries = clusterSize / 8;
-                virtualSize = vSize;
-                byte[] l1Raw = new byte[l1Size * 8];
-                if (!readExact(l1Offset, l1Raw, 0, l1Raw.length)) {
-                    close();
-                    throw new IOException("Failed to read QCOW2 L1 table");
+            } catch (IOException | RuntimeException e) {
+                if (parentReader != null) {
+                    try {
+                        parentReader.close();
+                    } catch (IOException ignored) {
+                    }
                 }
-                l1 = new long[l1Size];
-                ByteBuffer l1bb = ByteBuffer.wrap(l1Raw).order(ByteOrder.BIG_ENDIAN);
-                for (int i = 0; i < l1Size; i++) {
-                    l1[i] = l1bb.getLong(i * 8);
+                try {
+                    raf.close();
+                } catch (IOException ignored) {
                 }
-            } else {
-                qcow2 = false;
-                clusterBits = 0;
-                clusterSize = 0;
-                l2Entries = 0;
-                l1 = null;
-                virtualSize = fileLength;
+                throw e;
             }
         }
 
@@ -365,8 +406,14 @@ public final class DiskGuestOsDetector {
             if (length <= 0 || offset < 0 || offset >= virtualSize) return null;
             int toRead = (int) Math.min(length, virtualSize - offset);
             byte[] out = new byte[toRead];
+            return readInto(offset, out, 0, toRead) ? out : null;
+        }
+
+        private boolean readInto(long offset, byte[] out, int dstOff, int length) {
+            if (length <= 0 || offset < 0 || offset >= virtualSize) return true;
+            int toRead = (int) Math.min(length, virtualSize - offset);
             if (!qcow2) {
-                return readExact(offset, out, 0, toRead) ? out : null;
+                return readExact(offset, out, dstOff, toRead);
             }
             int done = 0;
             while (done < toRead) {
@@ -378,21 +425,23 @@ public final class DiskGuestOsDetector {
                 long l1Idx = clusterIdx / l2Entries;
                 int l2Idx = (int) (clusterIdx % l2Entries);
                 if (l1Idx < 0 || l1Idx >= l1.length) {
+                    if (backing != null && !backing.readInto(cur, out, dstOff + done, chunk)) return false;
                     done += chunk;
                     continue;
                 }
                 long l2Off = l1[(int) l1Idx] & 0x00fffffffffffe00L;
                 if (l2Off == 0) {
+                    if (backing != null && !backing.readInto(cur, out, dstOff + done, chunk)) return false;
                     done += chunk;
                     continue;
                 }
                 long[] l2 = loadL2(l2Off);
-                if (l2 == null) return null;
+                if (l2 == null) return false;
                 long entry = l2[l2Idx];
                 if ((entry & (1L << 62)) != 0) {
                     byte[] inflated = readCompressedCluster(entry);
-                    if (inflated == null) return null;
-                    System.arraycopy(inflated, inCluster, out, done, chunk);
+                    if (inflated == null) return false;
+                    System.arraycopy(inflated, inCluster, out, dstOff + done, chunk);
                     done += chunk;
                     continue;
                 }
@@ -401,12 +450,14 @@ public final class DiskGuestOsDetector {
                     continue;
                 }
                 long hostCluster = entry & 0x00fffffffffffe00L;
-                if (hostCluster != 0 && !readExact(hostCluster + inCluster, out, done, chunk)) {
-                    return null;
+                if (hostCluster == 0) {
+                    if (backing != null && !backing.readInto(cur, out, dstOff + done, chunk)) return false;
+                } else if (!readExact(hostCluster + inCluster, out, dstOff + done, chunk)) {
+                    return false;
                 }
                 done += chunk;
             }
-            return out;
+            return true;
         }
 
         @Nullable
@@ -469,7 +520,11 @@ public final class DiskGuestOsDetector {
 
         @Override
         public void close() throws IOException {
-            raf.close();
+            try {
+                if (backing != null) backing.close();
+            } finally {
+                raf.close();
+            }
         }
     }
 }

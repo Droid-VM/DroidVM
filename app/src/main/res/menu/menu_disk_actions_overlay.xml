@@ -49,6 +49,11 @@
         android:title="@string/disk_change_password" />
 
     <item
+        android:id="@+id/menu_disk_windows_tools"
+        android:icon="@drawable/ic_key_windows"
+        android:title="@string/windows_service_title" />
+
+    <item
         android:id="@+id/menu_disk_clone"
         android:icon="@drawable/ic_card_multiple"
         android:title="@string/disk_clone" />
