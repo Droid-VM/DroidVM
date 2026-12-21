@@ -473,4 +473,71 @@ public class WindowsOperationClientTest {
         assertEquals("26200.10250", ver.latestBuildForArch("AMD64"));
         assertEquals("26200.10251", ver.latestBuildForArch("unknown"));
     }
+
+    @Test
+    public void buildsAndParsesBuiltinDriverOps() throws Exception {
+        JSONObject listOp = WindowsOperationClient.listBuiltinDriversOp();
+        assertEquals("list-builtin-drivers", listOp.getString("action"));
+
+        JSONObject installOp = WindowsOperationClient.installBuiltinDriversOp(
+            "disk-1", List.of("viostor", "virtio-gpu"), true, true, true, true);
+        assertEquals("install-builtin-drivers", installOp.getString("action"));
+        assertEquals("disk-1", installOp.getString("diskId"));
+        assertEquals(2, installOp.getJSONArray("driverIds").length());
+        assertTrue(installOp.getBoolean("installCert"));
+        assertTrue(installOp.getBoolean("enableTestSigning"));
+        assertTrue(installOp.getBoolean("registerRootDevices"));
+        assertTrue(installOp.getBoolean("setRtcUniversal"));
+
+        JSONObject buildOp = WindowsOperationClient.buildDiskOp(
+            "/sdcard/win11.iso", 1, "/sdcard/win11.qcow2", 40960, "qcow2");
+        WindowsOperationClient.attachBuiltinDrivers(buildOp, false, List.of("viostor"));
+        assertFalse(buildOp.has("installBuiltinDrivers"));
+        WindowsOperationClient.attachBuiltinDrivers(buildOp, true, List.of("viostor", "netkvm"));
+        assertTrue(buildOp.getBoolean("installBuiltinDrivers"));
+        assertEquals(2, buildOp.getJSONArray("builtinDriverIds").length());
+
+        JSONObject listResp = new JSONObject()
+            .put("state", "succeeded")
+            .put("result", new JSONObject()
+                .put("action", "list-builtin-drivers")
+                .put("builtinDrivers", new JSONObject()
+                    .put("available", true)
+                    .put("dir", "/data/user/0/cn.classfun.droidvm/files/usr/share/droidvm/windows-drivers")
+                    .put("arch", "arm64")
+                    .put("source", "gunyah-guest-drivers-windows")
+                    .put("commit", "a8f5abd")
+                    .put("hasCert", true)
+                    .put("testSigning", true)
+                    .put("realTimeIsUniversal", true)
+                    .put("drivers", new JSONArray()
+                        .put(new JSONObject()
+                            .put("id", "viostor")
+                            .put("inf", "viostor.inf")
+                            .put("name", "VirtIO SCSI Block (viostor)")
+                            .put("essential", true))
+                        .put(new JSONObject()
+                            .put("id", "virtio-gpu")
+                            .put("inf", "virtio_wddm_rs.inf")
+                            .put("name", "VirtIO GPU 3D (virtio_wddm_rs)")
+                            .put("essential", true))
+                        .put(new JSONObject()
+                            .put("id", "pvmpower")
+                            .put("inf", "pvmpower.inf")
+                            .put("name", "DroidVM Power Button")
+                            .put("rootDevice", "ROOT\\PVMPOWER")
+                            .put("essential", false)))));
+        WindowsOperationClient.BuiltinDriversInfo info =
+            new WindowsOperationClient.Status(listResp).builtinDrivers();
+        assertNotNull(info);
+        assertTrue(info.available);
+        assertEquals("arm64", info.arch);
+        assertTrue(info.hasCert);
+        assertTrue(info.supportsArch("arm64"));
+        assertTrue(info.supportsArch("aarch64"));
+        assertFalse(info.supportsArch("amd64"));
+        assertEquals(3, info.drivers.size());
+        assertEquals("ROOT\\PVMPOWER", info.drivers.get(2).rootDevice);
+        assertFalse(info.drivers.get(2).essential);
+    }
 }

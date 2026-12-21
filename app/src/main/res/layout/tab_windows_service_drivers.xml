@@ -111,6 +111,18 @@
                 android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_driver_install_builtin"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/windows_driver_install_builtin" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_driver_export"
                     style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="wrap_content"
@@ -118,7 +130,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="10dp"
                     android:text="@string/windows_driver_export" />
 
                 <com.google.android.material.button.MaterialButton
@@ -130,7 +142,7 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:minWidth="0dp"
-                    android:paddingHorizontal="12dp"
+                    android:paddingHorizontal="10dp"
                     android:text="@string/windows_driver_add_root_device" />
 
             </LinearLayout>

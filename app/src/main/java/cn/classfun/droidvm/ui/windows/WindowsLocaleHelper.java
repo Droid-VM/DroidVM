@@ -435,6 +435,12 @@ public final class WindowsLocaleHelper {
                 return context.getString(R.string.windows_op_phase_convert_disk);
             case "set_unattend":
                 return context.getString(R.string.windows_op_phase_set_unattend);
+            case "add_certificate":
+                return context.getString(R.string.windows_op_phase_add_certificate);
+            case "add_builtin_drivers":
+                return context.getString(R.string.windows_op_phase_add_builtin_drivers);
+            case "add_root_device":
+                return context.getString(R.string.windows_op_phase_add_root_device);
             case "add_driver":
                 return context.getString(R.string.windows_op_phase_add_driver);
             case "uup_iso":

@@ -196,6 +196,12 @@ public final class WindowsOperationClient {
             return raw == null ? null : new DiskFiles(raw);
         }
 
+        public BuiltinDriversInfo builtinDrivers() {
+            if (result == null) return null;
+            JSONObject raw = result.optJSONObject("builtinDrivers");
+            return raw == null ? null : new BuiltinDriversInfo(raw);
+        }
+
         public CatalogSearch catalogSearch() {
             if (result == null) return null;
             JSONObject raw = result.optJSONObject("catalogSearch");
@@ -1335,6 +1341,110 @@ public final class WindowsOperationClient {
             .put("action", "remove-capability")
             .put("diskId", diskId)
             .put("name", capabilityName);
+    }
+
+    public static final class BuiltinDriverEntry {
+        public final String id;
+        public final String inf;
+        public final String name;
+        public final String rootDevice;
+        public final boolean essential;
+
+        public BuiltinDriverEntry(JSONObject obj) {
+            id = optStr(obj, "id");
+            inf = optStr(obj, "inf");
+            String n = optStr(obj, "name");
+            name = n.isEmpty() ? id : n;
+            rootDevice = optStr(obj, "rootDevice");
+            essential = !obj.has("essential") || obj.optBoolean("essential", true);
+        }
+    }
+
+    public static final class BuiltinDriversInfo {
+        public final boolean available;
+        public final String dir;
+        public final String arch;
+        public final String source;
+        public final String commit;
+        public final boolean hasCert;
+        public final boolean testSigning;
+        public final boolean realTimeIsUniversal;
+        public final List<BuiltinDriverEntry> drivers;
+
+        public BuiltinDriversInfo(JSONObject obj) {
+            available = obj.optBoolean("available", false);
+            dir = optStr(obj, "dir");
+            String a = optStr(obj, "arch");
+            arch = a.isEmpty() ? "arm64" : a;
+            source = optStr(obj, "source");
+            commit = optStr(obj, "commit");
+            hasCert = obj.optBoolean("hasCert", false);
+            testSigning = obj.optBoolean("testSigning", true);
+            realTimeIsUniversal = obj.optBoolean("realTimeIsUniversal", true);
+            List<BuiltinDriverEntry> list = new ArrayList<>();
+            JSONArray arr = obj.optJSONArray("drivers");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item != null) list.add(new BuiltinDriverEntry(item));
+                }
+            }
+            drivers = Collections.unmodifiableList(list);
+        }
+
+        public boolean supportsArch(String targetArch) {
+            if (targetArch == null || targetArch.trim().isEmpty()) return true;
+            String norm = targetArch.trim().toLowerCase(java.util.Locale.ROOT);
+            if ("aarch64".equals(norm)) norm = "arm64";
+            if ("x64".equals(norm) || "x86_64".equals(norm)) norm = "amd64";
+            return arch.equalsIgnoreCase(norm);
+        }
+    }
+
+    public static JSONObject listBuiltinDriversOp() throws JSONException {
+        return new JSONObject().put("action", "list-builtin-drivers");
+    }
+
+    public static JSONObject installBuiltinDriversOp(
+        String diskId,
+        List<String> driverIds,
+        boolean installCert,
+        boolean enableTestSigning,
+        boolean registerRootDevices,
+        boolean setRtcUniversal
+    ) throws JSONException {
+        JSONObject op = new JSONObject()
+            .put("action", "install-builtin-drivers")
+            .put("diskId", diskId)
+            .put("installCert", installCert)
+            .put("enableTestSigning", enableTestSigning)
+            .put("registerRootDevices", registerRootDevices)
+            .put("setRtcUniversal", setRtcUniversal);
+        if (driverIds != null && !driverIds.isEmpty()) {
+            JSONArray arr = new JSONArray();
+            for (String id : driverIds) {
+                if (id != null && !id.trim().isEmpty()) arr.put(id.trim());
+            }
+            if (arr.length() > 0) op.put("driverIds", arr);
+        }
+        return op;
+    }
+
+    public static JSONObject attachBuiltinDrivers(
+        JSONObject op,
+        boolean installBuiltinDrivers,
+        List<String> builtinDriverIds
+    ) throws JSONException {
+        if (!installBuiltinDrivers) return op;
+        op.put("installBuiltinDrivers", true);
+        if (builtinDriverIds != null && !builtinDriverIds.isEmpty()) {
+            JSONArray arr = new JSONArray();
+            for (String id : builtinDriverIds) {
+                if (id != null && !id.trim().isEmpty()) arr.put(id.trim());
+            }
+            if (arr.length() > 0) op.put("builtinDriverIds", arr);
+        }
+        return op;
     }
 
     public static JSONObject addDriverOp(

@@ -674,11 +674,18 @@
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
+                            <cn.classfun.droidvm.ui.widgets.row.SwitchRowWidget
+                                android:id="@+id/sw_create_builtin_drivers"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:icon="@drawable/ic_memory"
+                                android:text="@string/windows_create_builtin_drivers" />
+
                             <TextView
                                 android:id="@+id/tv_create_drivers_empty"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:paddingTop="2dp"
+                                android:paddingTop="6dp"
                                 android:paddingBottom="8dp"
                                 android:text="@string/windows_create_drivers_empty"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
@@ -697,6 +704,15 @@
                                 android:gravity="end"
                                 android:orientation="horizontal"
                                 android:paddingTop="6dp">
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_create_choose_builtin_drivers"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="8dp"
+                                    android:text="@string/windows_create_builtin_drivers_select"
+                                    android:visibility="gone" />
 
                                 <com.google.android.material.button.MaterialButton
                                     android:id="@+id/btn_create_add_driver"

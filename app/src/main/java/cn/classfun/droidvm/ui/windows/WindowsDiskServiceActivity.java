@@ -180,8 +180,11 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
     private MaterialButton btnDriverSelectAll;
     private MaterialButton btnDriverRemove;
     private MaterialButton btnDriverAdd;
+    private MaterialButton btnDriverInstallBuiltin;
     private MaterialButton btnDriverExport;
     private MaterialButton btnDriverRootDevice;
+    @Nullable
+    private WindowsOperationClient.BuiltinDriversInfo builtinDriversInfo;
     private View cardDriverEmpty;
     private TextView tvDriverEmpty;
     private LinearLayout panelDriverContent;
@@ -629,6 +632,7 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
                 btnDriverSelectAll = v.findViewById(R.id.btn_driver_select_all);
                 btnDriverRemove = v.findViewById(R.id.btn_driver_remove);
                 btnDriverAdd = v.findViewById(R.id.btn_driver_add);
+                btnDriverInstallBuiltin = v.findViewById(R.id.btn_driver_install_builtin);
                 btnDriverExport = v.findViewById(R.id.btn_driver_export);
                 btnDriverRootDevice = v.findViewById(R.id.btn_driver_root_device);
                 cardDriverEmpty = v.findViewById(R.id.card_driver_empty);
@@ -888,6 +892,7 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
             btnInspectDisk,
             btnDriverRemove,
             btnDriverAdd,
+            btnDriverInstallBuiltin,
             btnDriverExport,
             btnDriverRootDevice,
             btnWucSystemUpdates,
@@ -928,6 +933,7 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
         btnDriverSelectAll.setOnClickListener(v -> onToggleSelectAllDrivers());
         btnDriverRemove.setOnClickListener(v -> onRemoveSelectedDrivers());
         btnDriverAdd.setOnClickListener(v -> showAddDriverDialog());
+        btnDriverInstallBuiltin.setOnClickListener(v -> showInstallBuiltinDriversDialog());
         btnDriverExport.setOnClickListener(v -> onExportDrivers());
         btnDriverRootDevice.setOnClickListener(v -> onAddRootDevice());
 
@@ -1161,11 +1167,35 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
                         : getString(R.string.windows_tools_unavailable));
                 }
                 updateControls();
+                if (finalAvailable && builtinDriversInfo == null) {
+                    loadBuiltinDriversInfo();
+                }
                 if (finalAvailable && !autoInspectedOnce
                     && selectedDiskId != null && !selectedDiskId.isEmpty() && !busy) {
                     autoInspectedOnce = true;
                     onInspectDisk();
                 }
+            });
+        });
+    }
+
+    private void loadBuiltinDriversInfo() {
+        runOnPool(() -> {
+            WindowsOperationClient.BuiltinDriversInfo info = null;
+            try {
+                WindowsOperationClient.Task task = client.start(WindowsOperationClient.listBuiltinDriversOp());
+                WindowsOperationClient.Status status = client.await(task, s -> {});
+                if (status.succeeded()) {
+                    info = status.builtinDrivers();
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to load built-in Windows drivers info", e);
+            }
+            WindowsOperationClient.BuiltinDriversInfo finalInfo = info;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                builtinDriversInfo = finalInfo;
+                updateControls();
             });
         });
     }
@@ -1196,6 +1226,9 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
         fabAction.setEnabled(enabled);
         fabAction.setAlpha(enabled ? 1.0f : 0.45f);
         btnDriverRemove.setEnabled(enabled && !selectedOemDrivers.isEmpty());
+        if (btnDriverInstallBuiltin != null && builtinDriversInfo != null && !builtinDriversInfo.available) {
+            btnDriverInstallBuiltin.setEnabled(false);
+        }
     }
 
     private void cancelCurrentTask() {
@@ -1956,6 +1989,9 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
     private void updateDriverButtons() {
         boolean enabled = toolAvailable && !busy;
         btnDriverRemove.setEnabled(enabled && !selectedOemDrivers.isEmpty());
+        if (btnDriverInstallBuiltin != null && builtinDriversInfo != null && !builtinDriversInfo.available) {
+            btnDriverInstallBuiltin.setEnabled(false);
+        }
         if (selectedOemDrivers.isEmpty()) {
             btnDriverRemove.setText(R.string.windows_driver_remove_selected);
         } else {
@@ -2270,6 +2306,106 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
                         }
                         tvVerifyResult.setVisibility(VISIBLE);
                         toast(getString(R.string.windows_verify_ok));
+                    });
+                } catch (Exception e) {
+                    toast(e.getMessage());
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void showInstallBuiltinDriversDialog() {
+        if (!requireDiskSelected()) return;
+        if (builtinDriversInfo == null || !builtinDriversInfo.available || builtinDriversInfo.drivers.isEmpty()) {
+            toast(getString(R.string.windows_create_builtin_drivers_unavailable));
+            return;
+        }
+        WindowsOperationClient.BuiltinDriversInfo info = builtinDriversInfo;
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(20), dp(12), dp(20), dp(8));
+
+        TextView tvDesc = new TextView(this);
+        tvDesc.setText(getString(
+            R.string.windows_driver_install_builtin_desc,
+            info.arch.toUpperCase(Locale.ROOT)
+        ));
+        tvDesc.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+        tvDesc.setPadding(0, 0, 0, dp(8));
+        content.addView(tvDesc);
+
+        com.google.android.material.checkbox.MaterialCheckBox cbCert =
+            new com.google.android.material.checkbox.MaterialCheckBox(this);
+        cbCert.setText(R.string.windows_driver_install_builtin_cert);
+        cbCert.setChecked(info.hasCert);
+        cbCert.setVisibility(info.hasCert ? VISIBLE : GONE);
+        content.addView(cbCert);
+
+        com.google.android.material.checkbox.MaterialCheckBox cbTestSigning =
+            new com.google.android.material.checkbox.MaterialCheckBox(this);
+        cbTestSigning.setText(R.string.windows_driver_install_builtin_testsigning);
+        cbTestSigning.setChecked(info.testSigning);
+        content.addView(cbTestSigning);
+
+        com.google.android.material.checkbox.MaterialCheckBox cbRootDevices =
+            new com.google.android.material.checkbox.MaterialCheckBox(this);
+        cbRootDevices.setText(R.string.windows_driver_install_builtin_root_devices);
+        cbRootDevices.setChecked(true);
+        content.addView(cbRootDevices);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(resolveAttrColor(com.google.android.material.R.attr.colorOutlineVariant));
+        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(MATCH_PARENT, dp(1));
+        divLp.topMargin = dp(8);
+        divLp.bottomMargin = dp(8);
+        content.addView(divider, divLp);
+
+        List<com.google.android.material.checkbox.MaterialCheckBox> driverBoxes = new ArrayList<>();
+        for (WindowsOperationClient.BuiltinDriverEntry entry : info.drivers) {
+            com.google.android.material.checkbox.MaterialCheckBox cb =
+                new com.google.android.material.checkbox.MaterialCheckBox(this);
+            String label = entry.inf.isEmpty() ? entry.name : fmt("%s (%s)", entry.name, entry.inf);
+            if (!entry.rootDevice.isEmpty()) {
+                label = fmt("%s \u00b7 %s", label, entry.rootDevice);
+            }
+            cb.setText(label);
+            cb.setChecked(true);
+            content.addView(cb);
+            driverBoxes.add(cb);
+        }
+        scroll.addView(content);
+
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.windows_driver_install_builtin_title)
+            .setView(scroll)
+            .setPositiveButton(R.string.windows_driver_install_builtin, (d, w) -> {
+                List<String> chosen = new ArrayList<>();
+                for (int i = 0; i < info.drivers.size(); i++) {
+                    if (driverBoxes.get(i).isChecked()) {
+                        chosen.add(info.drivers.get(i).id);
+                    }
+                }
+                if (chosen.isEmpty()) {
+                    toast(getString(R.string.windows_driver_install_builtin_select_none));
+                    return;
+                }
+                List<String> subset = chosen.size() == info.drivers.size() ? null : chosen;
+                try {
+                    JSONObject op = WindowsOperationClient.installBuiltinDriversOp(
+                        selectedDiskId,
+                        subset,
+                        info.hasCert && cbCert.isChecked(),
+                        cbTestSigning.isChecked(),
+                        cbRootDevices.isChecked(),
+                        info.realTimeIsUniversal
+                    );
+                    runOperation(op, status -> {
+                        JSONObject p = status.payload();
+                        int count = p == null ? chosen.size() : p.optInt("installedCount", chosen.size());
+                        toast(getString(R.string.windows_driver_install_builtin_done, count));
+                        onInspectDisk();
                     });
                 } catch (Exception e) {
                     toast(e.getMessage());

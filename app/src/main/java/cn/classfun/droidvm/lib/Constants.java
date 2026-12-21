@@ -56,6 +56,11 @@ public final class Constants {
     public static String getEdk2VarsPath() {
         return pathJoin(getDataDir(), "/usr/share/droidvm/edk2-gunyah.vars.fd");
     }
+
+    @NonNull
+    public static String getBuiltinWindowsDriversDir() {
+        return pathJoin(getDataDir(), "/usr/share/droidvm/windows-drivers");
+    }
     /** crosvm arm64 pflash window: AARCH64_PLATFORM_MMIO_SIZE (8 MiB). */
     public static final long PFLASH_MAX_SIZE = 8L * 1024 * 1024;
     public static final String GITHUB_ISSUE_URL = "https://github.com/Droid-VM/DroidVM/issues";

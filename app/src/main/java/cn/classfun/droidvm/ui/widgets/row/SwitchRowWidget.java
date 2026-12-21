@@ -97,6 +97,16 @@ public final class SwitchRowWidget extends FrameLayout {
         iconView.setContentDescription(context.getString(textId));
     }
 
+    public void setSubtitle(@Nullable CharSequence subtitle) {
+        if (subtitle != null && subtitle.length() > 0) {
+            subtitleView.setText(subtitle);
+            subtitleView.setVisibility(VISIBLE);
+        } else {
+            subtitleView.setText("");
+            subtitleView.setVisibility(GONE);
+        }
+    }
+
     public boolean isChecked() {
         return switchView.isChecked();
     }
