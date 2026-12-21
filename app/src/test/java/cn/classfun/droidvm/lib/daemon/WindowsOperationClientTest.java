@@ -460,5 +460,17 @@ public class WindowsOperationClientTest {
         WindowsOperationClient.Status st = new WindowsOperationClient.Status(resp);
         assertNotNull(st.payload());
         assertEquals("arm64", st.payload().getString("arch"));
+
+        WindowsOperationClient.UupOptionVersion ver = new WindowsOperationClient.UupOptionVersion(new JSONObject()
+            .put("id", "25h2")
+            .put("name", "25H2 (26200)")
+            .put("query", "26200")
+            .put("latestBuild", "26200.10251")
+            .put("latestBuilds", new JSONObject()
+                .put("arm64", "26200.10251")
+                .put("amd64", "26200.10250")));
+        assertEquals("26200.10251", ver.latestBuildForArch("arm64"));
+        assertEquals("26200.10250", ver.latestBuildForArch("AMD64"));
+        assertEquals("26200.10251", ver.latestBuildForArch("unknown"));
     }
 }

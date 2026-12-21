@@ -700,6 +700,14 @@ public final class WindowsOperationClient {
             }
             latestBuilds = Collections.unmodifiableMap(lb);
         }
+
+        public String latestBuildForArch(String arch) {
+            if (arch != null && !arch.isEmpty()) {
+                String byArch = latestBuilds.get(arch.toLowerCase(java.util.Locale.ROOT));
+                if (byArch != null && !byArch.isEmpty()) return byArch;
+            }
+            return latestBuild.isEmpty() ? null : latestBuild;
+        }
     }
 
     public static final class UupOptionFamily {

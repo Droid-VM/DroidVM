@@ -645,7 +645,7 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
             selectedCatalogBuild = null;
             selectedCatalogUpdateId = null;
             loadedUupItems = new ArrayList<>();
-            tvUupSelected.setText(R.string.windows_create_uup_latest_hint);
+            updateUupSelectionHint();
             tvUupResultsHeader.setVisibility(GONE);
             boxUupResults.removeAllViews();
             boxUupResults.setVisibility(GONE);
@@ -1019,10 +1019,38 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
         scrollWizard.scrollTo(0, 0);
     }
 
+    @Nullable
+    private String resolveEffectiveCatalogBuild() {
+        if (selectedCatalogBuild != null && !selectedCatalogBuild.isEmpty()) {
+            return selectedCatalogBuild;
+        }
+        if (selectedUupVersion != null) {
+            String byVersion = selectedUupVersion.latestBuildForArch(uupArch);
+            if (byVersion != null && !byVersion.isEmpty()) {
+                return byVersion;
+            }
+        }
+        return null;
+    }
+
+    private void updateUupSelectionHint() {
+        if (selectedCatalogBuild != null && !selectedCatalogBuild.isEmpty()) {
+            return;
+        }
+        String effective = resolveEffectiveCatalogBuild();
+        if (effective != null && selectedUupVersion != null) {
+            tvUupSelected.setText(getString(
+                R.string.windows_create_uup_selected_build, effective, selectedUupVersion.name));
+        } else {
+            tvUupSelected.setText(R.string.windows_create_uup_latest_hint);
+        }
+    }
+
     private void refreshStep4Summary() {
         boolean isUup = "uup".equals(sourceMode);
         if (isUup) {
-            String build = selectedCatalogBuild != null ? selectedCatalogBuild : "latest";
+            String effectiveBuild = resolveEffectiveCatalogBuild();
+            String build = effectiveBuild != null ? effectiveBuild : "latest";
             String updTag = cbUupIntegrateUpdates.isChecked()
                 ? getString(R.string.windows_uup_integrate_updates)
                 : "base-only";
@@ -1385,8 +1413,15 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
         if (selectedUupVersion != null && (applyDefaultQuery || trimText(inputUupQuery).isEmpty())) {
             inputUupQuery.setText(selectedUupVersion.query);
         }
+        if (applyDefaultQuery) {
+            selectedCatalogBuild = null;
+            selectedCatalogUpdateId = null;
+        }
+        updateUupSelectionHint();
         updateArchMismatchBanner();
         bindDropdown(ddUupVersion, labels, initialPos, pos -> {
+            selectedCatalogBuild = null;
+            selectedCatalogUpdateId = null;
             if (pos == 0) {
                 selectedUupVersion = null;
                 inputUupQuery.setText("windows-server".equals(family.id) ? "Windows Server" : family.name);
@@ -1395,6 +1430,7 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
                 selectedUupVersion = picked;
                 inputUupQuery.setText(picked.query);
             }
+            updateUupSelectionHint();
             updateArchMismatchBanner();
             if (toolAvailable && !busy) {
                 onQueryUup();
@@ -2359,7 +2395,8 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
         final int finalSizeMib = sizeMib;
         final String kindLabel = formatOutputLabel(uupOutputKind);
         final String sizeLabel = isDisk ? formatSizeSummary(sizeBytes) : "";
-        final String buildLabel = selectedCatalogBuild != null ? selectedCatalogBuild : "latest";
+        final String effectiveCatalogBuild = resolveEffectiveCatalogBuild();
+        final String buildLabel = effectiveCatalogBuild != null ? effectiveCatalogBuild : "latest";
         final String langDisplay = WindowsLocaleHelper.formatLocale(this, languageTag);
         final String editionDisplay = WindowsLocaleHelper.formatEdition(this, selectedEdition, selectedEdition);
         new MaterialAlertDialogBuilder(this)
@@ -2372,7 +2409,7 @@ public class WindowsImageCreateActivity extends AppCompatActivity {
                 try {
                     JSONObject op = WindowsOperationClient.uupBuildOp(
                         uupArch,
-                        selectedCatalogBuild,
+                        effectiveCatalogBuild,
                         languageTag.toLowerCase(Locale.ROOT),
                         selectedEdition,
                         uupOutputKind,
