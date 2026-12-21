@@ -284,6 +284,76 @@ public final class ShizukuShellService extends IShizukuShellService.Stub {
         }
     }
 
+    private static final class PrebuiltPack {
+        @NonNull final String archiveAsset;
+        @NonNull final String hashAsset;
+        @NonNull final String source;
+
+        PrebuiltPack(
+            @NonNull String archiveAsset,
+            @NonNull String hashAsset,
+            @NonNull String source
+        ) {
+            this.archiveAsset = archiveAsset;
+            this.hashAsset = hashAsset;
+            this.source = source;
+        }
+    }
+
+    @NonNull
+    private static ArrayList<PrebuiltPack> getPrebuiltPacks(@NonNull ZipFile zip, @NonNull String abi) {
+        var packs = new ArrayList<PrebuiltPack>(2);
+        packs.add(new PrebuiltPack(
+            fmt("prebuilts/prebuilt-%s.tar.xz", abi),
+            fmt("prebuilts/prebuilt-%s.json", abi),
+            "prebuilt"
+        ));
+        var winArchive = fmt("prebuilts/prebuilt-windows-drivers-%s.tar.xz", abi);
+        var winManifest = fmt("prebuilts/prebuilt-windows-drivers-%s.json", abi);
+        if (zip.getEntry(pathJoin("assets", winArchive)) != null
+            && zip.getEntry(pathJoin("assets", winManifest)) != null) {
+            packs.add(new PrebuiltPack(winArchive, winManifest, "prebuilt-windows-drivers"));
+        }
+        return packs;
+    }
+
+    private static boolean needsExtractPrebuiltPack(
+        @NonNull ZipFile zip,
+        @NonNull File root,
+        @NonNull HashFile localHash,
+        @NonNull PrebuiltPack pack
+    ) {
+        try {
+            var storedHash = localHash.lookupSHA256(pack.archiveAsset);
+            var assetHash = lookupAssetHash(zip, pack.archiveAsset);
+            if (!storedHash.equalsIgnoreCase(assetHash)) return true;
+            var prebuiltHash = new HashFile(loadJsonFromZip(zip, pathJoin("assets", pack.hashAsset)));
+            for (var item : prebuiltHash.values()) {
+                var localFile = new File(root, item.file);
+                if (!localFile.isFile()) return true;
+                if (!sha256File(localFile).equalsIgnoreCase(item.sha256)) return true;
+            }
+            return false;
+        } catch (Throwable t) {
+            Log.d(TAG, fmt("needsExtractPrebuiltPack(%s) -> true", pack.archiveAsset), t);
+            return true;
+        }
+    }
+
+    @SuppressWarnings("ResultOfMethodCallIgnored")
+    private static void cleanupPrebuiltSource(@NonNull File root, @NonNull HashFile localHash, @NonNull String source) {
+        var cleanups = new ArrayList<String>();
+        for (var item : localHash.values()) {
+            if (!source.equals(item.source)) continue;
+            var localFile = new File(root, item.file);
+            if (localFile.exists()) localFile.delete();
+            cleanups.add(item.file);
+        }
+        for (var file : cleanups) {
+            localHash.remove(file);
+        }
+    }
+
     @Override
     public boolean needsExtractPrebuiltFromApk(String apkPath, String destRoot, String[] supportedAbis) {
         if (apkPath == null || destRoot == null || supportedAbis == null) return true;
@@ -293,17 +363,9 @@ public final class ShizukuShellService extends IShizukuShellService.Stub {
         try (var zip = new ZipFile(apkPath)) {
             var abi = findPrebuiltAbi(zip, supportedAbis);
             if (abi == null) return true;
-            var asset = fmt("prebuilts/prebuilt-%s.tar.xz", abi);
-            var hashAsset = fmt("prebuilts/prebuilt-%s.json", abi);
             var localHash = new HashFile(localHashFile);
-            var storedHash = localHash.lookupSHA256(asset);
-            var assetHash = lookupAssetHash(zip, asset);
-            if (!storedHash.equalsIgnoreCase(assetHash)) return true;
-            var prebuiltHash = new HashFile(loadJsonFromZip(zip, pathJoin("assets", hashAsset)));
-            for (var item : prebuiltHash.values()) {
-                var localFile = new File(root, item.file);
-                if (!localFile.isFile()) return true;
-                if (!sha256File(localFile).equalsIgnoreCase(item.sha256)) return true;
+            for (var pack : getPrebuiltPacks(zip, abi)) {
+                if (needsExtractPrebuiltPack(zip, root, localHash, pack)) return true;
             }
             return false;
         } catch (Throwable t) {
@@ -319,47 +381,49 @@ public final class ShizukuShellService extends IShizukuShellService.Stub {
         if (apkPath == null || destRoot == null || supportedAbis == null) {
             return "Invalid arguments";
         }
-        if (!needsExtractPrebuiltFromApk(apkPath, destRoot, supportedAbis)) {
-            return null;
-        }
         try (var zip = new ZipFile(apkPath)) {
             var abi = findPrebuiltAbi(zip, supportedAbis);
             if (abi == null) return "No prebuilt archive in APK for supported ABIs";
-            var asset = fmt("prebuilts/prebuilt-%s.tar.xz", abi);
-            var hashAsset = fmt("prebuilts/prebuilt-%s.json", abi);
             var root = new File(destRoot);
             if (!root.isDirectory() && !root.mkdirs()) {
                 return fmt("Failed to mkdir %s", root);
             }
-            var prebuiltHash = new HashFile(loadJsonFromZip(zip, pathJoin("assets", hashAsset)));
-            var entry = zip.getEntry(pathJoin("assets", asset));
-            if (entry == null) return fmt("Missing %s in APK", asset);
-            try (var raw = zip.getInputStream(entry);
-                 var xz = new XZInputStream(new BufferedInputStream(raw));
-                 var tar = new TarReader(xz)) {
-                tar.forEach((name, mode, size, content) -> {
-                    var outFile = new File(root, name);
-                    var parent = outFile.getParentFile();
-                    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-                        throw new IOException(fmt("Failed to mkdir %s", parent));
-                    }
-                    if (outFile.exists()) outFile.delete();
-                    try (var os = new FileOutputStream(outFile)) {
-                        copyStream(content, os);
-                    }
-                    outFile.setReadable(true, false);
-                    if ((mode & 0111) != 0 || name.startsWith("bin/") || name.startsWith("usr/bin/")) {
-                        outFile.setExecutable(true, false);
-                    }
-                });
-            }
             var localHashFile = new File(root, "hash.json");
+            var existingHash = localHashFile.isFile() ? HashFile.loadOrCreate(localHashFile) : null;
             var localHash = HashFile.loadOrCreate(localHashFile);
-            for (var item : prebuiltHash.values()) {
-                localHash.put(item.file, "prebuilt", item.sha256);
+            for (var pack : getPrebuiltPacks(zip, abi)) {
+                if (existingHash != null && !needsExtractPrebuiltPack(zip, root, existingHash, pack)) {
+                    continue;
+                }
+                cleanupPrebuiltSource(root, localHash, pack.source);
+                var prebuiltHash = new HashFile(loadJsonFromZip(zip, pathJoin("assets", pack.hashAsset)));
+                var entry = zip.getEntry(pathJoin("assets", pack.archiveAsset));
+                if (entry == null) return fmt("Missing %s in APK", pack.archiveAsset);
+                try (var raw = zip.getInputStream(entry);
+                     var xz = new XZInputStream(new BufferedInputStream(raw));
+                     var tar = new TarReader(xz)) {
+                    tar.forEach((name, mode, size, content) -> {
+                        var outFile = new File(root, name);
+                        var parent = outFile.getParentFile();
+                        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                            throw new IOException(fmt("Failed to mkdir %s", parent));
+                        }
+                        if (outFile.exists()) outFile.delete();
+                        try (var os = new FileOutputStream(outFile)) {
+                            copyStream(content, os);
+                        }
+                        outFile.setReadable(true, false);
+                        if ((mode & 0111) != 0 || name.startsWith("bin/") || name.startsWith("usr/bin/")) {
+                            outFile.setExecutable(true, false);
+                        }
+                    });
+                }
+                for (var item : prebuiltHash.values()) {
+                    localHash.put(item.file, pack.source, item.sha256);
+                }
+                localHash.put(pack.archiveAsset, lookupAssetHash(zip, pack.archiveAsset));
+                localHash.save(localHashFile);
             }
-            localHash.put(asset, lookupAssetHash(zip, asset));
-            localHash.save(localHashFile);
             return null;
         } catch (Throwable t) {
             Log.e(TAG, "extractPrebuiltFromApk failed", t);

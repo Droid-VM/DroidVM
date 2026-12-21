@@ -38,38 +38,60 @@ import cn.classfun.droidvm.lib.run.shizuku.ShizukuManager;
 
 public final class AssetUtils {
     private static final String TAG = "AssetsUtils";
-    private static String prebuiltAsset = null;
-    private static String prebuiltHash = null;
+    private static final String SOURCE_PREBUILT = "prebuilt";
+    private static final String SOURCE_WINDOWS_DRIVERS = "prebuilt-windows-drivers";
+    private static String prebuiltAbi = null;
     /** Hashes calculated from asset contents, which cannot change while the process lives. */
     private static final Map<String, String> computedAssetHashes = new ConcurrentHashMap<>();
+
+    private static final class PrebuiltPack {
+        @NonNull final String archiveAsset;
+        @NonNull final String hashAsset;
+        @NonNull final String source;
+
+        PrebuiltPack(
+            @NonNull String archiveAsset,
+            @NonNull String hashAsset,
+            @NonNull String source
+        ) {
+            this.archiveAsset = archiveAsset;
+            this.hashAsset = hashAsset;
+            this.source = source;
+        }
+    }
 
     private AssetUtils() {
     }
 
     @NonNull
-    private static String getPrebuiltAsset(@NonNull Context context) {
-        if (prebuiltAsset != null) return prebuiltAsset;
+    private static String getPrebuiltAbi(@NonNull Context context) {
+        if (prebuiltAbi != null) return prebuiltAbi;
         for (var abi : SUPPORTED_ABIS) {
-            var name = fmt("prebuilts/prebuilt-%s.tar.xz", abi);
-            if (checkAssetsExists(context, name)) {
-                prebuiltAsset = name;
-                return name;
+            var archive = fmt("prebuilts/prebuilt-%s.tar.xz", abi);
+            var manifest = fmt("prebuilts/prebuilt-%s.json", abi);
+            if (checkAssetsExists(context, archive) && checkAssetsExists(context, manifest)) {
+                prebuiltAbi = abi;
+                return abi;
             }
         }
         throw new RuntimeException("No prebuilt asset found for supported ABIs");
     }
 
     @NonNull
-    private static String getPrebuiltHash(@NonNull Context context) {
-        if (prebuiltHash != null) return prebuiltHash;
-        for (var abi : SUPPORTED_ABIS) {
-            var name = fmt("prebuilts/prebuilt-%s.json", abi);
-            if (checkAssetsExists(context, name)) {
-                prebuiltHash = name;
-                return name;
-            }
+    private static ArrayList<PrebuiltPack> getPrebuiltPacks(@NonNull Context context) {
+        var abi = getPrebuiltAbi(context);
+        var packs = new ArrayList<PrebuiltPack>(2);
+        packs.add(new PrebuiltPack(
+            fmt("prebuilts/prebuilt-%s.tar.xz", abi),
+            fmt("prebuilts/prebuilt-%s.json", abi),
+            SOURCE_PREBUILT
+        ));
+        var winArchive = fmt("prebuilts/prebuilt-windows-drivers-%s.tar.xz", abi);
+        var winManifest = fmt("prebuilts/prebuilt-windows-drivers-%s.json", abi);
+        if (checkAssetsExists(context, winArchive) && checkAssetsExists(context, winManifest)) {
+            packs.add(new PrebuiltPack(winArchive, winManifest, SOURCE_WINDOWS_DRIVERS));
         }
-        throw new RuntimeException("No prebuilt asset found for supported ABIs");
+        return packs;
     }
 
     @Nullable
@@ -302,6 +324,32 @@ public final class AssetUtils {
         }
     }
 
+    private static boolean needsExtractPrebuiltPack(
+        @NonNull Context context,
+        @NonNull HashFile localHash,
+        @NonNull PrebuiltPack pack
+    ) {
+        try {
+            var storedHash = localHash.lookupSHA256(pack.archiveAsset);
+            var assetHash = getAssetHash(context, pack.archiveAsset, true);
+            if (!storedHash.equalsIgnoreCase(assetHash)) return true;
+            var prebuiltHash = new HashFile(loadJSONFromAssets(context, pack.hashAsset));
+            for (var item : prebuiltHash.values()) {
+                var localFile = new File(context.getDataDir(), item.file);
+                if (!localFile.exists()) return true;
+                var localHashValue = getFileHash(context, item.file, false);
+                if (!localHashValue.equalsIgnoreCase(item.sha256)) {
+                    Log.i(TAG, fmt("File %s hash mismatch, needs extraction", item.file));
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
+            Log.d(TAG, fmt("Prebuilt pack %s hash check failed, extraction needed", pack.archiveAsset), e);
+            return true;
+        }
+    }
+
     public static boolean needsExtractPrebuilt(@NonNull Context context) {
         if (ExecutionMode.isAdbMode()) {
             var service = ShizukuManager.ensureService();
@@ -320,21 +368,9 @@ public final class AssetUtils {
         var localHashFile = new File(context.getDataDir(), "hash.json");
         if (!localHashFile.exists()) return true;
         try {
-            var asset = getPrebuiltAsset(context);
-            var hash = getPrebuiltHash(context);
             var localHash = new HashFile(localHashFile);
-            var storedHash = localHash.lookupSHA256(asset);
-            var assetHash = getAssetHash(context, asset, true);
-            if (!storedHash.equalsIgnoreCase(assetHash)) return true;
-            var prebuiltHash = new HashFile(loadJSONFromAssets(context, hash));
-            for (var item : prebuiltHash.values()) {
-                var localFile = new File(context.getDataDir(), item.file);
-                if (!localFile.exists()) return true;
-                var localHashValue = getFileHash(context, item.file, false);
-                if (!localHashValue.equalsIgnoreCase(item.sha256)) {
-                    Log.i(TAG, fmt("File %s hash mismatch, needs extraction", item.file));
-                    return true;
-                }
+            for (var pack : getPrebuiltPacks(context)) {
+                if (needsExtractPrebuiltPack(context, localHash, pack)) return true;
             }
         } catch (Exception e) {
             Log.d(TAG, "Prebuilt hash check failed, extraction needed", e);
@@ -343,7 +379,7 @@ public final class AssetUtils {
         return false;
     }
 
-    public static void cleanupPrebuilt(@NonNull Context context) {
+    private static void cleanupPrebuiltSource(@NonNull Context context, @NonNull String source) {
         var localHashFile = new File(context.getDataDir(), "hash.json");
         if (!localHashFile.exists()) return;
         HashFile localHash = null;
@@ -356,7 +392,7 @@ public final class AssetUtils {
         var cleanups = new ArrayList<String>();
         for (var item : localHash.values())
             try {
-                if (item.source == null || !item.source.equals("prebuilt")) continue;
+                if (!source.equals(item.source)) continue;
                 var localFile = new File(context.getDataDir(), item.file);
                 if (localFile.exists() && localFile.delete())
                     Log.d(TAG, fmt("Deleted prebuilt file: %s", localFile));
@@ -373,6 +409,11 @@ public final class AssetUtils {
         } catch (Exception e) {
             Log.d(TAG, "Failed to save local hash.json after cleanup", e);
         }
+    }
+
+    public static void cleanupPrebuilt(@NonNull Context context) {
+        cleanupPrebuiltSource(context, SOURCE_PREBUILT);
+        cleanupPrebuiltSource(context, SOURCE_WINDOWS_DRIVERS);
     }
 
     /**
@@ -417,34 +458,41 @@ public final class AssetUtils {
                 throw new IOException(fmt("ADB prebuilt extraction failed: %s", t.getMessage()), t);
             }
         }
-        if (!needsExtractPrebuilt(context)) {
-            Log.d(TAG, "Prebuilt archive is up to date, skipping extraction");
-            return;
-        }
-        var asset = getPrebuiltAsset(context);
-        var hash = getPrebuiltHash(context);
-        cleanupPrebuilt(context);
-        var prebuiltHash = new HashFile(loadJSONFromAssets(context, hash));
         var dataDir = context.getDataDir();
-        Log.i(TAG, fmt("Extracting %s to %s", asset, dataDir.getAbsolutePath()));
-        // Decompress the runtime payload in-process: XZ (org.tukaani:xz) + a
-        // minimal USTAR reader -- no 7za binary, no temp copy. Files are written
-        // by this (app-uid) process so they need no chown; bin/ and usr/bin/
-        // entries are made executable for the root daemon to run.
-        try (var in = context.getAssets().open(asset)) {
-            extractTarXz(in, dataDir);
-        }
-        Log.i(TAG, "Prebuilt extraction completed successfully");
         var localHashFile = new File(dataDir, "hash.json");
-        var localHash = HashFile.loadOrCreate(localHashFile);
-        try {
-            for (var item : prebuiltHash.values())
-                localHash.put(item.file, "prebuilt", item.sha256);
-            var assetHash = getAssetHash(context, asset, true);
-            localHash.put(asset, assetHash);
-            localHash.save(localHashFile);
-        } catch (Exception e) {
-            Log.w(TAG, "Failed to update local hash after prebuilt extraction", e);
+        var existingHash = localHashFile.exists() ? HashFile.loadOrCreate(localHashFile) : null;
+        var packs = getPrebuiltPacks(context);
+        var extractedAny = false;
+        for (var pack : packs) {
+            if (existingHash != null && !needsExtractPrebuiltPack(context, existingHash, pack)) {
+                Log.d(TAG, fmt("Prebuilt archive %s is up to date, skipping extraction", pack.archiveAsset));
+                continue;
+            }
+            cleanupPrebuiltSource(context, pack.source);
+            var prebuiltHash = new HashFile(loadJSONFromAssets(context, pack.hashAsset));
+            Log.i(TAG, fmt("Extracting %s to %s", pack.archiveAsset, dataDir.getAbsolutePath()));
+            // Decompress the runtime payload in-process: XZ (org.tukaani:xz) + a
+            // minimal USTAR reader -- no 7za binary, no temp copy. Files are written
+            // by this (app-uid) process so they need no chown; bin/ and usr/bin/
+            // entries are made executable for the root daemon to run.
+            try (var in = context.getAssets().open(pack.archiveAsset)) {
+                extractTarXz(in, dataDir);
+            }
+            extractedAny = true;
+            var localHash = HashFile.loadOrCreate(localHashFile);
+            try {
+                for (var item : prebuiltHash.values())
+                    localHash.put(item.file, pack.source, item.sha256);
+                var assetHash = getAssetHash(context, pack.archiveAsset, true);
+                localHash.put(pack.archiveAsset, assetHash);
+                localHash.save(localHashFile);
+                existingHash = localHash;
+            } catch (Exception e) {
+                Log.w(TAG, fmt("Failed to update local hash after extracting %s", pack.archiveAsset), e);
+            }
+        }
+        if (extractedAny) {
+            Log.i(TAG, "Prebuilt extraction completed successfully");
         }
     }
 
