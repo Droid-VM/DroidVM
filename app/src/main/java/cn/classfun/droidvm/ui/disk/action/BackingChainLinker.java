@@ -30,7 +30,6 @@ import java.util.UUID;
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.daemon.DaemonConnection;
 import cn.classfun.droidvm.lib.daemon.DiskConfigClient;
-import cn.classfun.droidvm.lib.store.base.DiskConfigOwnership;
 import cn.classfun.droidvm.lib.store.disk.DiskConfig;
 import cn.classfun.droidvm.lib.store.disk.DiskStore;
 import cn.classfun.droidvm.lib.utils.ImageUtils;
@@ -104,16 +103,6 @@ public final class BackingChainLinker {
             }
             if (onDone != null) main.post(onDone);
         });
-    }
-
-    private static DiskStore loadRegistry(Context context) throws IOException {
-        var store = new DiskStore();
-        if (!store.load(context)) throw new IOException("Cannot read disk registry");
-        return store;
-    }
-
-    private static void saveRegistry(Context context, DiskStore store) throws IOException {
-        if (!store.save(context)) throw new IOException("Cannot save disk registry");
     }
 
     /** {@code onUpdate} runs on the main thread on every outcome, so callers can chain on it. */
@@ -194,26 +183,17 @@ public final class BackingChainLinker {
     }
 
     /**
-     * Walk the chain upward from {@code startPath}, absolutizing headers as it goes. Fills
-     * {@code hops} child-first; returns the path of a missing parent file, or null.
+     * The native daemon owns registered images: it resolves relative header names against the
+     * image's own path and pins every parent by lease, so the client never execs qemu-img rebase
+     * directly from untrusted_app (#23B).
      */
-    private static final Images LEGACY_IMAGES = new Images() {
+    private static final Images NATIVE_IMAGES = new Images() {
         public Header inspect(String path) throws Exception {
             var info = ImageUtils.getImageInfo(path);
             var raw = info.optString("backing-filename", "");
             return new Header(raw, info.optString("full-backing-filename", raw));
         }
         public boolean exists(String path) { return new File(path).exists(); }
-        public void rebase(String path, String backing) throws Exception { ImageUtils.rebaseBacking(path, backing); }
-    };
-
-    /**
-     * The native daemon owns registered images: it resolves relative header names against the
-     * image's own path and pins every parent by lease, so the client never rewrites headers.
-     */
-    private static final Images NATIVE_IMAGES = new Images() {
-        public Header inspect(String path) throws Exception { return LEGACY_IMAGES.inspect(path); }
-        public boolean exists(String path) { return LEGACY_IMAGES.exists(path); }
         public void rebase(String path, String backing) { }
     };
 
@@ -223,26 +203,20 @@ public final class BackingChainLinker {
     }
 
     /**
-     * One registry edit: a revisioned native session when the daemon owns disks, otherwise the
-     * legacy file under its ownership gate. Untouched rows and root extensions stay exact.
+     * One registry edit via the daemon's revisioned native session. Untouched rows and root
+     * extensions stay exact.
      */
     private static void editRegistry(@NonNull Context context, @NonNull RegistryWork work) throws Exception {
         var client = new DiskConfigClient(request -> DaemonConnection.getInstance().request(request));
-        if (client.readSupported()) {
-            var session = client.edit();
-            var document = session.document();
-            var store = new DiskStore();
-            if (!store.load(document)) throw new IOException("Cannot read disk registry");
-            if (work.run(store, NATIVE_IMAGES)) {
-                document.put("disks", store.toJson().getJSONArray("disks"));
-                session.save(document);
-            }
-            return;
+        if (!client.readSupported()) throw new IOException("Daemon disk registry unavailable");
+        var session = client.edit();
+        var document = session.document();
+        var store = new DiskStore();
+        if (!store.load(document)) throw new IOException("Cannot read disk registry");
+        if (work.run(store, NATIVE_IMAGES)) {
+            document.put("disks", store.toJson().getJSONArray("disks"));
+            session.save(document);
         }
-        DiskConfigOwnership.legacyWrite(context.getFilesDir(), () -> {
-            var store = loadRegistry(context);
-            if (work.run(store, LEGACY_IMAGES)) saveRegistry(context, store);
-        });
     }
 
     static final class Header {
