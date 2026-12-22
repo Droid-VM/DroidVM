@@ -469,6 +469,7 @@ public final class DiskOperationActivity extends AppCompatActivity {
                 var compress = task.optString("compress", "none");
                 if (!compress.equals("none")) request.put("compress", compress);
                 if (task.optBoolean("preallocate", false)) request.put("preallocate", true);
+                if (task.optBoolean("drop_snapshots", false)) request.put("drop_snapshots", true);
                 return request;
             case "commit":
                 return request;

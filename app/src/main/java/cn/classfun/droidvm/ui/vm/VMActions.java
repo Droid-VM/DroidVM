@@ -864,7 +864,7 @@ public final class VMActions {
             .setTitle(R.string.vm_snapshot_disk_title)
             .setMessage(ctx.getString(R.string.vm_snapshot_disk_message, files.toString()))
             .setPositiveButton(R.string.vm_snapshot_disk_flatten,
-                (d, w) -> convertNext(ctx, convertLauncher, snapshotted, 0, proceed))
+                (d, w) -> convertNext(ctx, convertLauncher, snapshotted, 0, true, proceed))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
@@ -955,7 +955,7 @@ public final class VMActions {
             .setTitle(R.string.vm_compressed_disk_title)
             .setMessage(ctx.getString(R.string.vm_compressed_disk_message, files.toString()))
             .setPositiveButton(R.string.vm_compressed_disk_convert,
-                (d, w) -> convertNext(ctx, convertLauncher, compressed, 0, proceed))
+                (d, w) -> convertNext(ctx, convertLauncher, compressed, 0, false, proceed))
             .setNeutralButton(R.string.vm_compressed_disk_start_anyway, (d, w) -> proceed.run())
             .setNegativeButton(android.R.string.cancel, null)
             .create();
@@ -969,6 +969,7 @@ public final class VMActions {
         @NonNull ConvertLauncher convertLauncher,
         @NonNull JSONArray compressed,
         int i,
+        boolean dropSnapshots,
         @NonNull Runnable proceed
     ) {
         if (i >= compressed.length()) {
@@ -977,7 +978,7 @@ public final class VMActions {
         }
         var path = compressed.optString(i, "");
         if (path.isEmpty()) {
-            convertNext(ctx, convertLauncher, compressed, i + 1, proceed);
+            convertNext(ctx, convertLauncher, compressed, i + 1, dropSnapshots, proceed);
             return;
         }
         // The daemon rewrites registered disks under its file leases; there is no
@@ -994,14 +995,16 @@ public final class VMActions {
                 final Intent intent;
                 try {
                     // No compress: convert rewrites uncompressed and keeps an overlay's backing.
-                    intent = DiskOperationActivity.createIntent(ctx, disk.getId(), new JSONObject().put("action", "convert"));
+                    var task = new JSONObject().put("action", "convert");
+                    if (dropSnapshots) task.put("drop_snapshots", true);
+                    intent = DiskOperationActivity.createIntent(ctx, disk.getId(), task);
                 } catch (Exception e) {
                     Log.e(TAG, "Failed to build convert task", e);
                     return;
                 }
                 intent.putExtra(DiskOperationActivity.EXTRA_AUTOFINISH, true);
                 convertLauncher.launch(intent,
-                    () -> convertNext(ctx, convertLauncher, compressed, i + 1, proceed));
+                    () -> convertNext(ctx, convertLauncher, compressed, i + 1, dropSnapshots, proceed));
             });
         });
     }
