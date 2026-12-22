@@ -241,7 +241,8 @@ public final class VMVncDisplayActivity extends BaseVncActivity {
     @Override
     protected void onSetupActivity() {
         prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled);
+        input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled,
+            getIntent().getBooleanExtra(EXTRA_USB_INPUT, false));
         workspace = new ConsoleWorkspace(this, findViewById(R.id.main), displayContainer,
             findViewById(R.id.pointer_buttons), java.util.List.of(extraKeysPanel, phyKeyboard),
             input::sendPointerButton);

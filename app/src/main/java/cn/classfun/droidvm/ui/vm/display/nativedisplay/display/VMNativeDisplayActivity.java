@@ -127,6 +127,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
      * why touch is doing nothing; where the events go is the daemon's answer, not this one.
      */
     public static final String EXTRA_INPUT_ENABLED = "input_enabled";
+    /** Whether the VM's keyboard and mouse are USB ones (VMXhciConfig.usesUsbInput). */
+    public static final String EXTRA_USB_INPUT = "usb_input";
     /**
      * Whether this console corrects the VM's motion sensors (MotionSensors.corrected); without it
      * the console reads the VM store.
@@ -352,7 +354,8 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         keyboardGrab = new PhysicalKeyboardGrab(vmId, () -> screenId, screenInputEnabled);
         // The stored mode, before the views: the menu is reachable before the binder arrives, and
         // one built on a stale TOUCH would write that back over the stored mode.
-        input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled);
+        input = new ConsoleInput(this, vmId, () -> screenId, screenInputEnabled,
+            intent.getBooleanExtra(EXTRA_USB_INPUT, false));
 
         bindViews();
         input.setPointerCapture(findViewById(R.id.main),

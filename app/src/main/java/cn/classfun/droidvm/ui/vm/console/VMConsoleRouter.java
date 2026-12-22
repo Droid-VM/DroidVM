@@ -22,6 +22,7 @@ import cn.classfun.droidvm.lib.store.vm.MotionSensors;
 import cn.classfun.droidvm.lib.store.vm.VMBackend;
 import cn.classfun.droidvm.lib.store.vm.VMConfig;
 import cn.classfun.droidvm.lib.store.vm.VMScreenConfig;
+import cn.classfun.droidvm.lib.store.vm.VMXhciConfig;
 import cn.classfun.droidvm.ui.vm.display.nativedisplay.display.VMNativeDisplayActivity;
 import cn.classfun.droidvm.ui.vm.display.vnc.base.BaseVncActivity;
 import cn.classfun.droidvm.ui.vm.display.vnc.display.VMVncDisplayActivity;
@@ -118,6 +119,7 @@ public final class VMConsoleRouter {
         intent.putExtra(VMNativeDisplayActivity.EXTRA_VM_NAME, config.getName());
         intent.putExtra(VMNativeDisplayActivity.EXTRA_SCREEN, screenId);
         intent.putExtra(VMNativeDisplayActivity.EXTRA_INPUT_ENABLED, inputEnabled(item, screenId));
+        intent.putExtra(VMNativeDisplayActivity.EXTRA_USB_INPUT, VMXhciConfig.usesUsbInput(item));
         intent.putExtra(VMNativeDisplayActivity.EXTRA_MOTION_CORRECT, MotionSensors.corrected(item));
         intent.putExtra(VMNativeDisplayActivity.EXTRA_MOTION_MAGNETOMETER,
             MotionSensors.magnetometer(item));
@@ -153,6 +155,7 @@ public final class VMConsoleRouter {
         intent.putExtra(BaseVncActivity.EXTRA_VM_NAME, config.getName());
         intent.putExtra(BaseVncActivity.EXTRA_SCREEN, screenId);
         intent.putExtra(BaseVncActivity.EXTRA_INPUT_ENABLED, inputEnabled(config.item, screenId));
+        intent.putExtra(BaseVncActivity.EXTRA_USB_INPUT, VMXhciConfig.usesUsbInput(config.item));
         ctx.startActivity(intent);
     }
     /**

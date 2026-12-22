@@ -53,4 +53,18 @@ public enum InputMode {
     public boolean isVmPointer() {
         return this == MOUSE || this == TRACKPAD;
     }
+
+    /**
+     * Whether the mode drives a device that is virtio's whatever the VM's keyboard and mouse are
+     * (VMXhciConfig.usesUsbInput): a touchscreen or a trackpad is neither of the two.
+     */
+    public boolean needsVirtioDriver() {
+        return this == TOUCH || this == TRACKPAD;
+    }
+
+    /** The mode that does the same through the mouse: absolute for the screen, else relative. */
+    @NonNull
+    public InputMode usbCounterpart() {
+        return this == TOUCH ? TABLET : this == TRACKPAD ? MOUSE : this;
+    }
 }

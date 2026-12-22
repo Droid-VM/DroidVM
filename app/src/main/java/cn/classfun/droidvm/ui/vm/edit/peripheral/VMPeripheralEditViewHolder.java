@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.checkbox.MaterialCheckBox;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import cn.classfun.droidvm.R;
@@ -34,6 +35,8 @@ public final class VMPeripheralEditViewHolder extends RecyclerView.ViewHolder {
     // xHCI USB controller
     final View groupXhci;
     final TextView tvXhciId;
+    final MaterialCheckBox cbXhciUsbInput;
+    final TextView tvXhciUsbInputNote;
     final TextView tvXhciNote;
     final TextView tvXhciPassthroughOff;
     final LinearLayout xhciZoneExact;
@@ -80,6 +83,8 @@ public final class VMPeripheralEditViewHolder extends RecyclerView.ViewHolder {
         btnUnderrun = itemView.findViewById(R.id.btn_sound_underrun);
         groupXhci = itemView.findViewById(R.id.group_xhci);
         tvXhciId = itemView.findViewById(R.id.tv_xhci_id);
+        cbXhciUsbInput = itemView.findViewById(R.id.cb_xhci_usb_input);
+        tvXhciUsbInputNote = itemView.findViewById(R.id.tv_xhci_usb_input_note);
         tvXhciNote = itemView.findViewById(R.id.tv_xhci_note);
         tvXhciPassthroughOff = itemView.findViewById(R.id.tv_xhci_passthrough_off);
         xhciZoneExact = itemView.findViewById(R.id.xhci_zone_exact);
