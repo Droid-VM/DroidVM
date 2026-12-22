@@ -368,6 +368,8 @@ public final class QemuBackendInstance extends VMBackendInstance {
         if (!hasAnyScreen()) return;
         args.add("-device");
         args.add("virtio-multitouch-pci,disable-legacy=on,disable-modern=off");
+        // The USB keyboard is there with any controller (addUsbInput); this makes it the only one.
+        if (VMXhciConfig.usesUsbInput(config.item)) return;
         args.add("-device");
         args.add("virtio-keyboard-pci,disable-legacy=on,disable-modern=off");
     }

@@ -273,4 +273,20 @@ public final class VMXhciMigrationTest {
         assertTrue(VMXhciConfig.listControllers(item).isEmpty());
         assertFalse(VMXhciConfig.isEnabled(item));
     }
+
+    @Test
+    public void theFirstControllerDecidesWhetherTheKeyboardAndMouseAreUsb() {
+        // Off unless asked for: every VM there is keeps its virtio keyboards and mice.
+        assertFalse(VMXhciConfig.usesUsbInput(DataItem.newObject()));
+        var item = withPeripherals(
+            controllerEntry("xhci-0", 8, 8), controllerEntry("xhci-1", 8, 8));
+        assertFalse(VMXhciConfig.usesUsbInput(item));
+        // The second is one crosvm does not have.
+        VMXhciConfig.listControllers(item).get(1).setUsbInput(true);
+        assertFalse(VMXhciConfig.usesUsbInput(item));
+        VMXhciConfig.listControllers(item).get(0).setUsbInput(true);
+        assertTrue(VMXhciConfig.usesUsbInput(item));
+        VMXhciConfig.migrate(item);
+        assertTrue(VMXhciConfig.usesUsbInput(item));
+    }
 }

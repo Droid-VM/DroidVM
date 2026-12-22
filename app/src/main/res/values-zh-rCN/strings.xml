@@ -1106,6 +1106,7 @@
     <string name="vnc_menu_input_mode_tablet">手写板模式</string>
     <string name="vnc_menu_input_mode_trackpad">触控板模式</string>
     <string name="display_input_disabled_hint">这个屏幕没有启用输入设备。请到 VM 的图形设置开启，然后重新启动 VM。</string>
+    <string name="display_usb_input_hint">触控与触控板模式需要 guest 装 VirtIO 输入驱动。</string>
     <string name="vnc_menu_rotate">旋转屏幕</string>
     <string name="display_rotate_left">画面左转</string>
     <string name="display_rotate_right">画面右转</string>
@@ -1607,6 +1608,8 @@
     <string name="location_permission_cancel">取消</string>
     <string name="location_permission_declined">未授予位置权限，因此没有添加 GNSS 接收器。</string>
     <string name="location_permission_approximate">只允许了大致位置：手机的 GNSS 接收器需要精确位置，使用它的接收器会一直没有定位。</string>
+    <string name="edit_vm_xhci_usb_input">使用 USB 键盘鼠标</string>
+    <string name="edit_vm_xhci_usb_input_note">给没有 VirtIO 驱动的 guest，例如 Windows 与它的安装程序。取代 VirtIO 键盘与鼠标，所有屏幕共用一组，占一个 USB 2.0 Port。</string>
     <string name="edit_vm_xhci_rules_note">绑定存放在 app 的「USB直通规则」。</string>
     <string name="edit_vm_xhci_passthrough_off">USB 直通未启用，VM 启动时会忽略 USB 设备，请至「设置 → USB直通规则」启用 USB 直通。</string>
     <string name="edit_vm_xhci_device_add">新增设备</string>

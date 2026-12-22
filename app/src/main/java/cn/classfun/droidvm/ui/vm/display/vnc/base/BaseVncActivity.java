@@ -67,6 +67,8 @@ public abstract class BaseVncActivity extends AppCompatActivity implements ImeIn
      * one. Modes that ride RFB (the tablet pointer, the keyboard) are unaffected either way.
      */
     public static final String EXTRA_INPUT_ENABLED = "input_enabled";
+    /** Whether the VM's keyboard and mouse are USB ones (VMXhciConfig.usesUsbInput). */
+    public static final String EXTRA_USB_INPUT = "usb_input";
     protected static final int DEFAULT_PORT = VncSession.DEFAULT_PORT;
     protected final Handler mainHandler = new Handler(Looper.getMainLooper());
     /**

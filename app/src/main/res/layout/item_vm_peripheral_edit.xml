@@ -327,6 +327,22 @@
                 tools:text="xhci-0"
                 tools:visibility="visible" />
 
+            <!-- The controller's own keyboard and mouse, in place of the VM's virtio ones. -->
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/cb_xhci_usb_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/edit_vm_xhci_usb_input" />
+
+            <TextView
+                android:id="@+id/tv_xhci_usb_input_note"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/edit_vm_xhci_usb_input_note"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+
             <!-- Says where the rows below actually live: they are the app-wide attach rules seen
                  through this controller, not a list this VM's config carries. -->
             <TextView

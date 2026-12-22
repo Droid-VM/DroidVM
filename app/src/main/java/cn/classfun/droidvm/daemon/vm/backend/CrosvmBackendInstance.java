@@ -582,6 +582,11 @@ public final class CrosvmBackendInstance extends VMBackendInstance {
         // buildPeripheralCommand.
         if (!VMXhciConfig.isEnabled(item))
             args.add("--no-usb");
+        // The keyboards and mice below stay --input devices on this command line, fed through the
+        // same sockets; the switch makes crosvm mux them, and what its VNC servers inject, into
+        // one USB device instead of giving the guest a virtio device for each.
+        if (VMXhciConfig.usesUsbInput(item))
+            args.add("--usb-input");
         if (!item.optBoolean("sandbox", false))
             args.add("--disable-sandbox");
         if (item.optBoolean("hugepages", true))
@@ -1646,7 +1651,8 @@ public final class CrosvmBackendInstance extends VMBackendInstance {
      * it. The UI says the same thing on the row.</p>
      *
      * <p>An XHCI_USB peripheral emits nothing at all: whether the controller exists is decided by
-     * the --no-usb flag above, and crosvm's xHCI is one controller with a fixed 8/8 geometry that
+     * the --no-usb flag above, whether it carries the keyboard and mouse by --usb-input beside it,
+     * and crosvm's xHCI is one controller with a fixed 8/8 geometry that
      * no argument reaches. What this loop does for it is name what it ignored -- a second
      * controller, or port counts that are not the ones crosvm has -- which is the same thing the
      * editor's red text says before the VM is ever started.</p>

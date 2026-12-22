@@ -615,6 +615,18 @@ public final class VMPeripheralEditAdapter extends CardItemAdapter<VMPeripheralE
         holder.tvXhciId.setVisibility(named ? VISIBLE : GONE);
         holder.tvXhciId.setText(controllerId);
 
+        // The first controller's only: it is the one that carries the keyboard and mouse.
+        int usbInput = controllerIndexOf(position) == 0 ? VISIBLE : GONE;
+        holder.cbXhciUsbInput.setVisibility(usbInput);
+        holder.tvXhciUsbInputNote.setVisibility(usbInput);
+        holder.cbXhciUsbInput.setOnCheckedChangeListener(null);
+        holder.cbXhciUsbInput.setChecked(peripheral.getUsbInput());
+        holder.cbXhciUsbInput.setOnCheckedChangeListener((button, checked) -> {
+            int pos = holder.getBindingAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION) return;
+            new VMPeripheralConfig(items.get(pos)).setUsbInput(checked);
+        });
+
         boolean loaded = xhciHost != null && xhciHost.bindings().isLoaded();
         holder.tvXhciNote.setText(loaded
             ? R.string.edit_vm_xhci_rules_note : R.string.usb_rules_daemon_unavailable);
