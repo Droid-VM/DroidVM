@@ -1005,6 +1005,9 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
      * served on the RFB port instead of beside it.</p>
      */
     private boolean validateScreens() {
+        // An AVF VM has no screen at all, so nothing here takes effect. The rows are kept as they
+        // are for a switch back to crosvm; their defaults must not stop the VM from being saved.
+        if (parent.get("backend", VMBackend.DEFAULT) == VMBackend.AVF) return true;
         var crosvm = parent.get("backend", VMBackend.DEFAULT) == VMBackend.CROSVM;
         // Same rule the daemon enforces (crosvm_kms_screen): KMS is gpu-0 only, crosvm only,
         // and the only exporter on the VM, because crosvm replaces its whole backend list.
