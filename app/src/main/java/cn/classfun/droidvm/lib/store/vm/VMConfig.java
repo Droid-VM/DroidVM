@@ -85,7 +85,7 @@ public class VMConfig extends DataConfig {
         item.set(LendMthpMode.KEY, LendMthpMode.defaultForDevice(context));
         var hypervisor = VMHypervisor.defaultForNewVm(VMBackend.DEFAULT);
         item.set("hypervisor", hypervisor);
-        item.set("protected_vm", ProtectedVM.defaultFor(VMBackend.DEFAULT, hypervisor));
+        item.set("protected_vm", ProtectedVM.defaultFor(context, VMBackend.DEFAULT, hypervisor));
         var boot = BootConfig.of(config);
         boot.setKernel(getBuiltinKernelPath());
         boot.setInitrd(getBuiltinInitrdPath());

@@ -299,7 +299,7 @@ public final class VMEditBasicTab extends VMEditBaseTab {
         VMBackend backend = chooseBackend.getSelectedItem();
         VMHypervisor hypervisor = chooseHypervisor.getSelectedItem();
         ProtectedVM selected = chooseProtectedVm.getSelectedItem();
-        chooseProtectedVm.setDefaultItem(ProtectedVM.defaultFor(backend, hypervisor));
+        chooseProtectedVm.setDefaultItem(ProtectedVM.defaultFor(parent, backend, hypervisor));
         if (ProtectedVM.supportsPseudoUnprotected(backend, hypervisor)) {
             chooseProtectedVm.setDisabledItems(null);
         } else {

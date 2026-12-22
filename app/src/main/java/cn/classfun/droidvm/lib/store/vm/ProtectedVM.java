@@ -3,10 +3,14 @@
 // Additional permissions apply; see ADDITIONAL-PERMISSIONS in the repository root.
 package cn.classfun.droidvm.lib.store.vm;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 
 import cn.classfun.droidvm.R;
+import cn.classfun.droidvm.lib.data.QcomChipName;
+import cn.classfun.droidvm.lib.data.QcomGunyahSupports;
 import cn.classfun.droidvm.lib.store.base.DataItem;
 import cn.classfun.droidvm.lib.store.enums.Enums;
 import cn.classfun.droidvm.lib.store.enums.StringEnum;
@@ -41,8 +45,17 @@ public enum ProtectedVM implements StringEnum {
         return supportsPseudoUnprotected(backend, hypervisor);
     }
 
-    public static ProtectedVM defaultFor(VMBackend backend, VMHypervisor hypervisor) {
-        return supportsPseudoUnprotected(backend, hypervisor) ? PSEUDO_UNPROTECTED : PROTECTED_NORMAL;
+    /** The default for a new VM on this device; keep in step with the daemon's new_vm_defaults. */
+    public static ProtectedVM defaultFor(@NonNull Context context, VMBackend backend, VMHypervisor hypervisor) {
+        var nativeUnprotected = new QcomGunyahSupports(context)
+            .isCapacitySupported(QcomChipName.getCurrentSoC(), "unprotected");
+        return defaultFor(backend, hypervisor, nativeUnprotected);
+    }
+
+    /** @param nativeUnprotected the host's Gunyah runs real unprotected VMs */
+    static ProtectedVM defaultFor(VMBackend backend, VMHypervisor hypervisor, boolean nativeUnprotected) {
+        return supportsPseudoUnprotected(backend, hypervisor) && !nativeUnprotected
+            ? PSEUDO_UNPROTECTED : PROTECTED_NORMAL;
     }
 
     public static ProtectedVM resolveFor(ProtectedVM mode, VMBackend backend, VMHypervisor hypervisor) {

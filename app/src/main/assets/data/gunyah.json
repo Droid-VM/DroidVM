@@ -19,6 +19,11 @@
       "name": "Qualcomm Snapdragon 8 Elite Gen 5",
       "socs": ["SM8845", "SM8850", "SM8850AC", "SM8850P"],
       "capabilities": {"gunyah": true}
+    },
+    {
+      "name": "Qualcomm Snapdragon 8 Elite (Extreme) Gen 6",
+      "socs": ["SM8950", "SM8950AB", "SM8950AC", "SM8950P", "SM8975", "SM8975AB", "SM8975AC", "SM8975P"],
+      "capabilities": {"gunyah": true, "unprotected": true}
     }
   ]
 }

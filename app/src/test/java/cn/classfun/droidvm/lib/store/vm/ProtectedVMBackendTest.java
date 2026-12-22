@@ -26,9 +26,15 @@ public class ProtectedVMBackendTest {
             if (mode == ProtectedVM.PSEUDO_UNPROTECTED) continue;
             assertEquals(mode, ProtectedVM.resolveFor(mode, VMBackend.CROSVM, VMHypervisor.GENIEZONE));
         }
+    }
+
+    @Test
+    public void nativeUnprotectedHostsSkipPseudoUnprotected() {
         assertEquals(ProtectedVM.PSEUDO_UNPROTECTED,
-            ProtectedVM.defaultFor(VMBackend.CROSVM, VMHypervisor.GUNYAH));
+            ProtectedVM.defaultFor(VMBackend.CROSVM, VMHypervisor.GUNYAH, false));
         assertEquals(ProtectedVM.PROTECTED_NORMAL,
-            ProtectedVM.defaultFor(VMBackend.CROSVM, VMHypervisor.KVM));
+            ProtectedVM.defaultFor(VMBackend.CROSVM, VMHypervisor.GUNYAH, true));
+        assertEquals(ProtectedVM.PROTECTED_NORMAL,
+            ProtectedVM.defaultFor(VMBackend.CROSVM, VMHypervisor.KVM, false));
     }
 }
