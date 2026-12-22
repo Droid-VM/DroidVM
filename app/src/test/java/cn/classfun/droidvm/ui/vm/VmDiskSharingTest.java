@@ -20,7 +20,8 @@ import cn.classfun.droidvm.lib.store.vm.VMStore;
 public final class VmDiskSharingTest {
     /**
      * Slots are written {@code "/path"} for a writable virtio one, {@code "/path:ro"} for one
-     * attached read-only, and {@code "/path:cd"} for a CDROM-bus one whose flag says writable.
+     * attached read-only, and {@code "/path:cd"} or {@code "/path:uc"} for one in a VirtIO or
+     * USB optical drive whose flag says writable.
      */
     private static VMConfig vm(String name, String... slots) {
         var config = new VMConfig();
@@ -28,11 +29,12 @@ public final class VmDiskSharingTest {
         var disks = DataItem.newArray();
         for (var slot : slots) {
             boolean readonly = slot.endsWith(":ro");
-            boolean cdrom = slot.endsWith(":cd");
+            var bus = slot.endsWith(":cd") ? DiskBus.CDROM
+                : slot.endsWith(":uc") ? DiskBus.USB_CDROM : DiskBus.VIRTIO;
             var disk = DataItem.newObject();
-            disk.set("path", readonly || cdrom ? slot.substring(0, slot.length() - 3) : slot);
+            disk.set("path", readonly || bus.isCdrom() ? slot.substring(0, slot.length() - 3) : slot);
             disk.set("readonly", readonly);
-            disk.set("bus", cdrom ? DiskBus.CDROM : DiskBus.VIRTIO);
+            disk.set("bus", bus);
             disks.append(disk);
         }
         config.item.set("disks", disks);
@@ -48,10 +50,10 @@ public final class VmDiskSharingTest {
     /** An empty path is a slot the user has not filled in yet, never a file. */
     @Test
     public void attachedPathsSkipEmptySlotsAndOptionallyTheUnwritableOnes() {
-        var config = vm("a", "/data.qcow2", "/base.qcow2:ro", "/install.iso:cd", "");
-        assertEquals(List.of("/data.qcow2", "/base.qcow2", "/install.iso"),
+        var config = vm("a", "/data.qcow2", "/base.qcow2:ro", "/install.iso:cd", "/drivers.iso:uc", "");
+        assertEquals(List.of("/data.qcow2", "/base.qcow2", "/install.iso", "/drivers.iso"),
             new ArrayList<>(VmDiskSharing.attachedPaths(config, false)));
-        assertEquals("the CDROM bus is read-only in both backends, flag or no flag",
+        assertEquals("an optical drive is read-only in both backends, flag or no flag",
             List.of("/data.qcow2"),
             new ArrayList<>(VmDiskSharing.attachedPaths(config, true)));
     }
