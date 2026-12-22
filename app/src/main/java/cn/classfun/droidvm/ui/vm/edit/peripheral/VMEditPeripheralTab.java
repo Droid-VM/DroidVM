@@ -189,6 +189,11 @@ public final class VMEditPeripheralTab extends VMEditBaseTab
         return false;
     }
 
+    /** Whether the edited list has an xHCI controller, for what the other tabs put on it. */
+    public boolean hasUsbController() {
+        return VMXhciConfig.isEnabled(wrap());
+    }
+
     @Override
     public void loadConfig(@NonNull VMConfig config) {
         // Motion sensors set before they were a peripheral show up as their row.

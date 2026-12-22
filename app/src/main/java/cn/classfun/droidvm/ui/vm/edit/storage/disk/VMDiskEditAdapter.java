@@ -203,8 +203,10 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
     @NonNull
     private DiskBus[] busOptions(int position) {
         if (!pflashAllowed(position))
-            return new DiskBus[]{DiskBus.VIRTIO, DiskBus.SCSI, DiskBus.PMEM, DiskBus.CDROM};
-        return new DiskBus[]{DiskBus.VIRTIO, DiskBus.SCSI, DiskBus.PMEM, DiskBus.CDROM, DiskBus.PFLASH};
+            return new DiskBus[]{DiskBus.VIRTIO, DiskBus.SCSI, DiskBus.PMEM, DiskBus.CDROM,
+                DiskBus.USB_CDROM};
+        return new DiskBus[]{DiskBus.VIRTIO, DiskBus.SCSI, DiskBus.PMEM, DiskBus.CDROM,
+            DiskBus.USB_CDROM, DiskBus.PFLASH};
     }
 
     private static boolean containsPflash(@NonNull DiskBus[] options) {
@@ -213,14 +215,18 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
         return false;
     }
 
+    /** Puts a disc image into an optical drive, which is the user's own choice of one if it is. */
+    private void setDisc(@NonNull DataItem disk) {
+        userReadonly.put(disk, true);
+        if (!Enums.optEnum(disk, "bus", DiskBus.VIRTIO).isCdrom())
+            disk.set("bus", DiskBus.CDROM);
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     public void setPathAt(int position, String path) {
         if (position < 0 || position >= items.size()) return;
         var disk = items.get(position);
-        if (path.toLowerCase().endsWith(".iso")) {
-            userReadonly.put(disk, true);
-            disk.set("bus", DiskBus.CDROM);
-        }
+        if (path.toLowerCase().endsWith(".iso")) setDisc(disk);
         boolean wasForced = isForced(disk.optString("path", ""), position);
         disk.set("path", path);
         boolean forced = applyReadonly(disk, position);
@@ -241,16 +247,14 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
         var disk = items.get(position);
         disk.set("path", path);
         boolean iso = path.toLowerCase().endsWith(".iso");
-        if (iso) {
-            userReadonly.put(disk, true);
-            disk.set("bus", DiskBus.CDROM);
-        }
+        if (iso) setDisc(disk);
         boolean forced = applyReadonly(disk, position);
         updatingViews = true;
         try {
             holder.switchReadonly.setChecked(disk.optBoolean("readonly", false));
             holder.switchReadonly.setEnabled(!forced);
-            if (iso) holder.btnBus.setSelectedItem(DiskBus.CDROM);
+            if (iso) holder.btnBus.setSelectedItem(
+                Enums.optEnum(disk, "bus", DiskBus.CDROM));
         } finally {
             updatingViews = false;
         }
@@ -294,7 +298,7 @@ public final class VMDiskEditAdapter extends CardItemAdapter<VMDiskEditViewHolde
             if (pos == RecyclerView.NO_POSITION) return;
             var item = items.get(pos);
             item.set("bus", newVal);
-            if (!readonlyChanged) userReadonly.put(item, newVal == DiskBus.CDROM);
+            if (!readonlyChanged) userReadonly.put(item, ((DiskBus) newVal).isCdrom());
             applyReadonly(item, pos);
             try {
                 // PFLASH exclusivity changes other rows' options, so a

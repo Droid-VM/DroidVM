@@ -61,6 +61,14 @@ public final class PortableDevicesTest {
         assertTrue(args.isEmpty());
     }
 
+    /** The option crosvm parses: read-only is what it is, not a key. */
+    @Test
+    public void usbCdromIsAnOptionOfItsOwn() {
+        List<String> args = new ArrayList<>();
+        CrosvmBackendInstance.appendUsbCdrom(args, "/data/win11.iso");
+        assertEquals(List.of("--usb-cdrom", "/data/win11.iso,lock=false"), args);
+    }
+
     @Test
     public void batteryRowIsTheGoldfishBattery() {
         List<String> args = new ArrayList<>();

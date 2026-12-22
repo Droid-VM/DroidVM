@@ -56,6 +56,8 @@ import cn.classfun.droidvm.lib.store.vm.VMXhciConfig;
 public final class QemuBackendInstance extends VMBackendInstance {
     private static final String TAG = "QemuBackendInstance";
     private static final String RUN_PATH = pathJoin(DATA_DIR, "run");
+    /** The bus of the first xHCI controller, whose name a guest may have come to know. */
+    private static final String FIRST_USB_BUS = "usb-bus";
     private String qmpSocketPath = null;
     private String uartSocketPath = null;
     private String agentSocketPath = null;
@@ -299,6 +301,20 @@ public final class QemuBackendInstance extends VMBackendInstance {
                     args.add("-drive");
                     args.add(fmt("file=%s,if=pflash,format=raw", path));
                     break;
+                case USB_CDROM: {
+                    if (VMXhciConfig.isEnabled(config.item)) {
+                        var cdId = fmt("cd%d", driveCounter++);
+                        args.add("-drive");
+                        args.add(fmt("file=%s,if=none,id=%s,media=cdrom,readonly=on", path, cdId));
+                        args.add("-device");
+                        args.add(fmt("usb-storage,bus=%s.0,drive=%s,removable=on",
+                            FIRST_USB_BUS, cdId));
+                        break;
+                    }
+                    // The editor asks for a controller; a config from elsewhere may have none.
+                    Log.w(TAG, fmt("no xHCI controller for the USB CDROM %s: a VirtIO one", path));
+                }
+                // fall through
                 case CDROM: {
                     if (!scsiAdded) {
                         args.add("-device");
@@ -395,7 +411,7 @@ public final class QemuBackendInstance extends VMBackendInstance {
         if (controllers.isEmpty()) return;
         for (int i = 0; i < controllers.size(); i++) {
             var controller = controllers.get(i);
-            var busId = i == 0 ? "usb-bus" : fmt("usb-%s", controller.getControllerId());
+            var busId = i == 0 ? FIRST_USB_BUS : fmt("usb-%s", controller.getControllerId());
             args.add("-device");
             args.add(fmt("qemu-xhci,id=%s,p2=%d,p3=%d", busId,
                 qemuPorts(controller.getUsb2Ports(), busId),

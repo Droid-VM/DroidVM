@@ -34,6 +34,7 @@ import cn.classfun.droidvm.ui.vm.edit.base.VMEditBaseTab;
 import cn.classfun.droidvm.ui.vm.edit.base.VMEditTab;
 import cn.classfun.droidvm.ui.vm.edit.basic.VMEditBasicTab;
 import cn.classfun.droidvm.ui.vm.edit.boot.VMEditBootTab;
+import cn.classfun.droidvm.ui.vm.edit.peripheral.VMEditPeripheralTab;
 import cn.classfun.droidvm.ui.vm.edit.storage.dir.VMSharedDirEditAdapter;
 import cn.classfun.droidvm.ui.vm.edit.storage.disk.VMDiskEditAdapter;
 import cn.classfun.droidvm.ui.widgets.container.CardItemListView;
@@ -162,8 +163,11 @@ public final class VMEditStorageTab extends VMEditBaseTab {
             var path = d.optString("path", "");
             if (!checkFilePath(path, true))
                 return showValidateFailed(R.string.edit_vm_target_disk_path_invalid);
+            var bus = Enums.optEnum(d, "bus", DiskBus.VIRTIO);
+            if (bus == DiskBus.USB_CDROM && !hasUsbController())
+                return showValidateFailed(R.string.edit_vm_usb_cdrom_needs_xhci);
             // crosvm-only pflash size limit
-            if (crosvm && Enums.optEnum(d, "bus", DiskBus.VIRTIO) == DiskBus.PFLASH
+            if (crosvm && bus == DiskBus.PFLASH
                 && new File(path).length() > PFLASH_MAX_SIZE)
                 return showValidateFailed(parent.getString(
                     R.string.edit_vm_uefi_vars_too_large, PFLASH_MAX_SIZE / (1024 * 1024)));
@@ -185,6 +189,10 @@ public final class VMEditStorageTab extends VMEditBaseTab {
 
     /** The backend as currently selected in the basic tab (before save). */
     @NonNull
+    private boolean hasUsbController() {
+        return ((VMEditPeripheralTab) parent.getTab(VMEditTab.TAB_PERIPHERAL)).hasUsbController();
+    }
+
     private VMBackend currentBackend() {
         try {
             var basic = (VMEditBasicTab) parent.getTab(VMEditTab.TAB_BASIC);

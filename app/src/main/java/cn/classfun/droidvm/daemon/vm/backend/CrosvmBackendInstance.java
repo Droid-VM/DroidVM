@@ -763,6 +763,15 @@ public final class CrosvmBackendInstance extends VMBackendInstance {
         }
     }
 
+    /**
+     * A disc in an optical drive on the xHCI controller. However many there are, crosvm makes them
+     * the drives of one USB device, on one port.
+     */
+    static void appendUsbCdrom(@NonNull List<String> args, @NonNull String path) {
+        args.add("--usb-cdrom");
+        args.add(fmt("%s,lock=false", path));
+    }
+
     private void buildDiskCommand(@NonNull List<String> args) {
         var disks = config.item.opt("disks", null);
         if (disks == null) return;
@@ -786,6 +795,14 @@ public final class CrosvmBackendInstance extends VMBackendInstance {
                     args.add("--pmem");
                     args.add(arg.toString());
                     break;
+                case USB_CDROM:
+                    if (VMXhciConfig.isEnabled(config.item)) {
+                        appendUsbCdrom(args, path);
+                        break;
+                    }
+                    // The editor asks for a controller; a config from elsewhere may have none.
+                    Log.w(TAG, fmt("no xHCI controller for the USB CDROM %s: a VirtIO one", path));
+                    // fall through
                 case CDROM:
                     args.add("--scsi-block");
                     arg.append(",ro=true,type=cdrom,lock=false");
