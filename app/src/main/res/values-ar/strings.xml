@@ -2856,4 +2856,6 @@
     <string name="windows_op_phase_verify_image">جارٍ التحقق من سلامة القرص والإقلاع…</string>
     <string name="windows_op_phase_commit">جارٍ حفظ الصورة النهائية…</string>
     <string name="windows_op_unit_files_fmt">%1$d / %2$d ملف</string>
+    <string name="edit_vm_gpu_vram_size">حجم ذاكرة الرسومات (MiB)</string>
+    <string name="edit_vm_peripheral_type_screen_rotation">تدوير الشاشة</string>
 </resources>

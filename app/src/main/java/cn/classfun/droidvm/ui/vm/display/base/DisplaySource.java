@@ -30,6 +30,10 @@ public interface DisplaySource {
          */
         void onContentSize(int width, int height);
 
+        default void onDisplayGeometry(int width, int height, int rotation) {
+            onContentSize(width, height);
+        }
+
         /** Connection-level state for the status bar / connecting overlay. */
         void onStateChanged(@NonNull State state);
     }

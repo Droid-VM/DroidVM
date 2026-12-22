@@ -165,6 +165,8 @@ public final class VMPeripheralEditAdapter extends CardItemAdapter<VMPeripheralE
         // the moment it is added to PeripheralType.
         var menu = new PopupMenu(context, null).getMenu();
         for (var type : PeripheralType.values()) {
+            if (type == PeripheralType.SCREEN_ROTATION && (hasType(type)
+                || (xhciHost != null && xhciHost.backend() == VMBackend.QEMU))) continue;
             var item = menu.add(Menu.NONE, type.ordinal(), type.ordinal(),
                 type.getDisplayString(context));
             item.setIcon(type.getIconId());
@@ -194,6 +196,13 @@ public final class VMPeripheralEditAdapter extends CardItemAdapter<VMPeripheralE
                     return;
                 }
                 appendItem(VMPeripheralConfig.createDefaultGyroscope().item);
+                return;
+            }
+            if (type == PeripheralType.SCREEN_ROTATION) {
+                if (hasType(type)) return;
+                var config = new VMPeripheralConfig(DataItem.newObject());
+                config.setType(type);
+                appendItem(config.item);
                 return;
             }
             if (type == PeripheralType.GOLDFISH_BATTERY) {
@@ -267,7 +276,7 @@ public final class VMPeripheralEditAdapter extends CardItemAdapter<VMPeripheralE
         // -- what hangs off it is the host's device, already the host's to grant -- and the motion
         // sensors read the phone's sensors and the vibrator only plays on its motor, neither of
         // which needs a permission.
-        if (type != PeripheralType.XHCI_USB && type != PeripheralType.VIRTIO_GYROSCOPE
+        if (type != PeripheralType.SCREEN_ROTATION && type != PeripheralType.XHCI_USB && type != PeripheralType.VIRTIO_GYROSCOPE
             && type != PeripheralType.VIRTIO_VIBRATOR && type != PeripheralType.GOLDFISH_BATTERY
             && micPermissionGate != null) {
             micPermissionGate.accept(add);
@@ -321,6 +330,9 @@ public final class VMPeripheralEditAdapter extends CardItemAdapter<VMPeripheralE
                 var motor = context.getSystemService(Vibrator.class);
                 holder.tvVibratorNote.setText(motor != null && motor.hasVibrator()
                     ? R.string.edit_vm_vibrator_note : R.string.edit_vm_vibrator_note_none);
+                break;
+            case SCREEN_ROTATION:
+                holder.tvWarning.setVisibility(GONE);
                 break;
             case GOLDFISH_BATTERY:
                 holder.tvWarning.setVisibility(GONE);
