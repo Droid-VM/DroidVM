@@ -423,7 +423,8 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
         etGpuVenusPoolMb.setText(String.valueOf(item.optLong("gpu_venus_pool_mb", 256)));
         // A quota, not an allocation: crosvm meters host-visible memory against this rather
         // than reserving any. Only read when guest-alloc is off.
-        etGpuVramMb.setText(String.valueOf(item.optLong("gpu_vram_mb", 2048)));
+        long vram = item.optLong("gpu_vram_mb", -1);
+        etGpuVramMb.setText(vram < 0 ? "" : String.valueOf(vram));
         etGpuVramQuotaMb.setText(String.valueOf(item.optLong("gpu_vram_quota_mb", 2048)));
         etGpuVramFolioThresholdKb.setText(String.valueOf(
             item.optLong("gpu_vram_folio_threshold_kb", 1024)));
@@ -517,7 +518,7 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
     public boolean validateInput(@NonNull VMStore store) {
         if (!validateScreenGeometry()) return false;
         if (!checkInputField(etGpuHostPoolMb, false, 0, 65536)) return false;
-        if (screenGpu0.isScreenEnabled() && !checkInputField(etGpuVramMb, false, 1, 1048576))
+        if (screenGpu0.isScreenEnabled() && !checkInputField(etGpuVramMb, true, 1, 1048576))
             return false;
         if (!checkInputField(etGpuVramQuotaMb, false, 0, 65536)) return false;
         if (!checkInputField(etGpuVramFolioThresholdKb, false, 0, 1048576)) return false;
@@ -771,7 +772,9 @@ public final class VMEditGraphicsTab extends VMEditBaseTab {
             item.set("gpu_drm2kgsl_pool_mb", parseInt(getEditText(etGpuDrm2KgslPoolMb)));
             item.set("gpu_host_pool_mb", parseInt(getEditText(etGpuHostPoolMb)));
             item.set("gpu_venus_pool_mb", parseInt(getEditText(etGpuVenusPoolMb)));
-            item.set("gpu_vram_mb", parseInt(getEditText(etGpuVramMb)));
+            String vram = getEditText(etGpuVramMb);
+            if (vram.isEmpty()) item.remove("gpu_vram_mb");
+            else item.set("gpu_vram_mb", parseInt(vram));
             item.set("gpu_vram_quota_mb", parseInt(getEditText(etGpuVramQuotaMb)));
             item.set("gpu_vram_folio_threshold_kb",
                 parseInt(getEditText(etGpuVramFolioThresholdKb)));

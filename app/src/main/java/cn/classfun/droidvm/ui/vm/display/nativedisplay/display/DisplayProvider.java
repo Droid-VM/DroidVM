@@ -354,7 +354,7 @@ final class DisplayProvider {
 
     // The requested buffer size of the main Surface: the guest's, turned with the picture.
     private void applyFixedSize(@NonNull SurfaceHolder holder) {
-        boolean sideways = (quarterTurns & 1) != 0;
+        boolean sideways = DisplayTurns.sideways(DisplayTurns.combined(rotation, quarterTurns));
         holder.setFixedSize(sideways ? height : width, sideways ? width : height);
     }
 

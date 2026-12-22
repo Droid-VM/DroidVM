@@ -356,7 +356,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
         bindViews();
         input.setPointerCapture(findViewById(R.id.main),
-            () -> shouldUnturnInput() ? displayQuarterTurns : 0);
+            this::digitizerTurns);
         toolbar.setTitle(vmName.isEmpty() ? getString(R.string.native_display_title) : vmName);
         toolbar.setNavigationOnClickListener(v -> finish());
         setupViews();
@@ -744,13 +744,12 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
 
     // From the shown picture back to the guest's: the picture's turn undone about a centre point.
     // The unturned picture has the same centre, so a shown rect about it maps onto the guest's.
-    @NonNull
     private int digitizerTurns() {
-        return (guestRotation + (shouldUnturnInput() ? displayQuarterTurns : 0)) & 3;
+        return DisplayTurns.combined(guestRotation, shouldUnturnInput() ? displayQuarterTurns : 0);
     }
 
-    private Matrix unturnAbout(float centreX, float centreY) {
-        return unturnAbout(centreX, centreY, displayQuarterTurns);
+    private int pictureTurns() {
+        return DisplayTurns.combined(guestRotation, displayQuarterTurns);
     }
 
     private static Matrix unturnAbout(float centreX, float centreY, int turns) {
@@ -763,12 +762,7 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     // being shownWidth() x shownHeight()). The inverse of unturnAbout, for the cursor overlay.
     @NonNull
     private float[] guestToShown(float gx, float gy) {
-        switch (displayQuarterTurns) {
-            case 1: return new float[]{guestHeight - gy, gx};
-            case 2: return new float[]{guestWidth - gx, guestHeight - gy};
-            case 3: return new float[]{gy, guestWidth - gx};
-            default: return new float[]{gx, gy};
-        }
+        return DisplayTurns.toShown(gx, gy, shownWidth(), shownHeight(), pictureTurns());
     }
 
     // The whole container is the touch surface. TOUCH goes to the guest's digitizer as raw
@@ -785,11 +779,12 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // TABLET absolute coords go to the normalized-range evdev absolute-mouse device; MOUSE
         // REL deltas are guest px, so they scale against the guest resolution instead (or the
         // turned resolution when the guest itself rotated its desktop to match displayQuarterTurns).
-        boolean unturnInput = shouldUnturnInput();
+        int turns = digitizerTurns();
+        boolean sideways = DisplayTurns.sideways(turns);
         float unitW = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestWidth : shownWidth());
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (sideways ? shownHeight() : shownWidth());
         float unitH = input.mode() == InputMode.TABLET
-            ? EvdevEncoder.NORMALIZED_ABS_MAX : (unturnInput ? guestHeight : shownHeight());
+            ? EvdevEncoder.NORMALIZED_ABS_MAX : (sideways ? shownWidth() : shownHeight());
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pointerDriveActive = true;
@@ -802,16 +797,16 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
                 break;
         }
         var rect = displayRectInContainer();
-        if (!unturnInput) {
+        if (turns == 0) {
             return gestureTranslator.onTouchEvent(event, rect, unitW, unitH);
         }
         // Undo the picture's turn about its centre: absolute positions land in the unturned
         // picture's rect, and relative moves turn with them.
         float cx = rect.centerX(), cy = rect.centerY();
-        float halfW = (pictureSideways() ? rect.height() : rect.width()) / 2f;
-        float halfH = (pictureSideways() ? rect.width() : rect.height()) / 2f;
+        float halfW = (sideways ? rect.height() : rect.width()) / 2f;
+        float halfH = (sideways ? rect.width() : rect.height()) / 2f;
         var unturned = MotionEvent.obtain(event);
-        unturned.transform(unturnAbout(cx, cy));
+        unturned.transform(unturnAbout(cx, cy, turns));
         boolean handled = gestureTranslator.onTouchEvent(unturned,
             new RectF(cx - halfW, cy - halfH, cx + halfW, cy + halfH), unitW, unitH);
         unturned.recycle();
@@ -906,8 +901,9 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // crosvm turns the cursor plane with the scanout, so its hotspot corner (the image's top
         // left) moves round the overlay: top right after a quarter turn, and so on.
         float plane = DisplayProvider.CURSOR_PLANE_PX * pxPerGuestPx;
-        boolean hotspotRight = displayQuarterTurns == 1 || displayQuarterTurns == 2;
-        boolean hotspotBottom = displayQuarterTurns == 2 || displayQuarterTurns == 3;
+        int turns = pictureTurns();
+        boolean hotspotRight = turns == 1 || turns == 2;
+        boolean hotspotBottom = turns == 2 || turns == 3;
 
         cursorView.setPivotX(0f);
         cursorView.setPivotY(0f);
@@ -1375,9 +1371,10 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
     private void applyScreenOrientation() {
         int orientation = screenMode.request;
         if (followGuest && screenMode == ScreenMode.FOLLOW_SYSTEM && guestWidth != guestHeight && guestWidth > 0 && guestHeight > 0) {
-            orientation = guestHeight > guestWidth
-                ? (guestRotation == 3 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
-                : (guestRotation == 2 ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            boolean reverse = pictureTurns() >= 2;
+            orientation = shownHeight() > shownWidth()
+                ? (reverse ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+                : (reverse ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         }
         if (getRequestedOrientation() != orientation) setRequestedOrientation(orientation);
         updateMotionPicture();
