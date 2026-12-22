@@ -16,6 +16,7 @@ import android.graphics.RectF;
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.SensorManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -548,8 +549,12 @@ public final class VMNativeDisplayActivity extends AppCompatActivity
         // Touches as the digitizer reports them, not merged once a frame: Android runs a "normal" app's window at 60 Hz on a
         // 120 Hz panel (a frame rate override), and the batched input gave the guest 60 position updates a second, so a drag
         // could not move the guest's picture faster than 60 fps whatever its display ran at.
-        surfaceView.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
-        displayContainer.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
+        // Not on Android 17: there a pending batch can stay pending after ViewRootImpl consumes it, and the two call each
+        // other until the stack overflows (seen on SM8950, build CP2A.260605.016). The app dies while the VM runs on.
+        if (Build.VERSION.SDK_INT < 37) {
+            surfaceView.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
+            displayContainer.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER);
+        }
         // Host mouse/stylus: scroll wheel + right/middle buttons come as generic-motion events,
         // hover comes as hover events; both feed the pointer device so right-click/scroll/hover
         // pass through to the guest (tablet mode gives absolute hover).
