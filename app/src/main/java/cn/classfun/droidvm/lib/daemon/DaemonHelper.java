@@ -214,6 +214,16 @@ public final class DaemonHelper {
      * added to daemon.log are logged.
      */
     public boolean startDaemon(boolean force) {
+        // Screens and receivers launch it independently: a second launch waits for the first
+        // and finds its daemon, instead of logging one that gave up on the instance lock.
+        synchronized (LAUNCH_LOCK) {
+            return launch(force);
+        }
+    }
+
+    private static final Object LAUNCH_LOCK = new Object();
+
+    private boolean launch(boolean force) {
         // Clearing app data or reinstalling leaves the old daemon running on a deleted run
         // directory, invisible to the new lock: stop it and kill the helpers and VMs it leaves.
         run(KILL_STALE).printLog("droidvmd-stale");
@@ -223,6 +233,11 @@ public final class DaemonHelper {
         extractBinaries(appCtx);
         extractLibraries(appCtx);
         var before = Discovery.read();
+        if (!force && before.serving()) {
+            Log.d(TAG, "droidvmd already running");
+            DaemonConnection.getInstance().connect();
+            return true;
+        }
         var logMark = readLogFileSize();
         // The app's shell pipes disappear when zygote stops. The detached daemon
         // writes persistent logs to daemon.log and must not retain those pipes.
