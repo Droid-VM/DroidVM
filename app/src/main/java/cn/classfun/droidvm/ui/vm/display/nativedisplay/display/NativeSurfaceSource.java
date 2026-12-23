@@ -33,7 +33,7 @@ public final class NativeSurfaceSource implements DisplaySource {
         provider = new DisplayProvider(surfaceView, guestWidth, guestHeight, displayBinderSupplier,
             connected -> mainHandler.post(() -> callbacks.onStateChanged(
                 connected ? State.CONNECTED : State.CONNECTING)),
-            config -> mainHandler.post(() -> callbacks.onContentSize(config.width, config.height)));
+            config -> mainHandler.post(() -> callbacks.onDisplayGeometry(config.width, config.height, config.rotation)));
     }
 
     /**

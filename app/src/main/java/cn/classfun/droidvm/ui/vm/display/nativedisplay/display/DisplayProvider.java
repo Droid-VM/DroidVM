@@ -71,6 +71,7 @@ final class DisplayProvider {
     private final Supplier<IBinder> binderProvider;
     private final Consumer<Boolean> onConnected;
     private final Consumer<DisplayConfig> onDisplayConfig;
+    private int rotation;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor =
@@ -264,6 +265,7 @@ final class DisplayProvider {
             if (config != null && config.width > 0 && config.height > 0) {
                 width = config.width;
                 height = config.height;
+                rotation = config.rotation;
                 applyFixedSize(mainView.getHolder());
                 onDisplayConfig.accept(config);
             }
@@ -309,13 +311,14 @@ final class DisplayProvider {
 
     // Main thread: apply a newly observed guest size. width/height stay main-thread-only.
     private void applyConfigIfChanged(@NonNull DisplayConfig config) {
-        if (config.width == width && config.height == height) return;
-        Log.i(TAG, fmt("guest display size changed %dx%d -> %dx%d",
-            width, height, config.width, config.height));
+        if (config.width == width && config.height == height && config.rotation == rotation) return;
+        Log.i(TAG, fmt("guest display %dx%d rotation %d -> %dx%d rotation %d",
+            width, height, rotation, config.width, config.height, config.rotation));
         width = config.width;
         height = config.height;
         // Keep the app-side buffer size in step with crosvm's setBuffersGeometry; guarded by
         // needsSend, so the layout-driven surfaceChanged this triggers won't re-send the surface.
+        rotation = config.rotation;
         applyFixedSize(mainView.getHolder());
         onDisplayConfig.accept(config);
     }
@@ -351,7 +354,7 @@ final class DisplayProvider {
 
     // The requested buffer size of the main Surface: the guest's, turned with the picture.
     private void applyFixedSize(@NonNull SurfaceHolder holder) {
-        boolean sideways = (quarterTurns & 1) != 0;
+        boolean sideways = DisplayTurns.sideways(DisplayTurns.combined(rotation, quarterTurns));
         holder.setFixedSize(sideways ? height : width, sideways ? width : height);
     }
 

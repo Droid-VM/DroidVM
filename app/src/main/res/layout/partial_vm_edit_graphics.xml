@@ -88,6 +88,25 @@
                         android:icon="@drawable/ic_memory"
                         android:text="@string/create_vm_gpu_udmabuf" />
 
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"
+                        android:layout_marginBottom="8dp"
+                        android:hint="@string/edit_vm_gpu_vram_size">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_gpu_vram_mb"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:hint="2048"
+                            tools:ignore="HardcodedText,VisualLintTextFieldSize" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
                     <LinearLayout
                         android:id="@+id/vram_alloc_options"
                         android:layout_width="match_parent"

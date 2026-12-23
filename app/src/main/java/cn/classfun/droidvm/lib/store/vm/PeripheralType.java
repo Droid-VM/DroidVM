@@ -121,7 +121,8 @@ public enum PeripheralType implements StringEnum {
      * sensors, so a guest that has no use for it (Windows has no driver) simply goes without.
      * Appended last, for the ordinal reason {@link #XHCI_USB} gives.
      */
-    GOLDFISH_BATTERY(R.string.edit_vm_peripheral_type_goldfish_battery, R.drawable.ic_battery, true, false, ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE);
+    GOLDFISH_BATTERY(R.string.edit_vm_peripheral_type_goldfish_battery, R.drawable.ic_battery, true, false, ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE),
+    SCREEN_ROTATION(R.string.edit_vm_peripheral_type_screen_rotation, R.drawable.ic_rotate, true, false, ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE);
 
     private final @StringRes int titleId;
     private final @DrawableRes int iconId;

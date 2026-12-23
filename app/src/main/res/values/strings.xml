@@ -2852,4 +2852,6 @@
     <string name="windows_op_phase_verify_image">Verifying disk and boot integrity&#8230;</string>
     <string name="windows_op_phase_commit">Committing final image&#8230;</string>
     <string name="windows_op_unit_files_fmt">%1$d / %2$d files</string>
+    <string name="edit_vm_gpu_vram_size">GPU video memory size (MiB)</string>
+    <string name="edit_vm_peripheral_type_screen_rotation">Screen rotation</string>
 </resources>
