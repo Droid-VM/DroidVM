@@ -252,11 +252,17 @@ void IPCClient::check_success(const Json::Value &resp) {
     }
 }
 
+std::shared_ptr<IPCClient> IPCClient::instance;
+
 std::shared_ptr<IPCClient> IPCClient::get() {
-    static std::shared_ptr<IPCClient> instance = nullptr;
     if (!instance)
         instance = std::make_shared<IPCClient>();
     return instance;
+}
+
+std::shared_ptr<IPCClient> IPCClient::reconnect() {
+    instance.reset();
+    return get();
 }
 
 static inline int hex_val(char c) {

@@ -75,33 +75,36 @@ static void write_encoded(const Json::Value &encoded) {
     fflush(stdout);
 }
 
+ConsoleHistory::ConsoleHistory(std::string vm_id, std::string stream) {
+    request_["command"] = "vm_console_history";
+    request_["vm_id"] = std::move(vm_id);
+    request_["stream"] = std::move(stream);
+    request_["paged"] = true;
+}
+
+bool ConsoleHistory::next_page() {
+    const auto resp = IPCClient::get()->send_request(request_);
+    const auto &data = resp["data"];
+    if (!data.isObject())
+        throw std::runtime_error("The daemon is older than this program; restart it.");
+    // Same generation: overwritten. Another one: cleared, there is nothing to miss.
+    if (request_.isMember("generation") && data["reset"].asBool() &&
+        request_["generation"] == data["generation"])
+        fprintf(stderr, "\n[droidvm] Output came faster than it could be shown; some is missing.\n");
+    write_encoded(data["bytes"]);
+    offset = data["next"].asUInt64();
+    end = data["end"].asUInt64();
+    request_["generation"] = data["generation"];
+    request_["offset"] = Json::UInt64(offset);
+    return offset < end;
+}
+
 void print_console_history(const std::string &vm_id, const std::string &stream) {
-    auto ipc = IPCClient::get();
-    Json::Value req;
-    req["command"] = "vm_console_history";
-    req["vm_id"] = vm_id;
-    req["stream"] = stream;
-    req["paged"] = true;
-    // Stop at the end seen first, so a chatty guest cannot keep us paging;
-    // newer output arrives as live events.
-    std::optional<uint64_t> target;
-    for (;;) {
-        auto resp = ipc->send_request(req);
-        const auto &data = resp["data"];
-        if (!data.isObject()) {
-            // Older daemon without paging: the whole history in one field.
-            write_encoded(resp[stream]);
-            return;
-        }
-        if (target && data["reset"].asBool())
-            fprintf(stderr, "\n[droidvm] History was overwritten while reading; some output is missing.\n");
-        write_encoded(data["bytes"]);
-        const auto next = data["next"].asUInt64(), end = data["end"].asUInt64();
-        if (!target) target = end;
-        if (next >= end || next >= *target) return;
-        req["generation"] = data["generation"];
-        req["offset"] = Json::UInt64(next);
-    }
+    ConsoleHistory history(vm_id, stream);
+    // Stop at the end seen first, so a chatty guest cannot keep us paging.
+    bool more = history.next_page();
+    const auto target = history.end;
+    while (more && history.offset < target) more = history.next_page();
 }
 
 bool print_console_log(const std::string &vm_id, const std::string &stream) {

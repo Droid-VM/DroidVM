@@ -41,7 +41,22 @@ extern void print_response(const Json::Value &resp);
 
 extern int vm_action(const char *command, const char *vm_id_input);
 
-// Writes the in-memory history (last 1 MiB) to stdout in 64 KiB pages.
+// How far a stream's in-memory history (last 1 MiB) has been written to stdout.
+class ConsoleHistory {
+public:
+    ConsoleHistory(std::string vm_id, std::string stream);
+
+    // Writes one page of at most 64 KiB; false when that was the newest output.
+    bool next_page();
+
+    // The end of the output as the last page told, and what has been written of it.
+    uint64_t end = 0, offset = 0;
+
+private:
+    Json::Value request_;
+};
+
+// Writes the history up to the end it has now.
 extern void print_console_history(const std::string &vm_id, const std::string &stream);
 
 // Writes the whole persistent log to stdout in pages; false when the daemon

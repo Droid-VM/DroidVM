@@ -49,6 +49,9 @@ public:
 
     static std::shared_ptr<IPCClient> get();
 
+    // Replaces the connection get() returns; throws when the daemon is gone.
+    static std::shared_ptr<IPCClient> reconnect();
+
     [[nodiscard]] int get_fd() const { return fd; }
 
     Json::Value wait_for_request(const std::string &request_id);
@@ -60,6 +63,7 @@ public:
     std::list<Json::Value> messages{};
 
 private:
+    static std::shared_ptr<IPCClient> instance;
     void connect_port(int port);
     int fd = -1;
 

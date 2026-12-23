@@ -22,26 +22,23 @@ public:
 private:
     static void console_list(const std::string &vm);
 
-    void console_attach(bool is_raw, const std::string &vm, const std::string &stream);
+    void console_attach(bool is_raw, const std::string &vm, const std::string &stream_name);
 
-    void process_event(
-        const Json::Value &msg,
-        const std::string &filter_vm,
-        const std::string &stream
-    );
+    void process_event(const Json::Value &data);
 
-    void iter_events(
-        const std::shared_ptr<IPCClient> &ipc,
-        const std::string &filter_vm,
-        const std::string &stream
-    );
+    void iter_events();
 
-    void drain_events(
-        const std::shared_ptr<IPCClient> &ipc,
-        const std::string &filter_vm,
-        const std::string &stream
-    );
+    void drain_events();
 
+    // The guest's output is read from the history, at our own pace: the events only tell that
+    // there is more. The daemon drops a client that does not keep up with those, and then the
+    // history goes on where it was left.
+    void reattach();
+
+    std::string vm_id, stream;
+    // Said once everything the guest wrote before has been shown.
+    std::vector<std::string> notices;
+    bool output = false;
     bool running = false;
     bool rebooting = false;
 };
@@ -74,93 +71,77 @@ static void clear_read_buffer(int fd) {
     if (fl >= 0) fcntl(fd, F_SETFL, fl);
 }
 
-void ConsoleCommand::process_event(
-    const Json::Value &msg,
-    const std::string &filter_vm,
-    const std::string &stream
-) {
-    auto edata = msg.get("data", Json::Value::null);
-    if (edata.isNull()) return;
-    auto event = edata.get("event", "").asString();
-    auto evt_vm = edata.get("vm_id", "").asString();
-    if (evt_vm != filter_vm) return;
+void ConsoleCommand::process_event(const Json::Value &data) {
+    if (!data.isObject()) return;
+    auto event = data.get("event", "").asString();
+    if (data.get("vm_id", "").asString() != vm_id) return;
     if (event == "output") {
-        auto evt_stream = edata.get("stream", "").asString();
-        if (evt_stream != stream) return;
-        auto raw = edata.get("data", "").asString();
-        if (!raw.empty()) {
-            auto chunk = url_decode_all(raw);
-            if (!chunk.empty()) {
-                fwrite(chunk.c_str(), 1, chunk.size(), stdout);
-                fflush(stdout);
-            }
-        }
+        if (data.get("stream", "").asString() == stream) output = true;
     } else if (event == "rebooting") {
         // Guest-initiated reboot: the daemon tears down crosvm and relaunches it
         // reusing the same console streams. Stay attached so the new boot's output
         // streams in seamlessly instead of dropping the terminal.
         rebooting = true;
-        fprintf(stderr, "\n[droidvm] VM rebooting...\n");
+        notices.emplace_back("VM rebooting...");
     } else if (event == "exited") {
         // The only authoritative terminal signal. Every non-reboot end path fires
         // "exited" (with the real code); a bare "stopped" state during reboot does not.
-        int code = edata.get("exit_code", -1).asInt();
-        fprintf(stderr, "\n[droidvm] VM exited (code %d).\n", code);
+        notices.push_back(std::format("VM exited (code {}).", data.get("exit_code", -1).asInt()));
         running = false;
     } else if (event == "state") {
-        auto state = edata.get("state", "").asString();
+        auto state = data.get("state", "").asString();
         // A "stopped" state event arrives during reboot too, so it is NOT terminal
         // on its own - we wait for "exited". Just clear the reboot notice once back up.
         if (state == "running" && rebooting) {
             rebooting = false;
-            fprintf(stderr, "[droidvm] VM is back up.\n");
+            notices.emplace_back("VM is back up.");
         }
     }
 }
 
-void ConsoleCommand::iter_events(
-    const std::shared_ptr<IPCClient> &ipc,
-    const std::string &filter_vm,
-    const std::string &stream
-) {
-    for (auto iter = ipc->messages.begin(); iter != ipc->messages.end();) {
-        auto &msg = *iter;
-        auto type = msg.get("type", "").asString();
-        if (type == "event") {
-            process_event(msg, filter_vm, stream);
-            iter = ipc->messages.erase(iter);
-            continue;
-        }
-        iter++;
-    }
+void ConsoleCommand::iter_events() {
+    std::erase_if(IPCClient::get()->messages, [this](const Json::Value &msg) {
+        if (msg.get("type", "").asString() != "event") return false;
+        process_event(msg.get("data", Json::Value::null));
+        return true;
+    });
 }
 
-void ConsoleCommand::drain_events(
-    const std::shared_ptr<IPCClient> &ipc,
-    const std::string &filter_vm,
-    const std::string &stream
-) {
-    ipc->wait_for_message();
-    iter_events(ipc, filter_vm, stream);
-    pollfd pfd{};
-    pfd.fd = ipc->get_fd();
-    pfd.events = POLLIN;
-    while (poll(&pfd, 1, 0) > 0 && (pfd.revents & POLLIN)) {
-        ipc->wait_for_message();
-        iter_events(ipc, filter_vm, stream);
-        if (!running) break;
+void ConsoleCommand::drain_events() {
+    auto ipc = IPCClient::get();
+    pollfd pfd{ipc->get_fd(), POLLIN, 0};
+    // Bounded, so that a flood of events does not keep the keyboard waiting.
+    for (int i = 0; i < 64 && poll(&pfd, 1, 0) > 0; i++) ipc->wait_for_message();
+    iter_events();
+}
+
+void ConsoleCommand::reattach() {
+    for (int attempt = 0;; attempt++) try {
+        Json::Value req;
+        req["command"] = "vm_status";
+        req["vm_id"] = vm_id;
+        auto state = IPCClient::reconnect()->send_request(req).get("state", "stopped").asString();
+        // Its end was among the events that did not reach us.
+        if (running && !rebooting && (state.empty() || state == "stopped")) {
+            notices.emplace_back("VM exited.");
+            running = false;
+        }
+        output = true;
+        return;
+    } catch (const std::exception &) {
+        if (attempt == 2) throw;
     }
 }
 
 void ConsoleCommand::console_attach(
-    bool is_raw, const std::string &vm, const std::string &stream
+    bool is_raw, const std::string &vm, const std::string &stream_name
 ) {
     auto ipc = IPCClient::get();
-    auto vm_id = resolve_vm_id(vm);
+    vm_id = resolve_vm_id(vm);
+    stream = stream_name;
     bool tty = isatty(STDIN_FILENO);
     bool read_stdin = tty || is_raw;
     bool readable, writable;
-    const std::string &filter_vm = vm_id;
     {
         Json::Value req;
         req["command"] = "vm_status";
@@ -178,7 +159,6 @@ void ConsoleCommand::console_attach(
         );
         if (!is_raw) fprintf(stderr, "Press Ctrl-] to detach.\n");
     }
-    int event_fd = ipc->get_fd();
     struct termios orig_termios{};
     if (tty) {
         tcgetattr(STDIN_FILENO, &orig_termios);
@@ -188,7 +168,10 @@ void ConsoleCommand::console_attach(
         raw.c_cc[VTIME] = 0;
         tcsetattr(STDIN_FILENO, TCSANOW, &raw);
     }
-    print_console_history(vm_id, stream);
+    ConsoleHistory history(vm_id, stream);
+    bool more = history.next_page();
+    // Stop at the end seen first: the rest comes while the keyboard works.
+    for (const auto target = history.end; more && history.offset < target;) more = history.next_page();
     {
         Json::Value req;
         req["command"] = "vm_console_info";
@@ -210,50 +193,53 @@ void ConsoleCommand::console_attach(
         usleep(200000);
         clear_read_buffer(STDIN_FILENO);
     }
-    while (running) {
-        iter_events(ipc, filter_vm, stream);
+    // Attempts to reattach since something was read, so that an error that stays ends it.
+    int attempts = 0;
+    // One more look after the last event: when they come too fast, the daemon leaves some out.
+    bool look_again = false;
+    output = true;
+    while (running || output || !notices.empty()) try {
         pollfd fds[2];
         int nfds = 0;
-        fds[nfds].fd = event_fd;
-        fds[nfds].events = POLLIN;
-        nfds++;
-        if (read_stdin) {
-            fds[nfds].fd = STDIN_FILENO;
-            fds[nfds].events = POLLIN;
-            nfds++;
+        int ret;
+        iter_events();
+        if (output) {
+            output = history.next_page();
+            look_again = true;
+            attempts = 0;
         }
-        int ret = poll(fds, nfds, 1000);
+        if (!output) {
+            for (const auto &notice: notices) fprintf(stderr, "\n[droidvm] %s\n", notice.c_str());
+            notices.clear();
+        }
+        if (!running) continue;
+        ipc = IPCClient::get();
+        fds[nfds++] = {ipc->get_fd(), POLLIN, 0};
+        if (read_stdin) fds[nfds++] = {STDIN_FILENO, POLLIN, 0};
+        // Asking for the history may have brought events along.
+        const bool waiting = !output && ipc->messages.empty();
+        ret = poll(fds, nfds, waiting ? 1000 : 0);
         if (ret < 0) {
             if (errno == EINTR) continue;
             perror("poll");
             break;
         }
-        if (fds[0].revents & POLLIN) {
-            try {
-                drain_events(ipc, filter_vm, stream);
-            } catch (const std::exception &e) {
-                fprintf(stderr, "\n[droidvm] Daemon disconnected: %s\n", e.what());
-                break;
-            }
+        if (ret == 0 && waiting && look_again) {
+            look_again = false;
+            output = history.next_page();
         }
-        if (fds[0].revents & (POLLERR | POLLHUP)) {
-            fprintf(stderr, "\n[droidvm] Daemon disconnected.\n");
-            break;
-        }
+        if (fds[0].revents) drain_events();
         if (read_stdin && nfds > 1 && (fds[1].revents & (POLLIN | POLLHUP | POLLERR))) {
             char buf[256];
             ssize_t n = read(STDIN_FILENO, buf, sizeof(buf));
             if (n <= 0) {
-                if (!tty) {
-                    running = false;
-                }
+                if (!tty) break;
                 continue;
             }
             if (n > 0) {
                 if (!is_raw && n == 1 && buf[0] == 0x1D) {
                     fprintf(stderr, "\n[droidvm] Detached.\n");
-                    running = false;
-                    continue;
+                    break;
                 }
                 if (!writable) {
                     static bool warned = false;
@@ -274,13 +260,24 @@ void ConsoleCommand::console_attach(
                         if (buf[i] == '\n') buf[i] = '\r';
                     Json::Value write_req;
                     write_req["command"] = "vm_console_write";
-                    write_req["vm_id"] = filter_vm;
+                    write_req["vm_id"] = vm_id;
                     write_req["stream"] = stream;
                     write_req["data"] = std::string(buf, n);
+                    // Not sent again when this fails: it may have arrived.
                     ipc->send_request(write_req);
                 }
             }
         }
+    } catch (const std::exception &e) {
+        std::string problem = e.what();
+        if (++attempts <= 3) try {
+            reattach();
+            continue;
+        } catch (const std::exception &again) {
+            problem = again.what();
+        }
+        fprintf(stderr, "\n[droidvm] Daemon disconnected: %s\n", problem.c_str());
+        break;
     }
     if (tty)
         tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
