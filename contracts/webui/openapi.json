@@ -9307,7 +9307,7 @@
           "createdMs": {
             "type": "string",
             "pattern": "^(0|[1-9][0-9]{0,19})$",
-            "description": "单调时钟，仅用于同进程排序，不是墙上时间。"
+            "description": "任务建立时的墙上时间（Unix 毫秒）。finishedMs 相同，且不早于 createdMs。"
           },
           "finishedMs": {
             "type": [
