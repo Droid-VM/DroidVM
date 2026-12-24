@@ -57,6 +57,7 @@ import cn.classfun.droidvm.lib.ui.termux.SimpleTerminalSessionClient;
 import cn.classfun.droidvm.lib.ui.termux.TerminalSessionHelper;
 import cn.classfun.droidvm.lib.ui.termux.TerminalPanelView;
 import cn.classfun.droidvm.lib.utils.ShareUtils;
+import cn.classfun.droidvm.ui.vm.display.DisplayViewerLease;
 
 public final class VMConsoleActivity extends AppCompatActivity {
     private static final String TAG = "VMConsoleActivity";
@@ -82,6 +83,8 @@ public final class VMConsoleActivity extends AppCompatActivity {
     public String vmId;
     public String vmName;
     public String streamName;
+    /** Typing here is using the VM: the idle suspend must not take it away. */
+    private final DisplayViewerLease viewerLease = new DisplayViewerLease();
 
     private final TerminalSessionClient sessionClient = new SimpleTerminalSessionClient(this) {
         @Override
@@ -218,6 +221,18 @@ public final class VMConsoleActivity extends AppCompatActivity {
             return true;
         }
         return false;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!logsMode) viewerLease.setActive(vmId, true);
+    }
+
+    @Override
+    protected void onPause() {
+        if (!logsMode) viewerLease.setActive(vmId, false);
+        super.onPause();
     }
 
     @Override
