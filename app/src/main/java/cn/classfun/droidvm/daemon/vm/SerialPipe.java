@@ -13,6 +13,7 @@ public final class SerialPipe implements Closeable {
     private FDPipeConsoleStream stream;
     private int[] pipe_in;
     private int[] pipe_out;
+    private boolean localAdopted = false;
 
     public SerialPipe(
         FDPipeConsoleStream stream,
@@ -31,6 +32,7 @@ public final class SerialPipe implements Closeable {
         }
         stream.setReadFd(getOutputLocalFd());
         stream.setWriteFd(getInputLocalFd());
+        localAdopted = true;
     }
 
     @SuppressWarnings("unused")
@@ -67,7 +69,7 @@ public final class SerialPipe implements Closeable {
     }
 
     public void closeRemoteFd() {
-        if (pipe_out != null) {
+        if (pipe_in != null) {
             closeFd(pipe_in[0]);
             pipe_in[0] = -1;
         }
@@ -82,6 +84,14 @@ public final class SerialPipe implements Closeable {
         if (stream != null) {
             stream.close();
             stream = null;
+        }
+        if (localAdopted) {
+            // The stream closes the local ends it adopted, here or when it was closed before.
+            // Closing them again would close whatever got their numbers since; when that has an
+            // owner, fdsan aborts the daemon.
+            pipe_out[0] = -1;
+            pipe_in[1] = -1;
+            localAdopted = false;
         }
         if (pipe_in != null) {
             closeFd(pipe_in[0]);
