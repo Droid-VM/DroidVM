@@ -1033,7 +1033,8 @@
     <string name="vm_info_suspend">Suspend</string>
     <string name="vm_info_resume">Resume</string>
     <string name="vm_info_powerbtn">Power</string>
-    <string name="vm_info_powerbtn_pressed">Power button pressed. If the VM\'s display was off, this may only have turned it on: press again to shut down.</string>
+    <string name="vm_info_powerbtn_pressed">Power pressed. If the VM\'s display was off, press again to shut down.</string>
+    <string name="vm_info_sleepbtn_unsupported">The system in this VM cannot be woken from sleep. Use Suspend instead.</string>
     <string name="vm_info_sleepbtn">Sleep</string>
 
     <string name="settings_category_daemon">Daemon Service</string>

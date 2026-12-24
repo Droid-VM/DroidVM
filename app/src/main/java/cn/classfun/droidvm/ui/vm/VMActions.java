@@ -1189,7 +1189,9 @@ public final class VMActions {
         DaemonConnection.OnError err = e ->
             showDaemonError(mainHandler, ui, e);
         DaemonConnection.OnUnsuccessful f = resp ->
-            showError(mainHandler, ui, resp.optString("message", "Unknown error"));
+            showError(mainHandler, ui, "no_sleep_button".equals(resp.optString("code", ""))
+                ? ui.getContext().getString(R.string.vm_info_sleepbtn_unsupported)
+                : resp.optString("message", "Unknown error"));
         DaemonConnection.getInstance().buildRequest("vm_control")
             .put("vm_id", vmId.toString())
             .put("cmd", cmd)
