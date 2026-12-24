@@ -133,6 +133,9 @@ public class ImportLxcImagesActivity extends AppCompatActivity {
     private static final String STATE_LINUX_INCOMPLETE_STEPS = "linux_incomplete_steps";
     private static final String STEP_RESIZE = "resize";
     private final Map<String, String> displayVersionToRelease = new LinkedHashMap<>();
+    /** The name the form filled in itself, which may follow another image choice. */
+    @Nullable
+    private String offeredVmName;
     private Repos.Repo builtinLxcRepo;
     private Repos.Repo lxcRepo;
     private String[] metaSourceKeys;
@@ -1289,19 +1292,19 @@ public class ImportLxcImagesActivity extends AppCompatActivity {
             autoSelectNewestImage();
         });
         dropdownVersion.setOnItemClickListener((p, v, pos, id) ->
-            onVersionSelected(dropdownVersion.getText()));
+            autoSelectVariant(onVersionSelected(dropdownVersion.getText())));
         dropdownVariant.setOnItemClickListener((p, v, pos, id) ->
-            onVariantSelected(dropdownVariant.getText()));
+            autoSelectBuild(onVariantSelected(dropdownVariant.getText())));
         dropdownBuild.setOnItemClickListener((p, v, pos, id) ->
             onBuildSelected(dropdownBuild.getText()));
     }
 
     /**
-     * Quick-create convenience: tapping a distro completes the rest of the
-     * image choice in one go - newest version, cloud-first variant, newest
+     * Quick-create convenience: a tap in one of the lists completes the image
+     * choice below it in one go - newest version, cloud-first variant, newest
      * build - and every dropdown stays manually changeable afterwards. Only a
-     * real distro tap triggers this; a session restore replays the cascade
-     * with its saved values instead.
+     * real tap triggers this; a session restore replays the cascade with its
+     * saved values instead.
      */
     private void autoSelectNewestImage() {
         if (!linuxVmMode) return;
@@ -1309,12 +1312,18 @@ public class ImportLxcImagesActivity extends AppCompatActivity {
         for (var v : displayVersionToRelease.keySet()) version = v; // ascending: last = newest
         if (version == null) return;
         dropdownVersion.setText(version);
-        var variants = onVersionSelected(version);
-        if (variants.length == 0) return;
+        autoSelectVariant(onVersionSelected(version));
+    }
+
+    private void autoSelectVariant(@NonNull String[] variants) {
+        if (!linuxVmMode || variants.length == 0) return;
         var variant = pickAutoVariant(variants);
         dropdownVariant.setText(variant);
-        var builds = onVariantSelected(variant);
-        if (builds.length == 0) return;
+        autoSelectBuild(onVariantSelected(variant));
+    }
+
+    private void autoSelectBuild(@NonNull String[] builds) {
+        if (!linuxVmMode || builds.length == 0) return;
         var build = builds[0]; // build list is reverse-sorted: first = newest
         dropdownBuild.setText(build);
         onBuildSelected(build);
@@ -1417,8 +1426,11 @@ public class ImportLxcImagesActivity extends AppCompatActivity {
     private void showOutput(@NonNull LxcImage img) {
         setOutputEnabled(true);
         if (linuxVmMode) {
-            if (inputVmName.getText().isEmpty())
-                inputVmName.setText(defaultLinuxVmName(img));
+            var name = inputVmName.getText();
+            if (name.isEmpty() || name.equals(offeredVmName)) {
+                offeredVmName = defaultLinuxVmName(img);
+                inputVmName.setText(offeredVmName);
+            }
             // Offer a generated default, but never replace what the user typed
             // (a session restore re-applies the saved password right after this).
             if (inputVmRootPassword.getText().isEmpty())
