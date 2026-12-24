@@ -2466,7 +2466,7 @@
     <string name="windows_edition_confirm">確認離線切換 Windows 版本至 %1$s？產品金鑰僅用於版本原則切換，不會寫入啟用狀態。</string>
     <string name="windows_edition_current">目前版本</string>
     <string name="windows_edition_key_required">請選擇目標版本並輸入產品金鑰</string>
-    <string name="windows_edition_none">無可切換的目標版本</string>
+    <string name="windows_edition_none">沒有可以離線切換的版本</string>
     <string name="windows_edition_product_key">產品金鑰 (XXXXX-…)</string>
     <string name="windows_edition_storage_heading">版本切換與保留儲存空間</string>
     <string name="windows_edition_target">目標版本</string>

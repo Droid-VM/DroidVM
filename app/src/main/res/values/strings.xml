@@ -2526,7 +2526,7 @@
     <string name="windows_edition_confirm">Upgrade offline Windows edition to %1$s? The product key is used for edition mapping and not stored as an activated key.</string>
     <string name="windows_edition_current">Current Edition</string>
     <string name="windows_edition_key_required">Select a target edition and enter a product key</string>
-    <string name="windows_edition_none">No target editions available</string>
+    <string name="windows_edition_none">None can be set while Windows is off</string>
     <string name="windows_edition_product_key">Product Key (XXXXX-&#8230;)</string>
     <string name="windows_edition_storage_heading">Edition &amp; Reserved Storage</string>
     <string name="windows_edition_target">Target Edition</string>

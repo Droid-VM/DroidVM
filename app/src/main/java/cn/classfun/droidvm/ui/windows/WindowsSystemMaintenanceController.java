@@ -312,7 +312,9 @@ public final class WindowsSystemMaintenanceController {
         if (!cur.isEmpty() && !"-".equals(cur)) {
             selectUupPlanEdition(cur);
         }
-        JSONArray arr = ed.optJSONArray("target_editions");
+        // Of the editions Windows knows for this one, only some can be set without edition packages.
+        JSONArray arr = ed.optJSONArray("offline_editions");
+        if (arr == null) arr = ed.optJSONArray("target_editions");
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
                 String t = arr.optString(i, "");

@@ -2466,7 +2466,7 @@
     <string name="windows_edition_confirm">确认离线切换 Windows 版本到 %1$s？产品密钥仅用于版本策略切换，不会写入激活状态。</string>
     <string name="windows_edition_current">当前版本</string>
     <string name="windows_edition_key_required">请选择目标版本并输入产品密钥</string>
-    <string name="windows_edition_none">无可切换的目标版本</string>
+    <string name="windows_edition_none">没有可以离线切换的版本</string>
     <string name="windows_edition_product_key">产品密钥 (XXXXX-…)</string>
     <string name="windows_edition_storage_heading">版本切换与保留存储</string>
     <string name="windows_edition_target">目标版本</string>

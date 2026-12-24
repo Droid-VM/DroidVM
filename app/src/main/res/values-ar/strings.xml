@@ -2530,7 +2530,7 @@
     <string name="windows_edition_confirm">ترقية إصدار Windows غير المتصل إلى %1$s؟ يُستخدم مفتاح المنتج لتبديل الإصدار فقط ولا يُحفظ كتفعيل.</string>
     <string name="windows_edition_current">الإصدار الحالي</string>
     <string name="windows_edition_key_required">اختر إصداراً مستهدفاً وأدخل مفتاح المنتج</string>
-    <string name="windows_edition_none">لا توجد إصدارات مستهدفة متاحة</string>
+    <string name="windows_edition_none">لا يمكن تغيير الإصدار أثناء إيقاف Windows</string>
     <string name="windows_edition_product_key">مفتاح المنتج (XXXXX-…)</string>
     <string name="windows_edition_storage_heading">الإصدار والتخزين المحجوز</string>
     <string name="windows_edition_target">الإصدار المستهدف</string>
