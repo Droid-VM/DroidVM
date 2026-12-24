@@ -2628,7 +2628,7 @@
     <string name="windows_cbs_state_absent">Not installed</string>
     <string name="windows_cbs_state_disable_pending">Disable pending</string>
     <string name="windows_cbs_state_disabled">Disabled</string>
-    <string name="windows_cbs_state_disabled_removed">Disabled (payload removed)</string>
+    <string name="windows_cbs_state_disabled_removed">Off, its files were removed</string>
     <string name="windows_cbs_state_enable_pending">Enable pending</string>
     <string name="windows_cbs_state_enabled">Enabled</string>
     <string name="windows_cbs_state_install_pending">Install pending</string>

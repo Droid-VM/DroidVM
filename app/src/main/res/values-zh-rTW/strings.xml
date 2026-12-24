@@ -2568,7 +2568,7 @@
     <string name="windows_cbs_state_absent">未安裝</string>
     <string name="windows_cbs_state_disable_pending">待停用</string>
     <string name="windows_cbs_state_disabled">已停用</string>
-    <string name="windows_cbs_state_disabled_removed">已停用（已移除承載）</string>
+    <string name="windows_cbs_state_disabled_removed">已停用，安裝檔案已移除</string>
     <string name="windows_cbs_state_enable_pending">待啟用</string>
     <string name="windows_cbs_state_enabled">已啟用</string>
     <string name="windows_cbs_state_install_pending">待安裝</string>
