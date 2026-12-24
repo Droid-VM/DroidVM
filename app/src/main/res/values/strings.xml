@@ -1985,6 +1985,13 @@
     <string name="windows_tools_done">Completed</string>
     <string name="windows_tools_done_detail">Completed &#183; %1$s</string>
     <string name="windows_tools_cancelled">Cancelled</string>
+    <string name="windows_tools_err_ntfs_hibernated">Windows on this disk is hibernated or uses Fast Startup (hiberfil.sys is active).</string>
+    <string name="windows_tools_err_ntfs_journal_open">The NTFS journal ($LogFile) on this disk is unclean.</string>
+    <string name="windows_tools_ntfs_hibernated_title">Windows disk is hibernated</string>
+    <string name="windows_tools_ntfs_hibernated_message">Windows on this disk is hibernated or was shut down with Fast Startup (hiberfil.sys is active). Writing was refused to avoid corrupting the hibernation session.\n\nRecommended: boot Windows, disable Fast Startup, and shut down completely.\n\nOr clear the hibernation state now (deletes hiberfil.sys and resets $LogFile) to continue writing -- this discards the unsaved hibernation session and Windows will run a disk check on next boot.</string>
+    <string name="windows_tools_ntfs_journal_title">NTFS disk was not shut down cleanly</string>
+    <string name="windows_tools_ntfs_journal_message">The NTFS journal ($LogFile) on this disk is unclean (usually caused by power loss, a hard reset, or Fast Startup). Writing was refused.\n\nRecommended: boot Windows and shut down cleanly.\n\nOr reset the NTFS journal ($LogFile) now to continue writing -- this may discard unflushed filesystem metadata and Windows will run a disk check on next boot.</string>
+    <string name="windows_tools_ntfs_clear_and_retry">Clear state &amp; retry</string>
     <string name="windows_tools_failed">Failed: %1$s</string>
     <string name="windows_tools_progress_percent">%1$s (%2$d%%)</string>
     <string name="windows_tools_install_heading">Offline Windows installation</string>

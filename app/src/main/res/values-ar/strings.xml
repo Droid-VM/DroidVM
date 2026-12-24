@@ -1989,6 +1989,13 @@
     <string name="windows_tools_done">اكتمل</string>
     <string name="windows_tools_done_detail">اكتمل · %1$s</string>
     <string name="windows_tools_cancelled">تم الإلغاء</string>
+    <string name="windows_tools_err_ntfs_hibernated">نظام Windows على هذا القرص في وضع الإسبات أو بدء التشغيل السريع (hiberfil.sys نشط).</string>
+    <string name="windows_tools_err_ntfs_journal_open">سجل NTFS ($LogFile) على هذا القرص غير نظيف.</string>
+    <string name="windows_tools_ntfs_hibernated_title">قرص Windows في وضع الإسبات</string>
+    <string name="windows_tools_ntfs_hibernated_message">نظام Windows على هذا القرص في وضع الإسبات أو تم إيقافه عبر بدء التشغيل السريع (hiberfil.sys نشط)، لذلك تم رفض الكتابة لتجنب تلف جلسة الإسبات.\n\nالموصى به: تشغيل Windows وتعطيل بدء التشغيل السريع ثم إيقاف التشغيل بالكامل.\n\nأو يمكنك مسح حالة الإسبات الآن (حذف hiberfil.sys وإعادة تعيين $LogFile) لمتابعة الكتابة، لكن ذلك سيفقد جلسة الإسبات غير المستعادة وسيقوم Windows بفحص القرص عند التشغيل التالي.</string>
+    <string name="windows_tools_ntfs_journal_title">لم يتم إغلاق قرص NTFS بشكل نظيف</string>
+    <string name="windows_tools_ntfs_journal_message">سجل NTFS ($LogFile) على هذا القرص غير نظيف (غالباً بسبب انقطاع الطاقة أو إعادة التشغيل القسري أو بدء التشغيل السريع)، لذلك تم رفض الكتابة.\n\nالموصى به: تشغيل Windows وإيقاف التشغيل بشكل سليم.\n\nأو يمكنك إعادة تعيين سجل NTFS ($LogFile) الآن لمتابعة الكتابة، لكن ذلك قد يؤدي إلى فقدان بيانات وصفية غير محفوظة لنظام الملفات وسيقوم Windows بفحص القرص عند التشغيل التالي.</string>
+    <string name="windows_tools_ntfs_clear_and_retry">مسح الحالة وإعادة المحاولة</string>
     <string name="windows_tools_failed">فشل: %1$s</string>
     <string name="windows_tools_progress_percent">%1$s (%2$d%%)</string>
     <string name="windows_tools_install_heading">تثبيت Windows دون اتصال</string>

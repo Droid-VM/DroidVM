@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package cn.classfun.droidvm.lib.daemon;
 
+import androidx.annotation.Nullable;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -117,6 +118,15 @@ public final class WindowsOperationClient {
 
         public boolean succeeded() {
             return "succeeded".equals(state);
+        }
+
+        @Nullable
+        public String payloadErrorCode() {
+            if (result == null) return null;
+            JSONObject payload = result.optJSONObject("payload");
+            if (payload == null) return null;
+            String code = payload.optString("errorCode", "");
+            return code.isEmpty() ? null : code;
         }
 
         public Double percent() {
@@ -1328,6 +1338,16 @@ public final class WindowsOperationClient {
             .put("partition", partition)
             .put("path", path)
             .put("newPath", newPath);
+    }
+
+    public static JSONObject diskFsClearDirtyOp(
+        String diskId,
+        String partition
+    ) throws JSONException {
+        return new JSONObject()
+            .put("action", "disk-fs-clear-dirty")
+            .put("diskId", diskId)
+            .put("partition", partition);
     }
 
     public static JSONObject listCapabilitiesOp(String diskId) throws JSONException {

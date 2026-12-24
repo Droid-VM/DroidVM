@@ -1331,11 +1331,28 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
                         toast(getString(R.string.windows_tools_cancelled));
                         if (onFailure != null) onFailure.run();
                     } else {
-                        String err = terminal.message != null && !terminal.message.isEmpty()
-                            ? terminal.message
-                            : (terminal.errorCode != null ? terminal.errorCode : "ERROR");
-                        toast(getString(R.string.windows_tools_failed, err));
-                        if (onFailure != null) onFailure.run();
+                        String payloadCode = terminal.payloadErrorCode();
+                        String diskId = operation.optString("diskId", "");
+                        if (diskId.isEmpty() && selectedDiskId != null) {
+                            diskId = selectedDiskId;
+                        }
+                        if (("ntfs_hibernated".equals(payloadCode)
+                                || "ntfs_journal_open".equals(payloadCode))
+                            && !diskId.isEmpty()
+                            && !"disk-fs-clear-dirty".equals(action)
+                        ) {
+                            showNtfsDirtyDialog(
+                                "ntfs_hibernated".equals(payloadCode),
+                                operation,
+                                diskId,
+                                onSuccess,
+                                onFailure
+                            );
+                        } else {
+                            String err = formatTerminalError(terminal);
+                            toast(getString(R.string.windows_tools_failed, err));
+                            if (onFailure != null) onFailure.run();
+                        }
                     }
                     updateControls();
                 });
@@ -1353,6 +1370,58 @@ public final class WindowsDiskServiceActivity extends SwipeableTabActivity {
                 });
             }
         });
+    }
+
+    @NonNull
+    private String formatTerminalError(@NonNull WindowsOperationClient.Status terminal) {
+        String code = terminal.payloadErrorCode();
+        if ("ntfs_hibernated".equals(code)) {
+            return getString(R.string.windows_tools_err_ntfs_hibernated);
+        }
+        if ("ntfs_journal_open".equals(code)) {
+            return getString(R.string.windows_tools_err_ntfs_journal_open);
+        }
+        if (terminal.message != null && !terminal.message.isEmpty()) {
+            return terminal.message;
+        }
+        return terminal.errorCode != null ? terminal.errorCode : "ERROR";
+    }
+
+    private void showNtfsDirtyDialog(
+        boolean hibernated,
+        @NonNull JSONObject retryOperation,
+        @NonNull String diskId,
+        @NonNull java.util.function.Consumer<WindowsOperationClient.Status> onSuccess,
+        @Nullable Runnable onFailure
+    ) {
+        int titleRes = hibernated
+            ? R.string.windows_tools_ntfs_hibernated_title
+            : R.string.windows_tools_ntfs_journal_title;
+        int msgRes = hibernated
+            ? R.string.windows_tools_ntfs_hibernated_message
+            : R.string.windows_tools_ntfs_journal_message;
+        Runnable cancelAction = () -> {
+            if (onFailure != null) onFailure.run();
+        };
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(msgRes)
+            .setPositiveButton(R.string.windows_tools_ntfs_clear_and_retry, (d, w) -> {
+                try {
+                    String part = retryOperation.optString("partition", "windows");
+                    if (part.isEmpty()) part = "windows";
+                    JSONObject clearOp = WindowsOperationClient.diskFsClearDirtyOp(diskId, part);
+                    runOperation(clearOp,
+                        clearStatus -> runOperation(retryOperation, onSuccess, onFailure),
+                        cancelAction);
+                } catch (Exception e) {
+                    toast(getString(R.string.windows_tools_failed, String.valueOf(e.getMessage())));
+                    cancelAction.run();
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, (d, w) -> cancelAction.run())
+            .setOnCancelListener(d -> cancelAction.run())
+            .show();
     }
 
     private void runOperations(

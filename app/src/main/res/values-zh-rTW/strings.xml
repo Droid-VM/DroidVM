@@ -1925,6 +1925,13 @@
     <string name="windows_tools_done">已完成</string>
     <string name="windows_tools_done_detail">已完成 · %1$s</string>
     <string name="windows_tools_cancelled">已取消</string>
+    <string name="windows_tools_err_ntfs_hibernated">此磁碟上的 Windows 處於休眠或快速啟動狀態（hiberfil.sys 啟用中）。</string>
+    <string name="windows_tools_err_ntfs_journal_open">此磁碟的 NTFS 日誌（$LogFile）未正常關閉。</string>
+    <string name="windows_tools_ntfs_hibernated_title">Windows 磁碟處於休眠狀態</string>
+    <string name="windows_tools_ntfs_hibernated_message">此磁碟上的 Windows 處於休眠或快速啟動狀態（hiberfil.sys 處於啟用狀態），為避免損壞休眠工作階段已拒絕寫入。\n\n建議做法：啟動 Windows，關閉快速啟動後完全關機。\n\n也可以立即清理休眠狀態（刪除 hiberfil.sys 並重設 $LogFile）以便繼續寫入，但這會捨棄未還原的休眠工作階段，且下次開機時 Windows 會自動檢查磁碟。</string>
+    <string name="windows_tools_ntfs_journal_title">NTFS 磁碟未正常關閉</string>
+    <string name="windows_tools_ntfs_journal_message">此磁碟的 NTFS 日誌（$LogFile）未正常關閉（通常由異常斷電、強制重新啟動或快速啟動引起），已拒絕寫入。\n\n建議做法：啟動 Windows 並正常關機。\n\n也可以立即重設 NTFS 日誌（$LogFile）以便繼續寫入，但這可能捨棄日誌中尚未寫入磁碟的檔案系統中繼資料，且下次開機時 Windows 會自動檢查磁碟。</string>
+    <string name="windows_tools_ntfs_clear_and_retry">清理狀態並重試</string>
     <string name="windows_tools_failed">失敗：%1$s</string>
     <string name="windows_tools_progress_percent">%1$s（%2$d%%）</string>
     <string name="windows_tools_install_heading">離線安裝 Windows</string>
