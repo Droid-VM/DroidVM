@@ -433,6 +433,8 @@ public final class WindowsLocaleHelper {
                 return context.getString(R.string.windows_op_phase_commit);
             case "convert_disk":
                 return context.getString(R.string.windows_op_phase_convert_disk);
+            case "set_tweaks":
+                return context.getString(R.string.windows_op_phase_set_tweaks);
             case "set_unattend":
                 return context.getString(R.string.windows_op_phase_set_unattend);
             case "add_certificate":
@@ -443,13 +445,18 @@ public final class WindowsLocaleHelper {
                 return context.getString(R.string.windows_op_phase_add_root_device);
             case "add_driver":
                 return context.getString(R.string.windows_op_phase_add_driver);
+            case "scan_windows":
+                return context.getString(R.string.windows_op_phase_inspect_disk);
             case "uup_iso":
+            case "write_iso":
                 return context.getString(R.string.windows_op_phase_export_iso);
             case "uup_wim":
             case "export_wim":
+            case "write_wim":
                 return context.getString(R.string.windows_op_phase_export_wim);
             case "uup_esd":
             case "export_esd":
+            case "write_esd":
                 return context.getString(R.string.windows_op_phase_export_esd);
             case "disk_fs_read":
             case "list_disk_files":
@@ -460,6 +467,7 @@ public final class WindowsLocaleHelper {
             case "disk_fs_mkdir":
             case "disk_fs_delete":
             case "disk_fs_rename":
+            case "disk_fs_clear_dirty":
                 return context.getString(R.string.windows_op_phase_disk_fs_write);
             default:
                 return raw;

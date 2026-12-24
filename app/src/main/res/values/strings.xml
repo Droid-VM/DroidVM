@@ -2825,6 +2825,7 @@
     <string name="windows_op_phase_fetch">Downloading UUP packages&#8230;</string>
     <string name="windows_op_phase_apply_windows">Deploying Windows image&#8230;</string>
     <string name="windows_op_phase_convert_disk">Converting disk image format&#8230;</string>
+    <string name="windows_op_phase_set_tweaks">Applying Windows settings&#8230;</string>
     <string name="windows_op_phase_set_unattend">Applying unattended configuration&#8230;</string>
     <string name="windows_op_phase_add_driver">Injecting pre-installed drivers&#8230;</string>
     <string name="windows_op_phase_add_builtin_drivers">Injecting built-in DroidVM drivers&#8230;</string>

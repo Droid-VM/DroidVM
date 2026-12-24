@@ -2765,6 +2765,7 @@
     <string name="windows_op_phase_fetch">正在下載 UUP 安裝套件…</string>
     <string name="windows_op_phase_apply_windows">正在部署 Windows 映像…</string>
     <string name="windows_op_phase_convert_disk">正在轉換磁碟映像格式…</string>
+    <string name="windows_op_phase_set_tweaks">正在套用 Windows 設定…</string>
     <string name="windows_op_phase_set_unattend">正在寫入無人值守設定…</string>
     <string name="windows_op_phase_add_driver">正在注入預裝驅動程式…</string>
     <string name="windows_op_phase_add_builtin_drivers">正在注入內建 DroidVM 驅動程式…</string>
