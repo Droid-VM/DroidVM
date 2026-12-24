@@ -993,6 +993,7 @@
     <string name="vm_info_suspend">挂起</string>
     <string name="vm_info_resume">恢复</string>
     <string name="vm_info_powerbtn">电源</string>
+    <string name="vm_info_powerbtn_pressed">已按下电源键。如果虚拟机的屏幕原本是关的，这次可能只会唤醒屏幕，再按一次才会关机。</string>
     <string name="vm_info_sleepbtn">睡眠</string>
 
     <string name="settings_category_daemon">守护进程服务</string>

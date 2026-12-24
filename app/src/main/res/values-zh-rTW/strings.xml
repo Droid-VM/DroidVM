@@ -993,6 +993,7 @@
     <string name="vm_info_suspend">掛起</string>
     <string name="vm_info_resume">恢復</string>
     <string name="vm_info_powerbtn">電源</string>
+    <string name="vm_info_powerbtn_pressed">已按下電源鍵。如果虛擬機的螢幕原本是關的，這次可能只會喚醒螢幕，再按一次才會關機。</string>
     <string name="vm_info_sleepbtn">睡眠</string>
 
     <string name="settings_category_daemon">守護程序服務</string>

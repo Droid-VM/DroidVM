@@ -1192,6 +1192,11 @@ public final class VMActions {
         DaemonConnection.getInstance().buildRequest("vm_control")
             .put("vm_id", vmId.toString())
             .put("cmd", cmd)
+            .onResponse(resp -> {
+                // Windows only turns its display back on with the first press.
+                if ("powerbtn".equals(cmd))
+                    showError(mainHandler, ui, ui.getContext().getString(R.string.vm_info_powerbtn_pressed));
+            })
             .onUnsuccessful(f)
             .onError(err)
             .invoke();

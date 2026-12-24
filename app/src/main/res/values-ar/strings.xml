@@ -1037,6 +1037,7 @@
     <string name="vm_info_suspend">تعليق</string>
     <string name="vm_info_resume">استئناف</string>
     <string name="vm_info_powerbtn">زر الطاقة</string>
+    <string name="vm_info_powerbtn_pressed">تم ضغط زر الطاقة. إذا كانت شاشة الجهاز الافتراضي مطفأة فقد يكون هذا قد شغّلها فقط: اضغط مرة أخرى لإيقاف التشغيل.</string>
     <string name="vm_info_sleepbtn">زر السكون</string>
 
     <string name="settings_category_daemon">خدمة الخلفية (Daemon)</string>
