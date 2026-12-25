@@ -73,14 +73,14 @@ public final class VmDiskSharing {
     }
 
     /**
-     * Whether this slot can be written. Beyond the read-only flag, a CDROM-bus slot never can:
-     * both backends open it read-only whatever the flag says (qemu {@code media=cdrom,
-     * readonly=on}, crosvm {@code ro=true,type=cdrom}), so it neither risks the image nor counts
-     * as a file this VM owns.
+     * Whether this slot can be written. Beyond the read-only flag, an optical drive never
+     * can: both backends open its disc read-only whatever the flag says (qemu {@code media=cdrom,
+     * readonly=on}, crosvm {@code ro=true,type=cdrom} and {@code --usb-cdrom}), so it neither
+     * risks the image nor counts as a file this VM owns.
      */
     private static boolean isWritable(@NonNull DataItem slot) {
         return !slot.optBoolean("readonly", false)
-            && Enums.optEnum(slot, "bus", DiskBus.VIRTIO) != DiskBus.CDROM;
+            && !Enums.optEnum(slot, "bus", DiskBus.VIRTIO).isCdrom();
     }
 
     /**

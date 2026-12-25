@@ -53,6 +53,7 @@ public final class ConsoleInput {
     private final String vmId;
     private final Supplier<String> screenId;
     private final boolean screenInputEnabled;
+    private final boolean usbInput;
     private InputMode mode;
     @Nullable
     private ConsoleWorkspace workspace;
@@ -70,15 +71,22 @@ public final class ConsoleInput {
     /**
      * @param screenInputEnabled this screen's input switch: off, the absolute modes ride devices
      *                           the screen does not have
+     * @param usbInput the VM's keyboard and mouse are USB ones, for a guest that may have no
+     *                 virtio-input driver: the console starts in the mode that drives the mouse
      */
     public ConsoleInput(@NonNull Context context, @NonNull String vmId,
-                        @NonNull Supplier<String> screenId, boolean screenInputEnabled) {
+                        @NonNull Supplier<String> screenId, boolean screenInputEnabled,
+                        boolean usbInput) {
         this.context = context;
         this.prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         this.vmId = vmId;
         this.screenId = screenId;
         this.screenInputEnabled = screenInputEnabled;
+        this.usbInput = usbInput;
         this.mode = InputMode.fromOrdinal(prefs.getInt(KEY_INPUT_MODE, 0));
+        // Only this console's: the stored mode is the app's, and other VMs' guests have a
+        // touchscreen.
+        if (usbInput && mode.needsVirtioDriver()) mode = mode.usbCounterpart();
     }
 
     @NonNull
@@ -109,6 +117,8 @@ public final class ConsoleInput {
         if (this.mode == mode) return false;
         if (!screenInputEnabled && !mode.isVmPointer())
             Toast.makeText(context, R.string.display_input_disabled_hint, Toast.LENGTH_LONG).show();
+        else if (usbInput && mode.needsVirtioDriver())
+            Toast.makeText(context, R.string.display_usb_input_hint, Toast.LENGTH_LONG).show();
         this.mode = mode;
         prefs.edit().putInt(KEY_INPUT_MODE, mode.ordinal()).apply();
         if (workspace != null) workspace.setInputMode(mode);

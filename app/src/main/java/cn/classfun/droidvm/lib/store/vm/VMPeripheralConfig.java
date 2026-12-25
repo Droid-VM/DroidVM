@@ -166,6 +166,15 @@ public final class VMPeripheralConfig {
         item.set(VMXhciConfig.KEY_USB3, VMXhciConfig.clampPorts(ports));
     }
 
+    /** Whether this controller carries the VM's keyboard and mouse; see {@link VMXhciConfig}. */
+    public boolean getUsbInput() {
+        return item.optBoolean(VMXhciConfig.KEY_USB_INPUT, false);
+    }
+
+    public void setUsbInput(boolean usbInput) {
+        item.set(VMXhciConfig.KEY_USB_INPUT, usbInput);
+    }
+
     // ---- virtio-snd ----
 
     /**

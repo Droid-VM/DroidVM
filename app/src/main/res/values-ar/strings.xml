@@ -425,6 +425,7 @@
     <string name="edit_vm_uefi_vars">متغيرات UEFI (فارغ = متغيرات EDK2 المدمجة)</string>
     <string name="edit_vm_uefi_vars_browse_title">تحديد متغيرات UEFI</string>
     <string name="edit_vm_uefi_vars_too_large">بالنسبة لـ crosvm، يجب ألا يتجاوز حجم صورة pflash مقدار %1$d ميغابايت (MiB)</string>
+    <string name="edit_vm_usb_cdrom_needs_xhci">يحتاج USB CDROM إلى وحدة تحكم xHCI USB: أضف واحدة ضمن الملحقات</string>
     <string name="edit_vm_uefi_vars_enabled">تفعيل متغيرات UEFI عبر (pflash)</string>
     <string name="edit_vm_uefi_vars_enabled_subtitle">إرفاق مخزن متغيرات UEFI. عند التفعيل، يتعطل ناقل PFLASH في قسم التخزين.</string>
     <string name="edit_vm_kernel_source">مصدر الكيرنل</string>
@@ -1207,6 +1208,7 @@
     <string name="vnc_menu_input_mode_tablet">وضع الجهاز اللوحي (Tablet Mode)</string>
     <string name="vnc_menu_input_mode_trackpad">وضع لوحة اللمس</string>
     <string name="display_input_disabled_hint">أجهزة الإدخال معطلة لهذه الشاشة. فعّلها من إعدادات الرسوميات، ثم أعد تشغيل الجهاز الافتراضي.</string>
+    <string name="display_usb_input_hint">يحتاج وضعا اللمس ولوحة اللمس إلى برنامج تشغيل إدخال VirtIO في النظام الضيف.</string>
     <string name="vnc_menu_rotate">تدوير الشاشة</string>
     <string name="display_rotate_left">تدوير العرض لليسار</string>
     <string name="display_rotate_right">تدوير العرض لليمين</string>
@@ -1717,6 +1719,8 @@
     <string name="location_permission_cancel">إلغاء</string>
     <string name="location_permission_declined">لم يُسمح بالوصول إلى الموقع، لذا لم يُضَف مستقبل GNSS.</string>
     <string name="location_permission_approximate">الموقع التقريبي فقط مسموح به: يحتاج مستقبل GNSS في الهاتف إلى الموقع الدقيق، لذا سيبقى المستقبل الذي يستخدمه بلا تحديد.</string>
+    <string name="edit_vm_xhci_usb_input">استخدام لوحة مفاتيح وفأرة USB</string>
+    <string name="edit_vm_xhci_usb_input_note">لنظام ضيف بلا برامج تشغيل VirtIO، مثل Windows وبرنامج تثبيته. جهاز واحد بدلًا من لوحات مفاتيح وفأرات VirtIO، تشترك فيه كل الشاشات ويشغل منفذ USB 2.0 واحدًا.</string>
     <string name="edit_vm_xhci_rules_note">تُدار عمليات الربط ضمن قواعد التمرير المباشر لـ USB على مستوى التطبيق.</string>
     <string name="edit_vm_xhci_passthrough_off">التمرير المباشر لـ USB معطّل: يتجاهل الجهاز الافتراضي أجهزة USB عند بدء تشغيله. يمكنك تفعيله من الإعدادات -&gt; قواعد التمرير المباشر لـ USB.</string>
     <string name="edit_vm_xhci_device_add">إضافة جهاز</string>

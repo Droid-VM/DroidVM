@@ -41,6 +41,8 @@ public final class VMXhciConfig {
     public static final String KEY_ID = "id";
     public static final String KEY_USB2 = "usb2_ports";
     public static final String KEY_USB3 = "usb3_ports";
+    /** Whether the guest's keyboard and mouse are one USB device on this controller. */
+    public static final String KEY_USB_INPUT = "usb_input";
     /** Next controller index to hand out; never reused, so a deleted id cannot be re-adopted. */
     public static final String KEY_NEXT = "xhci_next";
     /**
@@ -94,6 +96,19 @@ public final class VMXhciConfig {
     /** Whether the VM has a USB controller at all. This is what replaced the "usb" boolean. */
     public static boolean isEnabled(@NonNull DataItem vmItem) {
         return !listControllers(vmItem).isEmpty();
+    }
+
+    /**
+     * Whether the VM's keyboard and mouse are one emulated USB device rather than virtio ones,
+     * which is what a guest without virtio-input drivers -- Windows and its installer -- needs.
+     *
+     * <p>The first controller's to say: it is the one that carries the device on either
+     * backend. One device for the whole VM: the controller's ports are few, so every screen's
+     * keyboard and pointer and the phone's own are muxed into it and take one of them.</p>
+     */
+    public static boolean usesUsbInput(@NonNull DataItem vmItem) {
+        var first = findController(vmItem, null);
+        return first != null && first.getUsbInput();
     }
 
     /**
