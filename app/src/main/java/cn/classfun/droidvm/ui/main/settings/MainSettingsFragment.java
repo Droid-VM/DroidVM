@@ -433,16 +433,16 @@ public final class MainSettingsFragment extends MainBaseFragment {
 
     /**
      * The compression a disk optimize should target: the wire value of a member of
-     * {@link DiskCompress#CROSVM_SUPPORTED}, or {@link #OPTIMIZE_COMPRESSION_ASK} to prompt
-     * each time (the prompt's "remember" writes this back). A stored value that isn't (or is
-     * no longer) crosvm-supported reads as ask.
+     * {@link DiskCompress#OPTIMIZE_SUPPORTED}, or {@link #OPTIMIZE_COMPRESSION_ASK} to prompt
+     * each time (the prompt's "remember" writes this back). A stored value outside the
+     * supported optimize set reads as ask.
      */
     @NonNull
     public static String getOptimizeCompression(@NonNull Context context) {
         var prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         var value = prefs.getString(KEY_VM_OPTIMIZE_COMPRESSION, OPTIMIZE_COMPRESSION_ASK);
         var compress = DiskCompress.fromValue(value);
-        if (compress != null && compress.isCrosvmSupported()) return value;
+        if (compress != null && compress.isOptimizeSupported()) return value;
         return OPTIMIZE_COMPRESSION_ASK;
     }
 
@@ -682,14 +682,14 @@ public final class MainSettingsFragment extends MainBaseFragment {
         });
     }
 
-    // Ask + every crosvm-supported compression; the list grows as CROSVM_SUPPORTED does.
+    // Ask + every compression accepted by the shared host.disk-defaults.v1 contract.
     private void showOptimizeCompressionDialog() {
         if (diskDefaultsBusy || DiskDefaultsClient.getInstance().hasPending()
             || (!diskDefaultsLegacy && (diskDefaults == null || !diskDefaults.writable))) return;
         final var baseline = diskDefaults;
         var values = new ArrayList<String>();
         values.add(OPTIMIZE_COMPRESSION_ASK);
-        for (var compress : DiskCompress.CROSVM_SUPPORTED) values.add(compress.value());
+        for (var compress : DiskCompress.OPTIMIZE_SUPPORTED) values.add(compress.value());
         var labels = new String[values.size()];
         for (int i = 0; i < values.size(); i++)
             labels[i] = getString(optimizeCompressionLabel(values.get(i)));

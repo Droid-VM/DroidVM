@@ -33,9 +33,9 @@ import static cn.classfun.droidvm.lib.utils.ThreadUtils.runOnPool;
 /**
  * Resolves the compression a disk optimize should target: the preferred-compression setting
  * when it names one, otherwise (the "ask every time" default) a prompt whose "remember"
- * checkbox writes the choice back to the setting. Only compressions crosvm can boot from
- * ({@link DiskCompress#CROSVM_SUPPORTED}) are offered - the choices grow automatically as
- * that set does. Call on the main thread with a UI context.
+ * checkbox writes the choice back to the setting. Only compressions permitted by the shared
+ * disk-defaults contract ({@link DiskCompress#OPTIMIZE_SUPPORTED}) are offered. Call on the main
+ * thread with a UI context.
  */
 public final class OptimizeCompression {
     private OptimizeCompression() {
@@ -95,7 +95,7 @@ public final class OptimizeCompression {
     private static void resolveWithSnapshot(Context context, String preference,
         DiskDefaultsClient.Snapshot baseline, Runnable onCancel, Consumer<DiskCompress> onChosen) {
         var preferred = DiskCompress.fromValue(preference);
-        if (preferred != null && preferred.isCrosvmSupported()) {
+        if (preferred != null && preferred.isOptimizeSupported()) {
             onChosen.accept(preferred);
             return;
         }
@@ -103,7 +103,7 @@ public final class OptimizeCompression {
             R.layout.dialog_optimize_compress, null);
         RadioGroup group = view.findViewById(R.id.compress_group);
         MaterialCheckBox remember = view.findViewById(R.id.compress_remember);
-        for (var compress : DiskCompress.CROSVM_SUPPORTED) {
+        for (var compress : DiskCompress.OPTIMIZE_SUPPORTED) {
             var radio = new MaterialRadioButton(context);
             radio.setId(View.generateViewId());
             radio.setTag(compress);

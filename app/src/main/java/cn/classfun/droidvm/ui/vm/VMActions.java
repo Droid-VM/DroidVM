@@ -870,13 +870,14 @@ public final class VMActions {
     }
 
     /**
-     * Pre-start check: for a crosvm VM with qcow2 disks, detect each disk's compression via
+     * Pre-start check: for an Android AVF VM with qcow2 disks, detect each disk's compression via
      * qemu-img ({@link DiskCompress#detect}; ImageUtils runs it through the root run-context,
      * so daemon-owned paths read fine) and prompt to convert any whose compression isn't in
-     * {@link DiskCompress#CROSVM_SUPPORTED} - the convert rewrites uncompressed, which is
-     * always supported - then {@code proceed}; otherwise {@code proceed} straight away. A
-     * detection failure reads as uncompressed, so a check hiccup never blocks a start (a real
-     * boot would surface the problem anyway).
+     * {@link DiskCompress#AVF_SUPPORTED} - the convert rewrites uncompressed, which AVF accepts -
+     * then {@code proceed}; otherwise {@code proceed} straight away. Bundled crosvm and QEMU read
+     * deflate and zstd compressed clusters directly, so they skip this guard. A detection failure
+     * reads as uncompressed, so a check hiccup never blocks a start (a real boot would surface
+     * the problem anyway).
      */
     private static void guardCompressedDisks(
         @NonNull VMConfig config,
@@ -886,7 +887,7 @@ public final class VMActions {
         @NonNull Runnable proceed
     ) {
         if (convertLauncher == null
-            || optEnum(config.item, "backend", VMBackend.DEFAULT) != VMBackend.CROSVM) {
+            || optEnum(config.item, "backend", VMBackend.DEFAULT) != VMBackend.AVF) {
             proceed.run();
             return;
         }
@@ -896,15 +897,15 @@ public final class VMActions {
             return;
         }
         runOnPool(() -> {
-            // Walk each disk's whole backing chain: crosvm reads the base images too, so a
-            // compressed cluster anywhere in the chain gives the guest the same I/O errors.
+            // Walk each disk's whole backing chain: AVF reads base images too, so compressed
+            // clusters anywhere in the chain are rejected at start.
             // The convert preserves an overlay's backing (appendConvert carries it), so
             // decompressing a chain member never flattens it.
             var unsupported = new JSONArray();
             var seen = new HashSet<String>();
             for (var top : qcow2)
                 for (var p : backingChainOf(top))
-                    if (seen.add(p) && !DiskCompress.detect(p).isCrosvmSupported())
+                    if (seen.add(p) && !DiskCompress.detect(p).isAvfSupported())
                         unsupported.put(p);
             if (unsupported.length() == 0)
                 mainHandler.post(proceed);

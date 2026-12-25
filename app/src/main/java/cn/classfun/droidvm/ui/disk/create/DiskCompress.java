@@ -14,6 +14,7 @@ import java.util.Set;
 
 import cn.classfun.droidvm.R;
 import cn.classfun.droidvm.lib.store.enums.StringEnum;
+import cn.classfun.droidvm.lib.store.vm.VMBackend;
 import cn.classfun.droidvm.lib.utils.ImageUtils;
 
 public enum DiskCompress implements StringEnum {
@@ -22,11 +23,22 @@ public enum DiskCompress implements StringEnum {
     ZSTD(R.string.disk_create_compress_zstd);
 
     /**
-     * qcow2 compression the crosvm backend can read. Currently only uncompressed images boot;
-     * when crosvm grows zlib (and later zstd) support, extend this set and every consumer -
-     * the post-import optimize skip and the pre-start convert prompt - follows.
+     * qcow2 compression the bundled crosvm backend can read and write (CoW decompress + rewrite
+     * on write/discard, across backing chains; see crosvm disk/src/qcow/mod.rs).
      */
     public static final Set<DiskCompress> CROSVM_SUPPORTED =
+        Collections.unmodifiableSet(EnumSet.of(NONE, DEFLATE, ZSTD));
+
+    /** qcow2 compression Android's AVF (/apex/com.android.virt) can boot: uncompressed only. */
+    public static final Set<DiskCompress> AVF_SUPPORTED =
+        Collections.unmodifiableSet(EnumSet.of(NONE));
+
+    /**
+     * Target compressions allowed by Disk Optimize and the shared host.disk-defaults.v1 contract
+     * ("ask" | "none"). Kept separate from {@link #CROSVM_SUPPORTED} so manual Optimize stays
+     * compatible with DiskDefaultsClient and can decompress images for AVF or USB export.
+     */
+    public static final Set<DiskCompress> OPTIMIZE_SUPPORTED =
         Collections.unmodifiableSet(EnumSet.of(NONE));
 
     private final @StringRes int stringId;
@@ -43,6 +55,18 @@ public enum DiskCompress implements StringEnum {
 
     public boolean isCrosvmSupported() {
         return CROSVM_SUPPORTED.contains(this);
+    }
+
+    public boolean isAvfSupported() {
+        return AVF_SUPPORTED.contains(this);
+    }
+
+    public boolean isOptimizeSupported() {
+        return OPTIMIZE_SUPPORTED.contains(this);
+    }
+
+    public boolean isSupportedBy(@NonNull VMBackend backend) {
+        return backend == VMBackend.AVF ? isAvfSupported() : isCrosvmSupported();
     }
 
     /** The wire value used in disk-operation tasks and preferences: none / deflate / zstd. */

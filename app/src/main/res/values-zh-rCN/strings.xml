@@ -550,7 +550,7 @@
 
     <string name="vm_daemon_error">与守护进程通信失败。</string>
     <string name="vm_compressed_disk_title">压缩的磁盘镜像</string>
-    <string name="vm_compressed_disk_message">crosvm 无法读取压缩的 qcow2 镜像——启动时会出现磁盘 I/O 错误且找不到分区表。要先转换成非压缩再启动吗？\n%1$s</string>
+    <string name="vm_compressed_disk_message">Android AVF 无法读取压缩的 qcow2 镜像——除非转换为非压缩格式或切换为 crosvm 后端，否则会拒绝启动。要先转换成非压缩再启动吗？\n%1$s</string>
     <string name="vm_compressed_disk_convert">转换并启动</string>
     <string name="vm_snapshot_disk_title">磁盘含内部快照</string>
     <string name="vm_snapshot_disk_message">crosvm 不支持 qcow2 快照，也不会以可写方式打开含快照的磁盘，因此虚拟机无法启动。展平会保留磁盘当前的状态，并永久删除这些快照。若要保留快照，请将磁盘改为只读挂载，或改用 QEMU 后端启动。\n%1$s</string>

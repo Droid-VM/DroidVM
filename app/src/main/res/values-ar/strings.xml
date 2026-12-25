@@ -588,7 +588,7 @@
 
   <string name="vm_daemon_error">فشل الاتصال بالخدمة الخلفية (Daemon).</string>
     <string name="vm_compressed_disk_title">صورة قرص مضغوطة</string>
-    <string name="vm_compressed_disk_message">لا يمكن لـ crosvm قراءة صور qcow2 المضغوطة -- سيتوقف إقلاع الجهاز الافتراضي بسبب أخطاء إدخال/إخراج (I/O) مع غياب جدول التقسيم. هل تريد تحويلها إلى صورة غير مضغوطة والبدء؟\n%1$s</string>
+    <string name="vm_compressed_disk_message">لا يمكن لـ Android AVF قراءة صور qcow2 المضغوطة -- سيُرفض التشغيل ما لم تقم بالتحويل إلى صورة غير مضغوطة أو التبديل إلى خلفية crosvm. هل تريد تحويلها إلى صورة غير مضغوطة والبدء؟\n%1$s</string>
     <string name="vm_compressed_disk_convert">تحويل والبدء</string>
     <string name="vm_snapshot_disk_title">يحتوي القرص على لقطات حالة (Snapshots) داخلية</string>
     <string name="vm_snapshot_disk_message">لا يدعم crosvm لقطات qcow2 ولن يفتح قرصًا يحتوي على لقطات بوضع الكتابة، لذا لا يمكن بدء تشغيل الجهاز الافتراضي. دمج وتسطيح القرص (Flattening) يحتفظ بالحالة الحالية ويحذف اللقطات نهائيًا. للاحتفاظ بها، قم بربط القرص بوضع القراءة فقط أو شغّل هذا الجهاز الافتراضي باستخدام واجهة QEMU الخلفية.\n%1$s</string>
