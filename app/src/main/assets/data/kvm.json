@@ -4,6 +4,41 @@
       "name": "Xiaomi XRING O1 (dijun, violin, jinghu): XHEE, /dev/kvm from the Xhee2KVM kernel module",
       "socs": ["O1"],
       "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G1 (GS101, whitechapel): pKVM, /dev/kvm",
+      "socs": ["GS101", "S5P9845", "whitechapel"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G2 (GS201, cloudripper): pKVM, /dev/kvm",
+      "socs": ["GS201", "S5P9855", "cloudripper"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G3 (GS301, zuma): pKVM, /dev/kvm",
+      "socs": ["GS301", "S5P9865", "zuma"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G4 (GS401, zumapro): pKVM, /dev/kvm",
+      "socs": ["GS401", "S5P9875", "zumapro"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G5 (GS501, laguna): pKVM, /dev/kvm",
+      "socs": ["GS501", "laguna"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Google Tensor G6 (GS601, malibu): pKVM, /dev/kvm",
+      "socs": ["GS601", "malibu"],
+      "capabilities": {"kvm": true}
+    },
+    {
+      "name": "Unisoc UMS9230 / Tiger T606 / T616 / T7200 / T7255 (qogirl6): ARM64 EL2 KVM, /dev/kvm (requires unlocked BL & kernel CONFIG_KVM)",
+      "socs": ["UMS9230", "UMS9230S", "T606", "T616", "T7200", "T7255", "qogirl6"],
+      "capabilities": {"kvm": true}
     }
   ]
 }
