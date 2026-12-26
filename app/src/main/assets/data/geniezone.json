@@ -1,6 +1,16 @@
 {
   "geniezone": [
     {
+      "name": "MediaTek Helio G99 (MT6789): GenieZone, /dev/gzvm",
+      "socs": ["MT6789"],
+      "capabilities": {"geniezone": true}
+    },
+    {
+      "name": "MediaTek Dimensity 1080 (MT6877V): GenieZone, /dev/gzvm",
+      "socs": ["MT6877V"],
+      "capabilities": {"geniezone": true}
+    },
+    {
       "name": "MediaTek Dimensity 9400 / 9400+ (MT6991, MT8799): GenieZone, /dev/gzvm",
       "socs": ["MT6991", "MT8799"],
       "capabilities": {"geniezone": true}
