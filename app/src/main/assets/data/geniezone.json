@@ -1,9 +1,68 @@
 {
   "geniezone": [
     {
-      "name": "MediaTek Dimensity 9400 / 9400+ (MT6991, MT8799): GenieZone, /dev/gzvm",
+      "name": "MediaTek Helio G99 / G100 / G200 (MT6789, MT8781): GenieZone firmware (M-TEE; /dev/gzvm rarely exposed)",
+      "socs": ["MT6789", "MT6789G", "MT6789H", "MT6789U", "MT6789V", "MT8781"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": false
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 1080 / 7050 (MT6877V): GenieZone, /dev/gzvm (OEM-dependent)",
+      "socs": ["MT6877V", "MT6877T"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 6000 / 7000 / 8000 Series (MT6835–MT6897): GenieZone firmware (/dev/gzvm OEM-dependent)",
+      "socs": ["MT6835", "MT6835T", "MT6855", "MT6878", "MT6886", "MT6895", "MT6896", "MT6897"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": false
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 9000 / 9000+ (MT6983, MT8798): GenieZone, /dev/gzvm",
+      "socs": ["MT6983", "MT6983W", "MT6983Z", "MT8798", "MT8798ZC", "MT8798ZT"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 9200 / 9200+ (MT6985): GenieZone, /dev/gzvm",
+      "socs": ["MT6985", "MT6985W", "MT6985Z"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 9300 / 9300+ (MT6989, MT8796): GenieZone, /dev/gzvm",
+      "socs": ["MT6989", "MT8796", "MT8796V"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 9400 / 9400+ / 9400e (MT6991, MT8799): GenieZone, /dev/gzvm",
       "socs": ["MT6991", "MT8799"],
-      "capabilities": {"geniezone": true}
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
+    },
+    {
+      "name": "MediaTek Dimensity 9500 / 9500s / 9600+ (MT6993+): GenieZone / pKVM, /dev/gzvm",
+      "socs": ["MT6993"],
+      "capabilities": {
+        "geniezone": true,
+        "gzvm_user_vm": true
+      }
     }
   ]
 }
