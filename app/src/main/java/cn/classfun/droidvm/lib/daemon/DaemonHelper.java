@@ -153,8 +153,12 @@ public final class DaemonHelper {
         return argv0.equals("droidvmd") || argv0.endsWith("/droidvmd");
     }
 
+    /**
+     * A daemon that answers is running, also when its process is not visible: Android hides the
+     * processes of root from an app that has no root, for example after root access was taken away.
+     */
     public static boolean isDaemonRunning() {
-        return readPid() != -1;
+        return DaemonConnection.getInstance().isReady() || readPid() != -1;
     }
 
     /**

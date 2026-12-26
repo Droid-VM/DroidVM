@@ -114,6 +114,12 @@ public final class DaemonConnection {
             connectionThread.interrupt();
     }
 
+    /** Whether the session is usable: the first callback of the listeners comes after the token was checked. */
+    public boolean isReady() {
+        var current = client;
+        return connectedCalled && current != null && current.isConnected();
+    }
+
     public JSONObject request(JSONObject req) throws IOException, JSONException {
         if (client == null || !client.isConnected())
             throw new IOException("Not connected to daemon");
