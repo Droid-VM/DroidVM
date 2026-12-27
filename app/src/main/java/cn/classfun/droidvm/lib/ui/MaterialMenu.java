@@ -132,8 +132,12 @@ public final class MaterialMenu {
             int natural = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
             headerView.measure(atMost, natural);
             width = Math.max(width, headerView.getMeasuredWidth());
-            popup.setPromptPosition(ListPopupWindow.POSITION_PROMPT_ABOVE);
-            popup.setPromptView(headerView);
+            if (hasRoomUnder(headerView.getMeasuredHeight(), frame)) {
+                popup.setPromptPosition(ListPopupWindow.POSITION_PROMPT_ABOVE);
+                popup.setPromptView(headerView);
+            } else {
+                adapter.setHeader(headerView);
+            }
         }
         popup.setBackgroundDrawable(createMaterial3Background());
         popup.setContentWidth(width);
@@ -141,11 +145,24 @@ public final class MaterialMenu {
         // the anchor, including when the keyboard shortens the window.
         popup.setHeight(ViewGroup.LayoutParams.WRAP_CONTENT);
         popup.setOnItemClickListener((parent, view, position, id) -> {
+            var entry = adapter.getItem(position);
+            if (entry == null) return;
             popup.dismiss();
-            if (listener != null && position < items.size())
-                listener.onMenuItemClick(items.get(position).menuItem);
+            if (listener != null) listener.onMenuItemClick(entry.menuItem);
         });
         return width;
+    }
+
+    /**
+     * Whether some items still fit beside the anchor below a header that stays in place. In a low
+     * window, such as a phone held sideways, the header has to scroll with them instead.
+     */
+    private boolean hasRoomUnder(int headerHeight, @NonNull Rect frame) {
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        int room = Math.max(loc[1] - frame.top, frame.bottom - loc[1] - anchor.getHeight());
+        float density = context.getResources().getDisplayMetrics().density;
+        return room >= headerHeight + 4 * 48 * density;
     }
 
     private void showPopup() {
@@ -267,6 +284,8 @@ public final class MaterialMenu {
         private final Context context;
         private final List<MenuEntry> items;
         private final boolean hasIcons;
+        @Nullable
+        private View header;
 
         MenuAdapter(
             @NonNull Context context,
@@ -278,14 +297,37 @@ public final class MaterialMenu {
             this.hasIcons = hasIcons;
         }
 
-        @Override
-        public int getCount() {
-            return items.size();
+        /** Shows [header] as the first row, which scrolls with the items. */
+        void setHeader(@NonNull View header) {
+            this.header = header;
         }
 
         @Override
+        public int getCount() {
+            return items.size() + (header == null ? 0 : 1);
+        }
+
+        /** The entry of a row; null for the header. */
+        @Nullable
+        @Override
         public MenuEntry getItem(int position) {
-            return items.get(position);
+            int index = header == null ? position : position - 1;
+            return index < 0 ? null : items.get(index);
+        }
+
+        @Override
+        public int getViewTypeCount() {
+            return 2;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return getItem(position) == null ? 1 : 0;
+        }
+
+        @Override
+        public boolean areAllItemsEnabled() {
+            return false;
         }
 
         @Override
@@ -295,12 +337,15 @@ public final class MaterialMenu {
 
         @Override
         public boolean isEnabled(int position) {
-            return items.get(position).menuItem.isEnabled();
+            var entry = getItem(position);
+            return entry != null && entry.menuItem.isEnabled();
         }
 
         @NonNull
         @Override
         public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+            var entry = getItem(position);
+            if (entry == null) return header;
             ViewHolder holder;
             if (convertView == null) {
                 var inf = LayoutInflater.from(context);
@@ -310,7 +355,6 @@ public final class MaterialMenu {
             } else {
                 holder = (ViewHolder) convertView.getTag();
             }
-            var entry = items.get(position);
             holder.title.setText(entry.title);
             if (!hasIcons) {
                 holder.icon.setVisibility(View.GONE);
